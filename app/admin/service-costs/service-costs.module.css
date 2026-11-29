@@ -50,3 +50,8 @@
 :global(html):has(.root),:global(body):has(.root){min-width:0}
 
 @media(max-width:430px){.toolbar .tools{width:100%}.tools label{min-width:0;flex-basis:100%}.root .row :global(.admin-disclosure-label){min-width:0}.root .row .costValue{font-size:.78rem}}
+
+/* A quieter indicator; the whole summary remains the 44px disclosure target. */
+.root .row[data-cost-row]{margin-top:0}
+.root .row[data-cost-row]>summary{min-height:2.75rem}
+.root .row[data-cost-row]>summary>:global(.admin-disclosure-indicator){width:1.5rem;height:1.5rem;font-size:1rem;line-height:1}
