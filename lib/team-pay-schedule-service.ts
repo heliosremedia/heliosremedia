@@ -51,18 +51,21 @@ export async function studioTeamPaySchedule(request:Request,{
   const expected=createHmac("sha256",secret).update(STUDIO_TEAM_PAY_SCHEDULE_PATH+"\n"+stamp+"\n"+text).digest();
   if(!timingSafeEqual(expected,Buffer.from(signature,"hex")))return deny();
   const body=JSON.parse(text);
-  if(!body||Object.keys(body).sort().join(",")!=="action,memberId,weekStart"||body.action!=="team-pay-schedule"||
+  if(!body||Object.keys(body).sort().join(",")!=="action,memberId,weekStart"||!["team-pay-schedule","team-production-schedule"].includes(body.action)||
    typeof body.memberId!=="string"||!targetPattern.test(body.memberId))return deny();
+  const forProduction=body.action==="team-production-schedule";
   const week=payWeek(body.weekStart);
-  const limit=currentPayWeek(now);
-  if(!week||week.from>limit||Date.parse(limit+"T00:00:00Z")-Date.parse(week.from+"T00:00:00Z")>26*7*86_400_000)
+  const day=86_400_000, limit=Date.parse(currentPayWeek(now)+"T00:00:00Z");
+  const delta=week?Date.parse(week.from+"T00:00:00Z")-limit:Infinity;
+  // Scheduling future preparation is separate from eligible payroll weeks.
+  if(!week||delta>(forProduction?4*7*day:0)||delta< -26*7*day)
    return safe(400,{state:"invalid_week"});
   const mapped=mappings(env.PORTAL_TEAM_HDPH_STAFF_MAP).get(body.memberId);
   if(!mapped)return deny();
   const token=env.HDPH_V3_TOKEN?.trim(),brandId=positiveId(env.HDPH_SUMMARY_BRAND_ID);
   if(!token||!brandId||!env.TEAM_PAY_WORKSPACE_ID||env.HDPH_SUMMARY_WORKSPACE_ID!==env.TEAM_PAY_WORKSPACE_ID||
    env.PORTAL_TEAM_HDPH_TIME_ZONE!=="America/Denver")return safe(503,{state:"unavailable"});
-  const result=await readWeek({token,brandId,hubStaffId:mapped,weekStart:week.from});
+  const result=await readWeek({token,brandId,hubStaffId:mapped,weekStart:week.from,...(forProduction?{forProduction:true}:{})});
   if(result.state!=="ready")return safe(503,{state:"unavailable"});
   return safe(200,{state:"ready",week,visits:result.visits});
  }catch{return safe(503,{state:"unavailable"});}

@@ -271,3 +271,69 @@ test("disabled, modified, expired, wrong-purpose or out-of-scope service calls n
     assert.doesNotMatch(await res.text(),/Private Home|655257|test-bridge-secret|00000000-0000-4000-8000/);
   }
 });
+
+test("production projection uses exact current task booking and assignment, not wrapper, title, another photographer or other visit", async()=>{
+  const io=mock(()=>answer([order(51,[
+    task(1,hubStaffId,local(weekStart,"10:00:00"),{productId:261179,type:"package"}), // Showcase parent, not a capture task
+    task(2,hubStaffId,local(weekStart,"10:00:00"),{productId:261099,parentTaskId:1}),
+    task(3,hubStaffId,local(weekStart,"10:00:00"),{productId:310282,product:"Premium Social Listing Reel"}),
+    task(4,hubStaffId,local(weekStart,"10:00:00"),{productId:261136,product:"4 Real Twilight Photos"}),
+    task(5,otherStaff,local(weekStart,"10:00:00"),{productId:261149}),
+    task(6,hubStaffId,local(weekStart,"10:00:00"),{productId:372719,taskStatus:"cancelled"}),
+    task(7,hubStaffId,local(weekStart,"10:00:00"),{productId:999888,product:"Signature Film"}),
+    task(8,hubStaffId,local(weekStart,"17:00:00"),{productId:264345}),
+    task(9,hubStaffId,local(weekStart,"17:00:00"),{productId:317530,taskStatus:"done"}),
+    task(10,hubStaffId,local(weekStart,"10:00:00"),{productId:261094}),
+    task(11,hubStaffId,null,{productId:372720}),
+  ])]));
+  const result=await readHubPayWeek({...options(io.fetcher),forProduction:true});
+  assert.equal(result.state,"ready");
+  assert.deepEqual(result.visits.map(v=>v.productionServices),[
+    {assigned:["drone-photo","showcase"],booked:["aerial-video","agent-intro","drone-photo","showcase","standard-reel","twilight"],unmappedAssigned:1,siteId:1051},
+    {assigned:["agent-intro","twilight"],booked:["aerial-video","agent-intro","drone-photo","showcase","standard-reel","twilight"],unmappedAssigned:0,siteId:1051},
+  ]);
+  assert.doesNotMatch(JSON.stringify(result),/999888|Signature Film|PRIVATE|261149|\b558325\b/);
+  const pay=await readHubPayWeek(options(io.fetcher));
+  assert.ok(pay.visits.length===2&&pay.visits.every(v=>!Object.hasOwn(v,"productionServices")));
+  assert.deepEqual(pay.visits.map(v=>v.anchors),result.visits.map(v=>v.anchors));
+});
+
+test("existing signed authentication gates the production action and regular pay keeps its contract", async()=>{
+  const body=JSON.stringify({action:"team-production-schedule",memberId:fixtureMember,weekStart});
+  let calls=0;
+  const fixture={env:serviceEnv,clock:()=>serviceClock,readWeek:async (req:Parameters<typeof readHubPayWeek>[0])=>{
+    assert.equal(req.forProduction,true);
+    assert.equal(req.hubStaffId,hubStaffId);
+    assert.equal(req.weekStart,weekStart);
+    calls++;
+    return {state:"ready" as const,visits:verifiedVisits};
+  }};
+  assert.equal((await studioTeamPaySchedule(signedRequest({body,signedBody:serviceBody}),fixture)).status,403);
+  assert.equal((await studioTeamPaySchedule(signedRequest({body:body.replace(fixtureMember,unrelatedMember)}),fixture)).status,403);
+  assert.equal((await studioTeamPaySchedule(signedRequest({body}),fixture)).status,200);
+  assert.equal(calls,1);
+});
+
+test("only production can preflight upcoming booking weeks, bounded to the next four Mondays", async()=>{
+  let calls=0;
+  const config={env:serviceEnv,clock:()=>serviceClock,readWeek:async(req:Parameters<typeof readHubPayWeek>[0])=>{
+    assert.equal(req.forProduction,true);
+    assert.equal(req.weekStart,"2026-12-21");
+    calls++;
+    return {state:"ready" as const,visits:[]};
+  }};
+  const body=(action:string,weekStart:string)=>JSON.stringify({action,memberId:fixtureMember,weekStart});
+  for(const [action,date,status] of [
+    ["team-pay-schedule","2026-11-30",400],
+    ["team-production-schedule","2026-12-21",200],
+    ["team-production-schedule","2026-12-28",400],
+    ["team-production-schedule","2026-06-01",200],
+    ["team-production-schedule","2026-05-18",400],
+  ] as const){
+    // The prior 26 weeks continue to work via existing signed contract.
+    const reader=date==="2026-06-01"?{...config,readWeek:async()=>({state:"ready" as const,visits:[]})}:config;
+    const res=await studioTeamPaySchedule(signedRequest({body:body(action,date)}),reader);
+    assert.equal(res.status,status);
+  }
+  assert.equal(calls,1);
+});

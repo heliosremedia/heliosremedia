@@ -1,3 +1,4 @@
+import {classifyProductionTask,type ProductionService,type ProductionServices} from "./team-production-services.ts";
 // Only a single documented V3 read operation is reachable; HTTP POST is its search protocol.
 // Neither caller parameters nor upstream responses are returned verbatim to the client.
 const ENDPOINT="https://api.hd.pics/order-views/search";
@@ -58,10 +59,10 @@ async function replyJSON(response:Response){
  return JSON.parse(out+decoder.decode());
 }
 export type HubVisit={orderId:number,date:string,minute:number,staffId:number,taskIds:number[],anchors:string[],
- address:string,city:string,timeLabel:string,timeRange:string};
+ address:string,city:string,timeLabel:string,timeRange:string,productionServices?:ProductionServices};
 type WeekResponse={state:"ready"|"unavailable";visits:HubVisit[]};
-export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher=fetch}:{
-  token:string;brandId:number;hubStaffId:number;weekStart:string;fetcher?:typeof fetch;
+export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher=fetch,forProduction=false}:{
+  token:string;brandId:number;hubStaffId:number;weekStart:string;fetcher?:typeof fetch;forProduction?:boolean;
 }):Promise<WeekResponse>{
  const week=payWeek(weekStart);
  const unavailable:WeekResponse={state:"unavailable",visits:[]};
@@ -87,6 +88,9 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
     orders.add(orderId);
     if(!Array.isArray(item.tasks)||!item.tasks.length||item.tasks.length>MAX_TASKS)return unavailable;
     const loc=row(item.location);
+    const booked=new Set<ProductionService>();
+    const productionVisits=new Set<HubVisit>();
+    const siteId=positiveId(item.siteId);
     for(const candidate of item.tasks){
      const task=row(candidate);
      if(!task||!positiveId(task.taskId))return unavailable;
@@ -95,12 +99,14 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
      seenTaskIds.add(taskId);
      if(task.taskStatus==="cancelled"||task.taskStatus==="system")continue;
      if(!["undone","done"].includes(String(task.taskStatus)))return unavailable;
+     const service=forProduction?classifyProductionTask(task,positiveId(task.productId)):null;
+     if(service)booked.add(service);
      // The two order-level predicates can match different tasks. Only this single row decides.
      if(positiveId(task.teamMemberId)!==hubStaffId||task.shoot==null)continue;
      const appointment=parseLocal(task.shoot,week);
      if(!appointment)continue;
      const key=JSON.stringify([orderId,appointment.date,appointment.minute]);
-     const existing=visits.get(key);
+     let existing=visits.get(key);
      if(existing){
       if(secondByVisit.get(key)!==appointment.second)return unavailable;
       existing.taskIds.push(taskId);existing.anchors.push(orderId+":"+taskId);
@@ -108,10 +114,24 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
       if(visits.size>=MAX_VISITS)return unavailable;
       secondByVisit.set(key,appointment.second);
       const label=clockLabel(appointment.minute);
-      visits.set(key,{orderId,date:appointment.date,minute:appointment.minute,staffId:hubStaffId,
+      existing={orderId,date:appointment.date,minute:appointment.minute,staffId:hubStaffId,
         taskIds:[taskId],anchors:[orderId+":"+taskId],address:value(loc?.address,160),city:value(loc?.city,70),
-        timeLabel:label,timeRange:label});
+        timeLabel:label,timeRange:label};
+      if(forProduction) {
+       existing.productionServices={assigned:[],booked:[],unmappedAssigned:0,...(siteId?{siteId}:{})};
+       productionVisits.add(existing);
+      }
+      visits.set(key,existing);
      }
+     if(existing.productionServices){
+      if(service && !existing.productionServices.assigned.includes(service))
+        existing.productionServices.assigned.push(service);
+      if(service===undefined)existing.productionServices.unmappedAssigned++;
+     }
+    }
+    for(const visit of productionVisits){
+     visit.productionServices!.booked=[...booked].sort();
+     visit.productionServices!.assigned.sort();
     }
    }
    if(payload.nextOffset==null){
