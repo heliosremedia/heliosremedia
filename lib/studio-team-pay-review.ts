@@ -60,7 +60,16 @@ ul{padding-left:1.25rem}.rows{list-style:none;padding:0;margin:.6rem 0}.rows>li{
 const studioBack = '<a class="pay-icon-link studio-escape" href="/admin" aria-label="Back to Studio" title="Back to Studio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span>Studio</span></a>';
 export function renderStudioPayPage(title: string, content: string, status = 200, head = false, ownForm = false) {
   const nav = '<nav aria-label="Studio destinations"><a href="/admin/team-pay" aria-current="page">Team Pay Review</a><a href="/admin/production-console">Uploader</a></nav>';
-  return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script><style>${studioCss}${appearanceCss}</style></head><body><a class="skip" href="#main">Skip to content</a><div class="studio-shell"><aside class="studio-rail"><div class="studio-mark">HELIOS<span>STUDIO</span></div><p class="rail-label">Workspace</p>${nav}</aside><div class="studio-workspace"><header class="studio-top"><div class="studio-context"><strong>Helios Real Estate Media</strong><span>Studio workspace</span></div><div class="studio-actions">${appearanceControl}${studioBack}</div></header><main id="main" tabindex="-1" class="pay-review"><header class="review-heading"><p class="eyebrow">Helios Team Portal</p><h1>${esc(title)}</h1><p class="muted">Review photographer visits and manage weekly sign-off.</p></header>${content}</main></div></div></body></html>`, {
+  return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script><style>${studioCss}${appearanceCss}/* Helios workspace type. Match the Studio dashboard’s display scale and fonts. */
+@font-face{font-family:"Cormorant Garamond";src:url(/fonts/workspace-display.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:Inter;src:url(/fonts/workspace-body.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root{--workspace-display:"Cormorant Garamond",Georgia,serif;--workspace-body:Inter,Arial,sans-serif;--workspace-control:Helios,Arial,sans-serif}
+body{font-family:var(--workspace-body)}
+body :is(button,input,select,textarea), :is(.actions,.helios-nav,.studio-rail nav) a{font-family:var(--workspace-control)}
+:is(.review-heading h1){font-family:var(--workspace-display);font-weight:300;font-size:1.875rem;line-height:1.2;letter-spacing:0}
+@media(min-width:640px){:is(.review-heading h1){font-size:2.25rem;line-height:1.1}}
+:is(.pay-review h2){font-family:var(--workspace-display);font-weight:400;line-height:1.15;letter-spacing:0}
+</style></head><body><a class="skip" href="#main">Skip to content</a><div class="studio-shell"><aside class="studio-rail"><div class="studio-mark">HELIOS<span>STUDIO</span></div><p class="rail-label">Workspace</p>${nav}</aside><div class="studio-workspace"><header class="studio-top"><div class="studio-context"><strong>Helios Real Estate Media</strong><span>Studio workspace</span></div><div class="studio-actions">${appearanceControl}${studioBack}</div></header><main id="main" tabindex="-1" class="pay-review"><header class="review-heading"><p class="eyebrow">Helios Team Portal</p><h1>${esc(title)}</h1><p class="muted">Review photographer visits and manage weekly sign-off.</p></header>${content}</main></div></div></body></html>`, {
     status, headers: {...headers, ...(ownForm ? {"Referrer-Policy":"same-origin"} : {}), "Content-Type": "text/html; charset=utf-8" },
   });
 }
@@ -178,9 +187,9 @@ function statusView(status: number, week: string, id?: string, ownerPreflight = 
 }
 
 const editableRates = (Object.keys(kinds) as PayKind[]).filter((k): k is RateKind => k !== "miscellaneous");
-const ratePath = (week: string, id?: string, tier?: number) => link(week,id)+"&view=rates"+(tier?"&tier="+tier:"");
+const ratePath = (id?: string, tier?: number) => PATH+"?"+new URLSearchParams({view:"rates",...(id?{memberId:id}:{}),...(tier?{tier:String(tier)}:{})});
 const tierNames = ["","Tier 1 · Photo only","Tier 2 · Photo + video","Tier 3 · Lead"];
-function rateEditor(who: string, id: string, week: string, data: {cards: RateCard[]; legacyRates: RateAmounts}, today: string, canWrite: boolean, saved: boolean, chosenTier: number | null) {
+function rateEditor(who: string, id: string, data: {cards: RateCard[]; legacyRates: RateAmounts}, today: string, canWrite: boolean, saved: boolean, chosenTier: number | null) {
   const latest=data.cards[0];
   const source=latest?.rates??data.legacyRates;
   const tier=chosenTier??latest?.tier??(Object.keys(data.legacyRates).length ? 3 : null);
@@ -191,11 +200,11 @@ function rateEditor(who: string, id: string, week: string, data: {cards: RateCar
     Object.keys(data.legacyRates).length ? "Current rates: $150 Base and $175 Pro." : "No active rate card.";
   const inputs=visibleRates.map(k=>`<label>${esc(kinds[k])}<input name="rate_${k}" maxlength="8" inputmode="decimal" value="${source[k]==null?"":(source[k]!/100).toFixed(2)}"></label>`).join("");
   const history=data.cards.length?`<section class="card"><h2>Recent versions</h2><ul>${data.cards.map(c=>`<li>Version ${c.revision} · ${esc(dateLabel(c.effectiveOn))} · ${esc(tierNames[c.tier])}${c.effectiveOn>today?" · Scheduled":""}</li>`).join("")}</ul></section>`:"";
-  return `<nav class="actions" aria-label="Rate cards"><a href="${esc(link(week))}">Back to weekly reviews</a><a href="${esc(ratePath(week))}">All rate cards</a></nav>
+  return `<nav class="actions" aria-label="Rate cards"><a href="${PATH}">Back to weekly reviews</a><a href="${esc(ratePath())}">All rate cards</a></nav>
     <section class="card"><h2>${esc(who)}</h2><p>${esc(summary)}</p>${saved?'<p class="notice" role="status">Rate card saved. No existing week or payment was changed.</p>':""}
     <p class="muted">Enter dollars per assignment. Blank means review, not zero. Tier 1 covers photo work only. Specialty rates apply only to work not already included in a package or split role.</p>
-    ${canWrite?`<nav class="actions" aria-label="Choose a photographer tier">${[1,2,3].map(n=>`<a href="${esc(ratePath(week,id,n))}"${tier===n?' aria-current="true"':""}>${tierNames[n]}</a>`).join("")}</nav>`:""}
-    ${canWrite && tier?`<form method="post" action="${PATH}">${hidden("action","save-rate-card")}${hidden("memberId",id)}${hidden("weekStart",week)}${hidden("expectedRevision",latest?.revision??0)}
+    ${canWrite?`<nav class="actions" aria-label="Choose a photographer tier">${[1,2,3].map(n=>`<a href="${esc(ratePath(id,n))}"${tier===n?' aria-current="true"':""}>${tierNames[n]}</a>`).join("")}</nav>`:""}
+    ${canWrite && tier?`<form method="post" action="${PATH}">${hidden("action","save-rate-card")}${hidden("memberId",id)}${hidden("expectedRevision",latest?.revision??0)}
     ${hidden("tier",tier)}<div class="line-grid">
     <label>Effective date (Mountain Time)<input name="effectiveOn" type="date" required min="${esc(dateMin)}" value="${esc(dateMin)}"></label></div>
     <div class="line-grid">${inputs}</div><p><label><input type="checkbox" name="confirmRateCard" value="yes" required> I approve these rates for new pay lines dated on or after the effective date.</label></p>
@@ -217,13 +226,13 @@ export async function handleStudioPay(request: Request, {
   const revision = url.searchParams.get("revision");
   const viewRates = url.searchParams.get("view")==="rates";
   const showSources = url.searchParams.get("source") === "1";
-  const todayPath = viewRates ? ratePath(week,idOk) : link(week,idOk, idOk && revisionId(revision) ? Number(revision) : undefined) + (idOk && showSources ? "&source=1" : "");
+  const todayPath = viewRates ? ratePath(idOk) : link(week,idOk, idOk && revisionId(revision) ? Number(revision) : undefined) + (idOk && showSources ? "&source=1" : "");
   let preflight = "";
   try {
     const actor = await readActor();
     if (!actor) return request.method === "GET" || request.method === "HEAD" ? redirect("/login?"+new URLSearchParams({next:todayPath})) : statusView(403,week);
     if (!canReadPay(actor)) return statusView(403,week);
-    const photographerView = actor.role === "OWNER" ? `<nav class="actions photographer-entry" aria-label="Photographer perspective"><a href="${PHOTOGRAPHER_PREVIEW_PATH}">View as photographer</a>${rateCardsEnabled?`<a href="${esc(ratePath(week))}">Rate Cards</a>`:""}</nav>` : "";
+    const photographerView = actor.role === "OWNER" ? `<nav class="actions photographer-entry" aria-label="Photographer perspective"><a href="${PHOTOGRAPHER_PREVIEW_PATH}">View as photographer</a>${rateCardsEnabled?`<a href="${esc(ratePath())}">Rate Cards</a>`:""}</nav>` : "";
     const canWrite = writesEnabled === true && actor.role === "OWNER";
     const shadow = writesEnabled === true ? "" : '<p class="notice" role="status">Read-only rollout check. Saving, approval and release actions are disabled.</p>';
     preflight = actor.role === "OWNER" ? `<p><a href="${PREFLIGHT_PATH}">Check rollout readiness</a></p>` : "";
@@ -235,20 +244,21 @@ export async function handleStudioPay(request: Request, {
       const target = form.get("memberId");
       const start = form.get("weekStart");
       const expected = form.get("expectedRevision");
-      if (!target || !memberId(target) || !monday(start) || start > current || (activation && start < activation) || !revisionId(expected)) return statusView(422,week);
-      const requestTarget = { memberId:target, weekStart:start, expectedRevision:Number(expected) };
+      if (!target || !memberId(target) || !revisionId(expected)) return statusView(422,week);
       const action = form.get("action");
       try {
         if (action === "save-rate-card") {
-          if (!rateCardsEnabled || form.get("confirmRateCard") !== "yes" || !day(form.get("effectiveOn")) || !["1","2","3"].includes(form.get("tier")??"")) return statusView(422,start,target);
+          if (!rateCardsEnabled || form.get("confirmRateCard") !== "yes" || !day(form.get("effectiveOn")) || !["1","2","3"].includes(form.get("tier")??"")) return statusView(422,week,target);
           const rates: RateAmounts={};
           for (const k of editableRates) {
             const value=cents((form.get("rate_"+k)??"").trim());
             if (value!==null) rates[k]=value;
           }
           await bridge(actor,{action,memberId:target,expectedRevision:Number(expected),tier:Number(form.get("tier")) as RateCard["tier"],effectiveOn:form.get("effectiveOn")!,rates});
-          return redirect(ratePath(start,target)+"&saved=rate-card");
+          return redirect(ratePath(target)+"&saved=rate-card");
         }
+        if (!monday(start) || start > current || (activation && start < activation)) return statusView(422,week,target);
+        const requestTarget = { memberId:target, weekStart:start, expectedRevision:Number(expected) };
         if (action === "review") {
           if (form.get("confirmApproval") !== "yes" || start >= current || requestTarget.expectedRevision <= 0) return statusView(422,start,target);
           await bridge(actor,{action:"review",...requestTarget,decision:"approve"});
@@ -260,23 +270,26 @@ export async function handleStudioPay(request: Request, {
         if ((noWork && (lines.length > 0 || !reconciled)) || (ready && (!reconciled || (!noWork && !lines.length) || lines.some(l=>l.cents===null && (l.kind==="miscellaneous" || !rateCardsEnabled && !["basic", "pro"].includes(l.kind)))))) return statusView(422,start,target);
         await bridge(actor,{action:"save",...requestTarget,lines,ready,noWork,reconciled});
         return redirect(link(start,target)+"&saved=draft");
-      } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,start,target); }
+      } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,monday(start)?start:week,target); }
     }
     if (request.method !== "GET") return new Response(null,{status:405, headers:{...headers,Allow:"GET, HEAD, POST"}});
-    if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
-    if (viewRates && (!rateCardsEnabled || actor.role!=="OWNER")) return statusView(403,week);
-    if (activation && activation > current) return renderStudioPayPage("Team Pay Review",photographerView+`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight);
-    const queue = await bridge(actor,{action:"list",weekStart:week});
-    if (!("enrolled" in queue)) return statusView(503,week,idOk,preflight);
     if (viewRates) {
-      if (!idOk) return renderStudioPayPage("Rate Cards",`<nav class="actions"><a href="${esc(link(week))}">Back to weekly reviews</a></nav><section class="card"><h2>Choose a photographer</h2>${queue.enrolled.length?`<ul class="rows">${queue.enrolled.map(m=>`<li><a href="${esc(ratePath(week,m.id))}">${esc(m.name)}</a></li>`).join("")}</ul>`:"<p>No photographers are enrolled.</p>"}</section>`);
-      const selected=queue.enrolled.find(m=>m.id===idOk);
+      if (!rateCardsEnabled || actor.role!=="OWNER") return statusView(403,week);
+      if (id !== null && !idOk) return statusView(422,week);
+      const roster=await bridge(actor,{action:"photographer-preview-members"});
+      if (!("photographers" in roster)) return statusView(503,week,idOk,preflight);
+      if (!idOk) return renderStudioPayPage("Rate Cards",`<nav class="actions"><a href="${PATH}">Back to weekly reviews</a></nav><section class="card"><h2>Choose a photographer</h2>${roster.photographers.length?`<ul class="rows">${roster.photographers.map(m=>`<li><a href="${esc(ratePath(m.id))}">${esc(m.name)}</a></li>`).join("")}</ul>`:"<p>No photographers are enrolled.</p>"}</section>`);
+      const selected=roster.photographers.find(m=>m.id===idOk);
       if (!selected) return statusView(404,week);
       const data=await bridge(actor,{action:"rate-cards",memberId:idOk});
       if (!("cards" in data)) return statusView(503,week,idOk);
       const dateParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(clock()).map(p=>[p.type,p.value]));
-      return renderStudioPayPage("Rate Cards",rateEditor(selected.name,idOk,week,data,`${dateParts.year}-${dateParts.month}-${dateParts.day}`,canWrite,url.searchParams.get("saved")==="rate-card",["1","2","3"].includes(url.searchParams.get("tier")??"")?Number(url.searchParams.get("tier")):null),200,false,canWrite);
+      return renderStudioPayPage("Rate Cards",rateEditor(selected.name,idOk,data,`${dateParts.year}-${dateParts.month}-${dateParts.day}`,canWrite,url.searchParams.get("saved")==="rate-card",["1","2","3"].includes(url.searchParams.get("tier")??"")?Number(url.searchParams.get("tier")):null),200,false,canWrite);
     }
+    if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
+    if (activation && activation > current) return renderStudioPayPage("Team Pay Review",photographerView+`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight);
+    const queue = await bridge(actor,{action:"list",weekStart:week});
+    if (!("enrolled" in queue)) return statusView(503,week,idOk,preflight);
     const nav = photographerView+shadow+(writesEnabled ? "" : preflight)+`<p class="period">Week of ${esc(dateLabel(week))} to ${esc(dateLabel(addDays(week,6)))} · Mountain Time</p><nav class="actions" aria-label="Pay review weeks">${!activation || week > activation ? `<a href="${esc(link(addDays(week,-7)))}">Earlier week</a>` : ""}${week < current ? `<a href="${esc(link(addDays(week,7)))}">Later week</a>` : ""}${idOk ? `<a href="${esc(link(week))}">All photographers</a>` : ""}</nav>`;
     if (!idOk) return renderStudioPayPage("Team Pay Review",nav+listView(queue,week));
     const owner = queue.enrolled.find(m=>m?.id===idOk);

@@ -34,6 +34,11 @@ const navigation: NavigationItem[] = [
     icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   },
   {
+    label: "Team Portal",
+    href: "/admin/team-pay",
+    icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm7 0a4 4 0 0 1-3 3.87" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  },
+  {
     label: "Dashboard",
     href: "/admin",
     icon: (
@@ -305,7 +310,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    hrefs: ["/admin/production-console", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
+    hrefs: ["/admin/production-console", "/admin/team-pay", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
   },
   {
     id: "website-content",
@@ -451,7 +456,7 @@ export default function AdminSidebar({
   } | null>(null);
   const visibleNavigation = navigation.filter(
     (item) =>
-      !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/feedback"].includes(item.href) ||
+      !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/team-pay", "/admin/feedback"].includes(item.href) ||
       role === "OWNER" ||
       role === "ADMIN",
   );
@@ -716,7 +721,7 @@ export default function AdminSidebar({
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
-                          onToggleFavorite={toggleFavorite}
+                          onToggleFavorite={item.href === "/admin/team-pay" ? undefined : toggleFavorite}
                           savingFavorite={savingFavorite === item.href}
                         />
                       ))}
