@@ -239,8 +239,26 @@ const rateGroups: {title: string; keys: RateKind[]}[] = [
 const editableRates = rateGroups.flatMap(g=>g.keys);
 const photoRates = new Set<RateKind>(["basic","photos_only","split_photo","real_twilight","miscellaneous"]);
 const ratePath = (id?: string, editing = false) => PATH+"?"+new URLSearchParams({view:"rates",...(id?{memberId:id}:{}),...(editing?{edit:"1"}:{})});
+const rateExportPath = (id:string, version?:number) => ratePath(id)+"&export=pdf"+(version===undefined?"":"&revision="+version);
 const rateMoney = (value:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:value%100===0?0:2}).format(value/100);
 const tierNames = ["","Tier 1 · Photo only","Tier 2 · Photo + video","Tier 3 · Lead"];
+function hasRateAmounts(rates:RateAmounts) { return Object.values(rates).some(v=>typeof v==="number" && v>0); }
+async function downloadRateCard(name:string, data:{cards:RateCard[];legacyRates:RateAmounts}, today:string, version?:number) {
+  const active=data.cards.find(c=>c.effectiveOn<=today);
+  const card=version!==undefined ? data.cards.find(c=>c.revision===version) : active;
+  if(version!==undefined && !card || !card && !hasRateAmounts(data.legacyRates)) return null;
+  const rates=card?.rates??data.legacyRates;
+  const {renderRateCardPdf}=await import("./studio-rate-card-pdf.ts");
+  const pdf=await renderRateCardPdf({
+    name,tier:card?tierNames[card.tier]:"Not assigned",date:card?dateLabel(card.effectiveOn):null,
+    status:!card?"Existing rates":card.effectiveOn>today?"Scheduled":card===active?"Current":"Historical",
+    revision:card?.revision??null,
+    groups:rateGroups.map(g=>({title:g.title,rows:g.keys.filter(k=>card?.tier!==1||photoRates.has(k)).map(k=>({label:kinds[k],amount:rates[k]==null?null:rateMoney(rates[k]!)}))})).filter(g=>g.rows.length),
+  });
+  const slug=(name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"Photographer");
+  const stamp=card?`${card.effectiveOn}-r${card.revision}`:`Existing-Rates-${today}`;
+  return new Response(new Uint8Array(pdf),{headers:{...headers,"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="Helios-Rate-Card-${slug}-${stamp}.pdf"`}});
+}
 function renderRateView(content: string, status = 200, editing = false) {
   return renderStudioPayPage("Rate Cards", content, status, false, editing, true);
 }
@@ -261,9 +279,9 @@ function rateEditor(people: {id:string;name:string}[], selection: {id:string; ca
   const toolbar=`<section class="card pay-selector" aria-label="Photographer and tier">
     <form method="get" action="${PATH}" data-rate-picker>${hidden("view","rates")}<label for="rate-person">Photographer<select id="rate-person" name="memberId" required><option value="">Choose a photographer</option>${people.map(p=>`<option value="${esc(p.id)}"${p.id===id?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label><div class="actions"><button class="primary" type="submit">View</button></div></form>
     ${id?`<div><span class="caps">Current tier</span><strong>${current?esc(tierNames[current.tier]):"Not assigned"}</strong>${current?`<p class="rate-chip">Effective ${esc(dateLabel(current.effectiveOn))}</p>`:""}</div>`:""}
-    ${id&&canWrite&&!editing?`<nav class="actions rate-entry"><a href="${esc(ratePath(id,true))}">Edit rates</a></nav>`:""}
+    ${id&&!editing&&(canWrite||current||hasRateAmounts(effectiveRates))?`<nav class="actions rate-entry" aria-label="Rate card actions">${canWrite?`<a href="${esc(ratePath(id,true))}">Edit rates</a>`:""}${current||hasRateAmounts(effectiveRates)?`<a href="${esc(rateExportPath(id))}">Download PDF</a>`:""}</nav>`:""}
   </section>`;
-  const history=`<details class="card rate-history"><summary>Rate history${cards.length?` (${cards.length})`:""}</summary>${cards.length?`<ul>${cards.map(c=>`<li><strong>${esc(dateLabel(c.effectiveOn))}</strong> · ${esc(tierNames[c.tier])}${c===current?" · Current":c.effectiveOn>today?" · Scheduled":""}</li>`).join("")}</ul>`:'<p class="muted">No previous rate cards.</p>'}</details>`;
+  const history=`<details class="card rate-history"><summary>Rate history${cards.length?` (${cards.length})`:""}</summary>${cards.length?`<ul>${cards.map(c=>`<li><strong>${esc(dateLabel(c.effectiveOn))}</strong> · ${esc(tierNames[c.tier])}${c===current?" · Current":c.effectiveOn>today?" · Scheduled":""} ${id?`<a href="${esc(rateExportPath(id,c.revision))}" aria-label="Download PDF for ${esc(dateLabel(c.effectiveOn))}, revision ${c.revision}">PDF</a>`:""}</li>`).join("")}</ul>`:'<p class="muted">No previous rate cards.</p>'}</details>`;
   const read=`<section class="card rate-body"><h2>Current rates</h2><p class="muted">Per assignment · An unset rate needs review; it is not $0.</p><p class="rate-chip">Misc is an optional default for one-off work. Each Misc pay line still needs a note and can use a different amount.</p>${groups(list,"ul",current?.tier)}</section>`;
   const edit=id?`<section class="card rate-body"><h2>Edit rates</h2><p class="muted">A tier change takes effect on the date you select. Approved weeks do not change.</p><p class="rate-chip">Misc is an optional default. Leave it blank to enter each one-off amount in weekly review.</p>${upcoming.length?`<p class="rate-chip">This form starts with the latest scheduled rates, effective ${esc(dateLabel(latest!.effectiveOn))}.</p>`:""}
     <form method="post" action="${PATH}">${hidden("action","save-rate-card")}${hidden("memberId",id)}${hidden("expectedRevision",latest?.revision??0)}
@@ -348,6 +366,8 @@ export async function handleStudioPay(request: Request, {
       if (id !== null && !idOk) return statusView(422,week);
       const roster=await bridge(actor,{action:"photographer-preview-members"});
       if (!("photographers" in roster)) return statusView(503,week,idOk,preflight);
+      const exportPdf=url.searchParams.get("export")==="pdf";
+      if (exportPdf && (!idOk || revision!==null&&(!revisionId(revision)||Number(revision)<1))) return statusView(422,week);
       const selectedId = idOk ?? (roster.photographers.length===1 ? roster.photographers[0].id : undefined);
       const selected = roster.photographers.find(m=>m.id===selectedId);
       if (selectedId && !selected) return statusView(404,week);
@@ -357,6 +377,8 @@ export async function handleStudioPay(request: Request, {
       if (!selected) return renderRateView(rateEditor(roster.photographers,null,today,canWrite,false,false));
       const data=await bridge(actor,{action:"rate-cards",memberId:selected.id});
       if (!("cards" in data)) return statusView(503,week,selected.id);
+      if (exportPdf) return await downloadRateCard(selected.name,data,today,revision===null?undefined:Number(revision))
+        ?? renderRateView(`<section class="card"><p>No saved rates are available for that download.</p><a href="${esc(ratePath(selected.id))}">Back to Rate Cards</a></section>`,404);
       return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing),200,editing);
     }
     if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
