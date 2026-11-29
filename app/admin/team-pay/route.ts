@@ -11,6 +11,7 @@ function teamPay(request: Request) {
     readActor: readStudioPayActor,
     bridge: createStudioPayBridge(),
     writesEnabled: process.env.TEAM_PAY_WRITES_ENABLED === "true",
+    rateCardsEnabled: process.env.TEAM_PAY_RATE_CARDS_ENABLED === "true",
     activationWeek: process.env.TEAM_PAY_ACTIVATION_WEEK,
   });
 }

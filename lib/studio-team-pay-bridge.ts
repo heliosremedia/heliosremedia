@@ -3,11 +3,24 @@ import { createHmac } from "node:crypto";
 export const UPLOADER_PAY_BRIDGE = "https://helios-upload-portal.vercel.app/team-portal/internal/v1";
 
 export type Actor = { userId: string; role: string; email: string };
-export type PayKind = "basic" | "pro" | "luxe" | "photos_only" | "video_only" | "drone_only" | "zillow_3d" | "real_twilight" | "miscellaneous";
+export type PayKind = "basic" | "pro" | "luxe" | "photos_only" | "video_only" | "drone_only" | "zillow_3d" | "real_twilight" | "split_photo" | "split_video" | "miscellaneous";
 export type PayLine = { date: string; label: string; address?: string; cents: number | null; kind: PayKind; serviceRef: string; reason?: string };
+export type RateKind = Exclude<PayKind, "miscellaneous">;
+export type RateAmounts = Partial<Record<RateKind, number>>;
+export type RateCard = { revision: number; tier: 1 | 2 | 3; effectiveOn: string; rates: RateAmounts };
+const rateKinds = new Set(["basic","pro","luxe","photos_only","video_only","split_photo","split_video","drone_only","zillow_3d","real_twilight"]);
+function isRateAmounts(value: unknown): value is RateAmounts {
+  return !!value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([k,v])=>rateKinds.has(k) && Number.isSafeInteger(v) && v > 0 && v <= 9_999_999);
+}
+function isRateCard(value: RateCard): boolean {
+  return !!value && Number.isSafeInteger(value.revision) && value.revision > 0 && [1,2,3].includes(value.tier) &&
+    typeof value.effectiveOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.effectiveOn) && isRateAmounts(value.rates);
+}
 type WorkTarget = { memberId: string; weekStart: string };
 export type WorkRequest =
   | { action: "list"; weekStart: string }
+  | { action: "rate-cards"; memberId: string }
+  | ({ action: "save-rate-card"; memberId: string; expectedRevision: number } & Omit<RateCard, "revision">)
   | { action: "preflight" }
   | { action: "mail-sink-check" }
   | { action: "photographer-preview-members" }
@@ -30,7 +43,7 @@ const preflightCounts = Object.keys(preflightCountBounds) as Array<keyof typeof 
 export type PayPreflightChecks = Record<typeof preflightBooleans[number], boolean> & Record<typeof preflightCounts[number], number | null>;
 export type SinkResult = { sinkAccepted: false } | { sinkAccepted: true; senderAddress: string };
 export type PhotographerPreview = { memberId: string; section: "week" | "pay"; weekStart: string | null; html: string };
-export type WorkResponse = { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
+export type WorkResponse = { cards: RateCard[]; legacyRates: RateAmounts } | { card: RateCard } | { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
 export type Bridge = (actor: Actor, request: WorkRequest) => Promise<WorkResponse>;
 
 export function studioPaySinkCheckEnabled(env: NodeJS.ProcessEnv) {
@@ -84,10 +97,10 @@ export function createStudioPayBridge({
   clock = Date.now,
 }: { secret?: string; fetcher?: typeof fetch; env?: NodeJS.ProcessEnv; clock?: () => number } = {}): Bridge {
   return async (actor, request) => {
-    const writes = request.action === "save" || request.action === "review";
+    const writes = request.action === "save" || request.action === "review" || request.action === "save-rate-card";
     const fixedScope = request.action === "preflight" || request.action === "mail-sink-check";
     const preview = request.action === "photographer-preview" || request.action === "photographer-preview-members";
-    if (!canReadPay(actor) || ((writes || fixedScope || preview) && actor.role !== "OWNER")) {
+    if (!canReadPay(actor) || ((writes || fixedScope || preview || request.action === "rate-cards") && actor.role !== "OWNER")) {
       throw new TeamPayBridgeError(403);
     }
     if (writes && env.TEAM_PAY_WRITES_ENABLED !== "true") throw new TeamPayBridgeError(503);
@@ -147,6 +160,18 @@ export function createStudioPayBridge({
             !v.html.startsWith('<!doctype html><html lang="en" data-brand="helios" data-appearance-surface="studio">') ||
             /<(?:form|iframe|object|embed|base)\b/i.test(v.html)) throw Error();
         return { preview: v };
+      }
+      if (request.action === "rate-cards") {
+        if (value.memberId !== request.memberId || !Array.isArray(value.cards) || value.cards.length > 12 ||
+            !value.cards.every(isRateCard) || !isRateAmounts(value.legacyRates)) throw Error();
+        return {cards:value.cards,legacyRates:value.legacyRates};
+      }
+      if (request.action === "save-rate-card") {
+        if (value.memberId !== request.memberId || !isRateCard(value.card) ||
+            value.card.revision !== request.expectedRevision + 1 || value.card.effectiveOn !== request.effectiveOn ||
+            value.card.tier !== request.tier || Object.keys(value.card.rates).length !== Object.keys(request.rates).length ||
+            Object.entries(request.rates).some(([k,v])=>value.card.rates[k] !== v)) throw Error();
+        return {card:value.card};
       }
       if (request.action === "list") {
         if (!Array.isArray(value.enrolled) || !Array.isArray(value.weeks) || value.enrolled.length > 20 || value.weeks.length > 20) throw Error();
