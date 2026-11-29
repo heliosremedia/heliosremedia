@@ -5,10 +5,10 @@ export const UPLOADER_PAY_BRIDGE = "https://helios-upload-portal.vercel.app/team
 export type Actor = { userId: string; role: string; email: string };
 export type PayKind = "basic" | "pro" | "luxe" | "photos_only" | "video_only" | "drone_only" | "zillow_3d" | "real_twilight" | "split_photo" | "split_video" | "miscellaneous";
 export type PayLine = { date: string; label: string; address?: string; cents: number | null; kind: PayKind; serviceRef: string; reason?: string };
-export type RateKind = Exclude<PayKind, "miscellaneous">;
+export type RateKind = PayKind;
 export type RateAmounts = Partial<Record<RateKind, number>>;
 export type RateCard = { revision: number; tier: 1 | 2 | 3; effectiveOn: string; rates: RateAmounts };
-const rateKinds = new Set(["basic","pro","luxe","photos_only","video_only","split_photo","split_video","drone_only","zillow_3d","real_twilight"]);
+const rateKinds = new Set(["basic","pro","luxe","photos_only","video_only","split_photo","split_video","drone_only","zillow_3d","real_twilight","miscellaneous"]);
 function isRateAmounts(value: unknown): value is RateAmounts {
   return !!value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([k,v])=>rateKinds.has(k) && Number.isSafeInteger(v) && v > 0 && v <= 9_999_999);
 }

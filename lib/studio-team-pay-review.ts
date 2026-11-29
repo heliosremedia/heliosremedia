@@ -41,7 +41,7 @@ const headers = {
   "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src ${appearanceCsp} ${rateCardsCsp}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
 };
 
-const kinds: Record<PayKind, string> = { basic: "Base", pro: "Pro", luxe: "Luxe", photos_only: "Photos only", video_only: "Video only", drone_only: "Drone only", zillow_3d: "Zillow 3D", real_twilight: "Real twilight", split_photo: "Split photo", split_video: "Split video", miscellaneous: "Miscellaneous" };
+const kinds: Record<PayKind, string> = { basic: "Base", pro: "Pro", luxe: "Luxe", photos_only: "Photos only", video_only: "Video only", drone_only: "Drone only", zillow_3d: "Zillow 3D", real_twilight: "Real twilight", split_photo: "Split photo", split_video: "Split video", miscellaneous: "Misc" };
 const str = (x: unknown) => typeof x === "string" ? x : "";
 const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? "");
 const memberId = (x: unknown) => /^[a-zA-Z0-9_-]{1,100}$/.test(str(x));
@@ -234,10 +234,10 @@ const rateCardsCss = `[hidden]{display:none!important}.pay-selector{display:grid
 const rateGroups: {title: string; keys: RateKind[]}[] = [
   {title:"Packages",keys:["basic","pro","luxe"]},
   {title:"Assignment roles",keys:["photos_only","video_only","split_photo","split_video"]},
-  {title:"Specialty work",keys:["drone_only","zillow_3d","real_twilight"]},
+  {title:"Specialty work",keys:["drone_only","zillow_3d","real_twilight","miscellaneous"]},
 ];
 const editableRates = rateGroups.flatMap(g=>g.keys);
-const photoRates = new Set<RateKind>(["basic","photos_only","split_photo","real_twilight"]);
+const photoRates = new Set<RateKind>(["basic","photos_only","split_photo","real_twilight","miscellaneous"]);
 const ratePath = (id?: string, editing = false) => PATH+"?"+new URLSearchParams({view:"rates",...(id?{memberId:id}:{}),...(editing?{edit:"1"}:{})});
 const rateMoney = (value:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:value%100===0?0:2}).format(value/100);
 const tierNames = ["","Tier 1 · Photo only","Tier 2 · Photo + video","Tier 3 · Lead"];
@@ -264,12 +264,12 @@ function rateEditor(people: {id:string;name:string}[], selection: {id:string; ca
     ${id&&canWrite&&!editing?`<nav class="actions rate-entry"><a href="${esc(ratePath(id,true))}">Edit rates</a></nav>`:""}
   </section>`;
   const history=`<details class="card rate-history"><summary>Rate history${cards.length?` (${cards.length})`:""}</summary>${cards.length?`<ul>${cards.map(c=>`<li><strong>${esc(dateLabel(c.effectiveOn))}</strong> · ${esc(tierNames[c.tier])}${c===current?" · Current":c.effectiveOn>today?" · Scheduled":""}</li>`).join("")}</ul>`:'<p class="muted">No previous rate cards.</p>'}</details>`;
-  const read=`<section class="card rate-body"><h2>Current rates</h2><p class="muted">Per assignment · An unset rate needs review; it is not $0.</p>${groups(list,"ul",current?.tier)}</section>`;
-  const edit=id?`<section class="card rate-body"><h2>Edit rates</h2><p class="muted">A tier change takes effect on the date you select. Approved weeks do not change.</p>${upcoming.length?`<p class="rate-chip">This form starts with the latest scheduled rates, effective ${esc(dateLabel(latest!.effectiveOn))}.</p>`:""}
+  const read=`<section class="card rate-body"><h2>Current rates</h2><p class="muted">Per assignment · An unset rate needs review; it is not $0.</p><p class="rate-chip">Misc is an optional default for one-off work. Each Misc pay line still needs a note and can use a different amount.</p>${groups(list,"ul",current?.tier)}</section>`;
+  const edit=id?`<section class="card rate-body"><h2>Edit rates</h2><p class="muted">A tier change takes effect on the date you select. Approved weeks do not change.</p><p class="rate-chip">Misc is an optional default. Leave it blank to enter each one-off amount in weekly review.</p>${upcoming.length?`<p class="rate-chip">This form starts with the latest scheduled rates, effective ${esc(dateLabel(latest!.effectiveOn))}.</p>`:""}
     <form method="post" action="${PATH}">${hidden("action","save-rate-card")}${hidden("memberId",id)}${hidden("expectedRevision",latest?.revision??0)}
     <div class="config-grid"><label for="rate-tier">Tier<select id="rate-tier" name="tier" data-rate-tier required><option value="">Choose one tier</option>${[1,2,3].map(t=>`<option value="${t}"${t===draftTier?" selected":""}>${esc(tierNames[t])}</option>`).join("")}</select></label>
     <label for="rate-date">Effective date (Mountain Time)<input id="rate-date" name="effectiveOn" type="date" required min="${esc(dateMin)}" value="${esc(dateMin)}"></label></div>
-    <noscript><p>For Tier 1, clear any rates other than Base, Photos only, Split photo and Real twilight before saving.</p></noscript>
+    <noscript><p>For Tier 1, clear any rates other than Base, Photos only, Split photo, Real twilight or Misc before saving.</p></noscript>
     ${groups(field,"div")}
     <p class="checks"><label><input type="checkbox" name="confirmRateCard" value="yes" required> Apply these rates to new pay lines dated on or after the effective date.</label></p>
     <div class="actions edit-actions"><button class="primary" type="submit">Save rate card</button><a href="${esc(ratePath(id))}">Cancel</a></div></form></section>`:"";
@@ -337,7 +337,7 @@ export async function handleStudioPay(request: Request, {
         if (action !== "save") return statusView(422,start,target);
         const lines = parseLines(form,start,rateCardsEnabled);
         const ready = form.get("ready") === "yes", noWork = form.get("noWork") === "yes", reconciled = form.get("reconciled") === "yes";
-        if ((noWork && (lines.length > 0 || !reconciled)) || (ready && (!reconciled || (!noWork && !lines.length) || lines.some(l=>l.cents===null && (l.kind==="miscellaneous" || !rateCardsEnabled && !["basic", "pro"].includes(l.kind)))))) return statusView(422,start,target);
+        if ((noWork && (lines.length > 0 || !reconciled)) || (ready && (!reconciled || (!noWork && !lines.length) || lines.some(l=>l.cents===null && (l.kind==="miscellaneous"&&!l.reason || !rateCardsEnabled && !["basic", "pro"].includes(l.kind)))))) return statusView(422,start,target);
         await bridge(actor,{action:"save",...requestTarget,lines,ready,noWork,reconciled});
         return redirect(link(start,target)+"&saved=draft");
       } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,monday(start)?start:week,target); }
