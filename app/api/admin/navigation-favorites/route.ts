@@ -20,6 +20,7 @@ const allowedDestinations = new Set([
   "/admin/newsletter-studio",
   "/admin/projects",
   "/admin/services",
+  "/admin/service-costs",
   "/admin/settings",
   "/admin/testimonials",
   "/admin/trusted-logos",
@@ -45,7 +46,8 @@ export async function PATCH(request: Request) {
       favorites.length > allowedDestinations.size ||
       !favorites.every(
         (value): value is string =>
-          typeof value === "string" && allowedDestinations.has(value),
+          typeof value === "string" && allowedDestinations.has(value) &&
+          (value !== "/admin/service-costs" || session.role === "OWNER"),
       )
     ) {
       return NextResponse.json(

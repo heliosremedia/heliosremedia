@@ -1,0 +1,52 @@
+.root{--sc-surface:#141417;--sc-border:#303036;--sc-line:#232328;--sc-ink:#f1eeee;--sc-muted:#aaa8b0;--sc-accent:#ff9a5b;--sc-input:#101013;--sc-selected:#261e19;--sc-warn:#ffbc85;color:var(--sc-ink);display:grid;gap:1.25rem;min-width:0}
+:global([data-studio-appearance="day"]) .root{--sc-surface:#fff;--sc-border:#d8d9db;--sc-line:#ececed;--sc-ink:#19191b;--sc-muted:#53535b;--sc-accent:#99400e;--sc-input:#fff;--sc-selected:#fff1e8;--sc-warn:#914512}
+.hero,.line,.row>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.hero{align-items:flex-end;padding:0 0 1.3rem;border-bottom:1px solid var(--sc-border)}
+.root h1{font-size:clamp(2.65rem,4.8vw,4.2rem);line-height:.98;margin:.32rem 0 .65rem}
+.root h2{font-size:1.14rem;font-weight:600}
+.root h3{font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+.root p,.line>span,.row>summary>span,.root li{font-size:.87rem;line-height:1.55;color:var(--sc-muted);max-width:76ch;overflow-wrap:anywhere}
+.root .eyebrow{color:var(--sc-accent);letter-spacing:.13em;text-transform:uppercase;font-size:.65rem;font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem}
+.tabs a{color:var(--sc-muted);font-size:.81rem;font-weight:600;border:1px solid var(--sc-border);padding:.53rem .9rem;border-radius:.38rem}
+.tabs a:hover{color:var(--sc-ink);background:var(--sc-surface)}
+.tabs a[aria-current]{color:var(--sc-accent);background:var(--sc-selected);border-color:var(--sc-accent)}
+.split,.metrics,.fields,.figures{display:grid;gap:.8rem;min-width:0}
+.split{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.metrics strong{font-size:1.65rem;font-weight:600}
+.fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))}
+.figures{grid-template-columns:repeat(4,minmax(0,1fr));margin:.65rem 0;font-variant-numeric:tabular-nums}
+.figures dt{font-size:.72rem;color:var(--sc-muted)}
+.figures dd{font-weight:600;overflow-wrap:anywhere}
+.panel,.notice,.scenario{min-width:0;padding:1.1rem;border-radius:.65rem;border:1px solid var(--sc-border);background-color:var(--sc-surface)}
+.scenario{margin-top:.9rem}
+.root .missing{color:var(--sc-warn)}
+.form{display:grid;gap:.75rem;justify-items:start;margin-top:.75rem}
+.form>.fields,.form>label:not(.check),.form>fieldset{width:100%;min-width:0}
+.form label,.dateForm label{display:grid;gap:.25rem;font-size:.78rem;min-width:0;overflow-wrap:anywhere}
+.root input:not([type="checkbox"]),.root select{display:block;background:var(--sc-input)!important;color:var(--sc-ink)!important;border:1px solid var(--sc-border)!important;border-radius:.38rem;padding:.48rem .65rem;min-height:40px;margin:0;width:100%;min-width:0}
+.root input:not([type="checkbox"])::placeholder{color:var(--sc-muted)}
+.root :is(a,input,select,button,summary):focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
+.form fieldset{border:1px solid var(--sc-border);border-radius:.4rem;padding:.55rem .85rem .85rem}
+.form legend{font-size:.87rem;font-weight:600;padding:0 .3rem}
+.form fieldset p{margin-bottom:.6rem}
+.root .check{display:flex;align-items:center;gap:.5rem}
+.root summary{cursor:pointer;overflow-wrap:anywhere}
+.root details:not(.panel){margin-top:.6rem}
+.row{border-top:1px solid var(--sc-line)}
+.row>summary{padding:.6rem .2rem;justify-content:flex-start}
+.row>summary>strong{font-size:.87rem;font-weight:600;overflow-wrap:anywhere}
+.row>summary:before{content:"+";color:var(--sc-accent);width:.9rem}
+.row[open]>summary:before{content:"−"}
+.row>summary span{margin-left:auto}
+.root ul{padding:.35rem .4rem .45rem 1.3rem;list-style:disc}
+.expanded{padding:.1rem .25rem .65rem}
+.dateForm{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin:.75rem 0}
+.foot{padding-bottom:.75rem}
+@media(max-width:740px){.split{grid-template-columns:minmax(0,1fr)}.figures{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.metrics{grid-template-columns:minmax(0,1fr)}.metrics .panel{display:flex;justify-content:space-between;align-items:center;padding:.65rem .85rem}.panel,.scenario{padding:.85rem}.row>summary span{margin-left:0}}
+.preview{width:100%;border-left:2px solid var(--sc-accent);background:var(--sc-selected);padding:.55rem .8rem;border-radius:.25rem}
+
+/* Allow the 320px viewport to fit even when its scrollbar occupies layout space. */
+:global(html):has(.root),:global(body):has(.root){min-width:0}

@@ -1613,6 +1613,15 @@ model AdminUser {
   @@index([workspaceId])
 }
 
+model StudioServiceCosts {
+  workspaceId String @id
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  document Json
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  updatedById String
+}
+
 model Workspace {
   id   String @id @default(cuid())
   name String
@@ -1646,6 +1655,7 @@ model Workspace {
   photoComparisonPage       PhotoComparisonPage?
   googleBusinessConnection  GoogleBusinessConnection?
   googleBusinessReviews     GoogleBusinessReview[]
+  serviceCosts              StudioServiceCosts?
   monthlySummarySettings    MonthlySummarySettings?
   monthlyMediaSummaries      MonthlyMediaSummary[]
 

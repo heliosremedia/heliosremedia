@@ -107,6 +107,7 @@ const videoPosterPatterns = [
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
+    "/admin/service-costs/report": ["./public/fonts/team-pay-pdf-cormorant.ttf", "./public/fonts/team-pay-pdf-inter.ttf", "./public/brand/helios-logo.png"],
     "/admin/team-pay": ["./public/fonts/helios.otf", "./public/fonts/heliosbold.ttf", "./public/fonts/team-pay-pdf-cormorant.ttf", "./public/fonts/team-pay-pdf-inter.ttf", "./public/brand/helios-logo.png"],
     "/api/admin/monthly-summaries/internal-preview": ["./public/fonts/helios.otf", "./public/fonts/heliosbold.ttf", "./public/brand/helios-logo.png"],
     "/api/admin/monthly-summaries": ["./public/fonts/helios.otf", "./public/fonts/heliosbold.ttf", "./public/brand/helios-logo.png"],
