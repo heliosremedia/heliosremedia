@@ -43,6 +43,10 @@ export async function saveServiceCosts(form: FormData) {
       } else if(!cost || cost.archivedAt) result="invalid";
       else if(cost.revisions.length>=300) result="limit";
       else cost.revisions.push(rev);
+    } else if(action==="rename") {
+      if(!cost || cost.archivedAt || !name || name.length>80) result="invalid";
+      else if(data.costs.some(c=>c.id!==cost.id && c.name.toLowerCase()===name.toLowerCase())) result="duplicate";
+      else if(cost.name!==name) { cost.name=name;cost.renamedAt=stamp; }
     } else if(action==="archive") {
       if(!cost || cost.archivedAt || get("confirm")!=="yes") result="invalid";
       else cost.archivedAt=stamp;

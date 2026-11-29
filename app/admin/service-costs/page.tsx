@@ -73,7 +73,7 @@ export default async function ServiceCostsPage({searchParams}:{searchParams:Prom
         </>} rows={active.map(cost=>{
           const current=effective(cost,today);
           const pending=[...new Set(cost.revisions.filter(rev=>rev.date>today).map(r=>r.date))].sort();
-          return {id:cost.id,name:cost.name,cents:current?.cents??null,changed:cost.revisions.at(-1)?.savedAt??"",details:
+          return {id:cost.id,name:cost.name,cents:current?.cents??null,changed:[cost.renamedAt??"",cost.revisions.at(-1)?.savedAt??""].sort().at(-1)??"",details:
           <details data-cost-row className={styles.row}>
             <summary className="admin-disclosure-summary">
               <span className="admin-disclosure-indicator" aria-hidden="true"><span className="admin-disclosure-plus">+</span><span className="admin-disclosure-minus">−</span></span>
@@ -89,6 +89,14 @@ export default async function ServiceCostsPage({searchParams}:{searchParams:Prom
                 </div>
               </RatePreview>
               {pending.length>0 && <p>Upcoming: {pending.map(d=>{const r=effective(cost,d);return niceDate(d)+" · "+(r?.cents==null?"Unknown":money(r.cents));}).join("; ")}. Save on the same date to replace a scheduled value.</p>}
+              <details><summary>Rename cost</summary>
+                <form action={saveServiceCosts} className={styles.form}>
+                  <FormMeta version={version} intent="rename" id={cost.id}/>
+                  <label>Cost name<input name="name" required maxLength={80} defaultValue={cost.name}/></label>
+                  <p>This updates the label wherever the cost is used. The rate and its history stay the same.</p>
+                  <button className="admin-btn-secondary">Save name</button>
+                </form>
+              </details>
               <details><summary>Rate history</summary><ul>{[...cost.revisions].reverse().map((r,i)=><li key={r.savedAt+":"+i}>{niceDate(r.date)} · {r.cents==null?"Unknown":money(r.cents)} · saved {stamp(r.savedAt)} MT</li>)}</ul></details>
               <details><summary>Archive cost</summary><form action={saveServiceCosts} className={styles.form}>
                 <FormMeta version={version} intent="archive" id={cost.id}/><p>History is kept. Forecasts using this cost will flag it for review.</p>

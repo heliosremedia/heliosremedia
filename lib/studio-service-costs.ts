@@ -1,5 +1,5 @@
 export type Revision = { date: string; cents: number | null; savedAt: string; actor: string };
-export type Cost = { id: string; name: string; unit: string; archivedAt?: string; revisions: Revision[] };
+export type Cost = { id: string; name: string; unit: string; renamedAt?: string; archivedAt?: string; revisions: Revision[] };
 export const fields = [["crew","Field labor (include owner time)"],["fuel","Fuel / travel"],["va","VA / production support"],["fees","Payment fees"]] as const;
 export type Field = typeof fields[number][0];
 export type Scenario = { id: string; name: string; channel: string; price: number; target: number;
