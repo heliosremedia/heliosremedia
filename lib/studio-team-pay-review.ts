@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { STUDIO_VERSION, STUDIO_VERSION_HREF } from "./version.ts";
 import {appearanceControl,appearanceScript,appearanceCsp,appearanceCss} from "./team-pay-appearance.ts";
 import { canReadPay, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeError, type Actor, type Bridge, type PayKind, type PayLine, type ReviewQueue, type Week, type PaySource, type RateCard, type RateAmounts, type RateKind, type PayPreflightChecks } from "./studio-team-pay-bridge.ts";
@@ -8,6 +9,28 @@ const PHOTOGRAPHER_PREVIEW_PATH = PATH + "/photographer-preview";
 export const STUDIO_ORIGIN = "https://www.heliosrealestatemedia.com";
 const bounds = 96_000;
 const MAX_ROWS = 40;
+// Fixed source; no roster, rate, or user data is interpolated into this script.
+const rateCardsScript = `document.addEventListener('DOMContentLoaded',()=>{
+ const picker=document.querySelector('[data-rate-picker] select');
+ const tier=document.querySelector('[data-rate-tier]');
+ const initial=picker?.value;
+ let dirty=false;
+ if(tier)tier.form.addEventListener('input',()=>{dirty=true;});
+ if(picker){
+  picker.addEventListener('change',()=>{
+   if(!picker.value)return;
+   if(dirty&&!window.confirm('Switch photographers and discard unsaved rate changes?')){picker.value=initial;return;}
+   picker.form.requestSubmit();
+  });
+  picker.form.querySelector('button').hidden=true;
+ }
+ const sync=()=>{for(const field of document.querySelectorAll('[data-photo-rate]')){
+  const hide=tier.value==='1'&&field.dataset.photoRate!=='yes';
+  field.hidden=hide;field.querySelector('input').disabled=hide;
+ }};
+ if(tier){tier.addEventListener('change',sync);sync();}
+});`;
+const rateCardsCsp = "'sha256-" + createHash('sha256').update(rateCardsScript).digest('base64') + "'";
 const headers = {
   "Cache-Control": "private, no-store",
   "Vary": "Cookie",
@@ -15,7 +38,7 @@ const headers = {
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, nofollow",
   "X-Frame-Options": "DENY",
-  "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src ${appearanceCsp}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+  "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src ${appearanceCsp} ${rateCardsCsp}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
 };
 
 const kinds: Record<PayKind, string> = { basic: "Base", pro: "Pro", luxe: "Luxe", photos_only: "Photos only", video_only: "Video only", drone_only: "Drone only", zillow_3d: "Zillow 3D", real_twilight: "Real twilight", split_photo: "Split photo", split_video: "Split video", miscellaneous: "Miscellaneous" };
@@ -75,10 +98,10 @@ ul{padding-left:1.25rem}.rows{list-style:none;padding:0;margin:.6rem 0}.rows>li{
 @media(max-width:760px){.studio-shell{display:block}.studio-rail{position:static;height:auto;overflow:visible;padding:0 1rem .65rem}.studio-brandbar{margin:0 -1rem .65rem}.rail-label{display:none}.studio-rail nav{display:flex;flex-wrap:wrap;margin-top:.4rem}.studio-rail nav a{padding-inline:.55rem;font-size:.84rem}.studio-top{min-height:58px;position:relative}.studio-top .studio-context strong{letter-spacing:.1em}.studio-actions{gap:.4rem}.pay-review{padding-top:1.35rem}}
 `;
 const studioBack = '<a class="pay-icon-link studio-escape" href="/admin" aria-label="Back to Studio" title="Back to Studio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span>Studio</span></a>';
-export function renderStudioPayPage(title: string, content: string, status = 200, head = false, ownForm = false) {
+export function renderStudioPayPage(title: string, content: string, status = 200, head = false, ownForm = false, rateView = false) {
   const navIcon = (path: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="${path}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const nav = `<nav aria-label="Studio destinations"><a href="/admin/team-pay" aria-current="page">${navIcon("M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm7 0a4 4 0 0 1-3 3.87")}<span>Team Pay Review</span></a><a href="/admin/production-console">${navIcon("M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6")}<span>Uploader</span></a></nav>`;
-  return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/brand/helios-team-portal.svg?v=1"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script><style>${studioCss}${appearanceCss}/* Helios workspace type. Match the Studio dashboard’s display scale and fonts. */
+  return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/brand/helios-team-portal.svg?v=1"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script>${rateView?`<script>${rateCardsScript}</script>`:""}<style>${studioCss}${appearanceCss}${rateView?rateCardsCss:""}/* Helios workspace type. Match the Studio dashboard’s display scale and fonts. */
 @font-face{font-family:"Cormorant Garamond";src:url(/fonts/workspace-display.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/workspace-body.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{--workspace-display:"Cormorant Garamond",Georgia,serif;--workspace-body:Inter,Arial,sans-serif;--workspace-control:Helios,Arial,sans-serif}
@@ -87,7 +110,7 @@ body :is(button,input,select,textarea), :is(.actions,.helios-nav) a{font-family:
 :is(.review-heading h1){font-family:var(--workspace-display);font-weight:300;font-size:1.875rem;line-height:1.2;letter-spacing:0}
 @media(min-width:640px){:is(.review-heading h1){font-size:2.25rem;line-height:1.1}}
 :is(.pay-review h2){font-family:var(--workspace-display);font-weight:400;line-height:1.15;letter-spacing:0}
-</style></head><body><a class="skip" href="#main">Skip to content</a><div class="studio-shell"><aside class="studio-rail"><div class="studio-brandbar"><div><a class="studio-mark" href="/admin">HELIOS</a><span class="studio-brand-meta"><strong>Team Pay Review</strong><a href="${esc(STUDIO_VERSION_HREF)}"> — ${esc(STUDIO_VERSION)}</a></span></div></div><p class="rail-label">Workspace</p>${nav}</aside><div class="studio-workspace"><header class="studio-top"><div class="studio-context"><strong>Helios Real Estate Media</strong><span>Team Portal</span></div><div class="studio-actions">${appearanceControl}${studioBack}</div></header><main id="main" tabindex="-1" class="pay-review"><header class="review-heading"><p class="eyebrow">Helios Team Portal</p><h1>${esc(title)}</h1><p class="muted">Review photographer visits and manage weekly sign-off.</p></header>${content}</main></div></div></body></html>`, {
+</style></head><body><a class="skip" href="#main">Skip to content</a><div class="studio-shell"><aside class="studio-rail"><div class="studio-brandbar"><div><a class="studio-mark" href="/admin">HELIOS</a><span class="studio-brand-meta"><strong>Team Pay Review</strong><a href="${esc(STUDIO_VERSION_HREF)}"> — ${esc(STUDIO_VERSION)}</a></span></div></div><p class="rail-label">Workspace</p>${nav}</aside><div class="studio-workspace"><header class="studio-top"><div class="studio-context"><strong>Helios Real Estate Media</strong><span>Team Portal</span></div><div class="studio-actions">${appearanceControl}${studioBack}</div></header><main id="main" tabindex="-1" class="pay-review"><header class="review-heading"><p class="eyebrow">Helios Team Portal</p><h1>${esc(title)}</h1><p class="muted">${rateView?"One current rate card per photographer.":"Review photographer visits and manage weekly sign-off."}</p></header>${content}</main></div></div></body></html>`, {
     status, headers: {...headers, ...(ownForm ? {"Referrer-Policy":"same-origin"} : {}), "Content-Type": "text/html; charset=utf-8" },
   });
 }
@@ -204,29 +227,58 @@ function statusView(status: number, week: string, id?: string, ownerPreflight = 
   return renderStudioPayPage(title, `<section class="card"><p>${esc(message)}</p><a href="${esc(link(week,id))}">Back to Pay Review</a>${ownerPreflight}</section>`, status);
 }
 
-const editableRates = (Object.keys(kinds) as PayKind[]).filter((k): k is RateKind => k !== "miscellaneous");
-const ratePath = (id?: string, tier?: number) => PATH+"?"+new URLSearchParams({view:"rates",...(id?{memberId:id}:{}),...(tier?{tier:String(tier)}:{})});
+const rateCardsCss = `[hidden]{display:none!important}.pay-selector{display:grid;grid-template-columns:1fr 1fr auto;gap:1rem;align-items:end}.pay-selector label,.config-grid label{font-size:.8rem;font-weight:600}.pay-selector .actions{margin:0}.pay-selector strong{display:block;font-size:.85rem;font-weight:600;min-height:40px;display:flex;align-items:center}.caps{display:block;font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}.rate-body{padding:1.2rem 1.25rem}.rate-intro p,.rate-history p{font-size:.875rem}.rate-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.15rem}.rate-group{border:1px solid var(--line);padding:0 .8rem;border-radius:.5rem;overflow:hidden}.rate-group h3{font:600 .65rem/1.2 Inter,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0;padding:.8rem 0}.rate-group ul{list-style:none;padding:0;margin:0}.rate-group li,.rate-field{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:40px;font-size:.85rem}.rate-group li b{font-weight:600;white-space:nowrap}.rate-group li b.muted{font-weight:400;font-size:.75rem}.rate-field{padding:.35rem 0}.amount{display:flex;align-items:center;gap:.3rem;width:min(6rem,50%)}.amount input{min-height:32px;margin:0;padding:.25rem .4rem;text-align:right;font-size:.8rem}.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}.config-grid input,.config-grid select,.pay-selector select{font-size:.85rem;min-height:40px;margin-top:.25rem}.edit-actions{margin-top:1rem}.rate-history{font-size:.875rem;padding:.8rem 1rem}.rate-history p{padding:.6rem 0 0}.rate-history summary{font-weight:600}.pay-review #summary:not(:empty){margin-top:.6rem;color:var(--accent)}@media(max-width:880px){.rate-groups{grid-template-columns:1fr}.pay-selector{grid-template-columns:1fr 1fr}.pay-selector .rate-entry{grid-column:1 / -1}}@media(max-width:410px){.pay-selector,.config-grid{grid-template-columns:1fr}.pay-selector strong{min-height:0}.rate-body{padding:1rem}}
+.pay-selector form{display:flex;align-items:flex-end;gap:.5rem;min-width:0}.pay-selector form label{flex:1;min-width:0}.pay-selector form .actions{flex:none}.pay-selector .rate-entry{justify-self:end}.pay-selector .rate-entry a{min-width:7rem}.rate-head-actions{margin-bottom:1rem}.rate-history ul{margin:.6rem 0 0}.rate-history li{padding-block:.25rem}.rate-body .checks{margin-top:.9rem;font-size:.82rem}.rate-chip{font-size:.78rem;color:var(--muted);margin-top:.25rem}.rate-body form,.rate-body section{min-width:0}
+@media(max-width:880px){.pay-selector .rate-entry{justify-self:start}}
+`;
+const rateGroups: {title: string; keys: RateKind[]}[] = [
+  {title:"Packages",keys:["basic","pro","luxe"]},
+  {title:"Assignment roles",keys:["photos_only","video_only","split_photo","split_video"]},
+  {title:"Specialty work",keys:["drone_only","zillow_3d","real_twilight"]},
+];
+const editableRates = rateGroups.flatMap(g=>g.keys);
+const photoRates = new Set<RateKind>(["basic","photos_only","split_photo","real_twilight"]);
+const ratePath = (id?: string, editing = false) => PATH+"?"+new URLSearchParams({view:"rates",...(id?{memberId:id}:{}),...(editing?{edit:"1"}:{})});
+const rateMoney = (value:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:value%100===0?0:2}).format(value/100);
 const tierNames = ["","Tier 1 · Photo only","Tier 2 · Photo + video","Tier 3 · Lead"];
-function rateEditor(who: string, id: string, data: {cards: RateCard[]; legacyRates: RateAmounts}, today: string, canWrite: boolean, saved: boolean, chosenTier: number | null) {
-  const latest=data.cards[0];
-  const source=latest?.rates??data.legacyRates;
-  const tier=chosenTier??latest?.tier??(Object.keys(data.legacyRates).length ? 3 : null);
-  const visibleRates=tier===1?editableRates.filter(k=>["basic","photos_only","split_photo","real_twilight"].includes(k)):editableRates;
+function renderRateView(content: string, status = 200, editing = false) {
+  return renderStudioPayPage("Rate Cards", content, status, false, editing, true);
+}
+function rateEditor(people: {id:string;name:string}[], selection: {id:string; cards:RateCard[]; legacyRates:RateAmounts}|null, today: string, canWrite: boolean, saved: boolean, editing: boolean) {
+  const id=selection?.id, cards=selection?.cards??[];
+  const current=cards.find(c=>c.effectiveOn<=today), latest=cards[0];
+  const effectiveRates=current?.rates??selection?.legacyRates??{};
+  const source=latest?.rates??effectiveRates;
+  const draftTier=latest?.tier;
   const dateMin=latest?.effectiveOn && latest.effectiveOn > today ? latest.effectiveOn : addDays(today,1);
-  const current=data.cards.find(c=>c.effectiveOn<=today);
-  const summary=current ? `Active: ${tierNames[current.tier]} since ${dateLabel(current.effectiveOn)}.` :
-    Object.keys(data.legacyRates).length ? "Current rates: $150 Base and $175 Pro." : "No active rate card.";
-  const inputs=visibleRates.map(k=>`<label>${esc(kinds[k])}<input name="rate_${k}" maxlength="8" inputmode="decimal" value="${source[k]==null?"":(source[k]!/100).toFixed(2)}"></label>`).join("");
-  const history=data.cards.length?`<section class="card"><h2>Recent versions</h2><ul>${data.cards.map(c=>`<li>Version ${c.revision} · ${esc(dateLabel(c.effectiveOn))} · ${esc(tierNames[c.tier])}${c.effectiveOn>today?" · Scheduled":""}</li>`).join("")}</ul></section>`:"";
-  return `<nav class="actions" aria-label="Rate cards"><a href="${PATH}">Back to weekly reviews</a><a href="${esc(ratePath())}">All rate cards</a></nav>
-    <section class="card"><h2>${esc(who)}</h2><p>${esc(summary)}</p>${saved?'<p class="notice" role="status">Rate card saved. No existing week or payment was changed.</p>':""}
-    <p class="muted">Enter dollars per assignment. Blank means review, not zero. Tier 1 covers photo work only. Specialty rates apply only to work not already included in a package or split role.</p>
-    ${canWrite?`<nav class="actions" aria-label="Choose a photographer tier">${[1,2,3].map(n=>`<a href="${esc(ratePath(id,n))}"${tier===n?' aria-current="true"':""}>${tierNames[n]}</a>`).join("")}</nav>`:""}
-    ${canWrite && tier?`<form method="post" action="${PATH}">${hidden("action","save-rate-card")}${hidden("memberId",id)}${hidden("expectedRevision",latest?.revision??0)}
-    ${hidden("tier",tier)}<div class="line-grid">
-    <label>Effective date (Mountain Time)<input name="effectiveOn" type="date" required min="${esc(dateMin)}" value="${esc(dateMin)}"></label></div>
-    <div class="line-grid">${inputs}</div><p><label><input type="checkbox" name="confirmRateCard" value="yes" required> I approve these rates for new pay lines dated on or after the effective date.</label></p>
-    <button class="primary">Save rate card</button></form>`:canWrite?'<p>Choose a tier to start a rate card.</p>':'<p>Rate Cards are read-only during setup.</p>'}</section>${history}`;
+  const upcoming=cards.filter(c=>c.effectiveOn>today);
+  const groups=(contents:(key:RateKind)=>string,el:string,tier?:number)=>`<div class="rate-groups">${rateGroups.map(g=>{
+    const keys=g.keys.filter(k=>tier!==1||photoRates.has(k));
+    return keys.length?`<section class="rate-group"><h3>${esc(g.title)}</h3><${el}>${keys.map(contents).join("")}</${el}></section>`:"";
+  }).join("")}</div>`;
+  const list=(k:RateKind)=>`<li><span>${esc(kinds[k])}</span>${effectiveRates[k]==null?'<b class="muted">Not set</b>':`<b>${esc(rateMoney(effectiveRates[k]!))}</b>`}</li>`;
+  const field=(k:RateKind)=>`<label class="rate-field" data-photo-rate="${photoRates.has(k)?"yes":"no"}"><span>${esc(kinds[k])}</span><span class="amount"><span aria-hidden="true">$</span><input name="rate_${k}" type="text" inputmode="decimal" maxlength="8" pattern="[0-9]+([.][0-9]{1,2})?" value="${source[k]==null?"":(source[k]!/100).toFixed(2)}" placeholder="Not set"></span></label>`;
+  const toolbar=`<section class="card pay-selector" aria-label="Photographer and tier">
+    <form method="get" action="${PATH}" data-rate-picker>${hidden("view","rates")}<label for="rate-person">Photographer<select id="rate-person" name="memberId" required><option value="">Choose a photographer</option>${people.map(p=>`<option value="${esc(p.id)}"${p.id===id?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label><div class="actions"><button class="primary" type="submit">View</button></div></form>
+    ${id?`<div><span class="caps">Current tier</span><strong>${current?esc(tierNames[current.tier]):"Not assigned"}</strong>${current?`<p class="rate-chip">Effective ${esc(dateLabel(current.effectiveOn))}</p>`:""}</div>`:""}
+    ${id&&canWrite&&!editing?`<nav class="actions rate-entry"><a href="${esc(ratePath(id,true))}">Edit rates</a></nav>`:""}
+  </section>`;
+  const history=`<details class="card rate-history"><summary>Rate history${cards.length?` (${cards.length})`:""}</summary>${cards.length?`<ul>${cards.map(c=>`<li><strong>${esc(dateLabel(c.effectiveOn))}</strong> · ${esc(tierNames[c.tier])}${c===current?" · Current":c.effectiveOn>today?" · Scheduled":""}</li>`).join("")}</ul>`:'<p class="muted">No previous rate cards.</p>'}</details>`;
+  const read=`<section class="card rate-body"><h2>Current rates</h2><p class="muted">Per assignment · An unset rate needs review; it is not $0.</p>${groups(list,"ul",current?.tier)}</section>`;
+  const edit=id?`<section class="card rate-body"><h2>Edit rates</h2><p class="muted">A tier change takes effect on the date you select. Approved weeks do not change.</p>${upcoming.length?`<p class="rate-chip">This form starts with the latest scheduled rates, effective ${esc(dateLabel(latest!.effectiveOn))}.</p>`:""}
+    <form method="post" action="${PATH}">${hidden("action","save-rate-card")}${hidden("memberId",id)}${hidden("expectedRevision",latest?.revision??0)}
+    <div class="config-grid"><label for="rate-tier">Tier<select id="rate-tier" name="tier" data-rate-tier required><option value="">Choose one tier</option>${[1,2,3].map(t=>`<option value="${t}"${t===draftTier?" selected":""}>${esc(tierNames[t])}</option>`).join("")}</select></label>
+    <label for="rate-date">Effective date (Mountain Time)<input id="rate-date" name="effectiveOn" type="date" required min="${esc(dateMin)}" value="${esc(dateMin)}"></label></div>
+    <noscript><p>For Tier 1, clear any rates other than Base, Photos only, Split photo and Real twilight before saving.</p></noscript>
+    ${groups(field,"div")}
+    <p class="checks"><label><input type="checkbox" name="confirmRateCard" value="yes" required> Apply these rates to new pay lines dated on or after the effective date.</label></p>
+    <div class="actions edit-actions"><button class="primary" type="submit">Save rate card</button><a href="${esc(ratePath(id))}">Cancel</a></div></form></section>`:"";
+  return `<nav class="actions rate-head-actions" aria-label="Rate cards"><a href="${PATH}">Back to weekly reviews</a></nav>
+    ${people.length?toolbar:'<section class="card"><p>No photographers are enrolled.</p></section>'}
+    ${id?`${saved?'<p class="notice" role="status">Rate card saved. No approved week or payment was changed.</p>':""}
+      ${!canWrite?'<p class="notice">Rate Cards are read-only during setup.</p>':""}
+      ${upcoming.length&&!editing?`<p class="notice">Next scheduled: ${esc(tierNames[upcoming.at(-1)!.tier])} · ${esc(dateLabel(upcoming.at(-1)!.effectiveOn))}. Current rates still apply until then.</p>`:""}
+      ${editing&&canWrite?edit:read}${history}`:""}`;
 }
 
 export async function handleStudioPay(request: Request, {
@@ -244,7 +296,7 @@ export async function handleStudioPay(request: Request, {
   const revision = url.searchParams.get("revision");
   const viewRates = url.searchParams.get("view")==="rates";
   const showSources = url.searchParams.get("source") === "1";
-  const todayPath = viewRates ? ratePath(idOk) : link(week,idOk, idOk && revisionId(revision) ? Number(revision) : undefined) + (idOk && showSources ? "&source=1" : "");
+  const todayPath = viewRates ? ratePath(idOk,url.searchParams.get("edit")==="1") : link(week,idOk, idOk && revisionId(revision) ? Number(revision) : undefined) + (idOk && showSources ? "&source=1" : "");
   let preflight = "";
   try {
     const actor = await readActor();
@@ -296,13 +348,16 @@ export async function handleStudioPay(request: Request, {
       if (id !== null && !idOk) return statusView(422,week);
       const roster=await bridge(actor,{action:"photographer-preview-members"});
       if (!("photographers" in roster)) return statusView(503,week,idOk,preflight);
-      if (!idOk) return renderStudioPayPage("Rate Cards",`<nav class="actions"><a href="${PATH}">Back to weekly reviews</a></nav><section class="card"><h2>Choose a photographer</h2>${roster.photographers.length?`<ul class="rows">${roster.photographers.map(m=>`<li><a href="${esc(ratePath(m.id))}">${esc(m.name)}</a></li>`).join("")}</ul>`:"<p>No photographers are enrolled.</p>"}</section>`);
-      const selected=roster.photographers.find(m=>m.id===idOk);
-      if (!selected) return statusView(404,week);
-      const data=await bridge(actor,{action:"rate-cards",memberId:idOk});
-      if (!("cards" in data)) return statusView(503,week,idOk);
+      const selectedId = idOk ?? (roster.photographers.length===1 ? roster.photographers[0].id : undefined);
+      const selected = roster.photographers.find(m=>m.id===selectedId);
+      if (selectedId && !selected) return statusView(404,week);
+      const editing = !!selected && canWrite && url.searchParams.get("edit")==="1";
       const dateParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(clock()).map(p=>[p.type,p.value]));
-      return renderStudioPayPage("Rate Cards",rateEditor(selected.name,idOk,data,`${dateParts.year}-${dateParts.month}-${dateParts.day}`,canWrite,url.searchParams.get("saved")==="rate-card",["1","2","3"].includes(url.searchParams.get("tier")??"")?Number(url.searchParams.get("tier")):null),200,false,canWrite);
+      const today = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+      if (!selected) return renderRateView(rateEditor(roster.photographers,null,today,canWrite,false,false));
+      const data=await bridge(actor,{action:"rate-cards",memberId:selected.id});
+      if (!("cards" in data)) return statusView(503,week,selected.id);
+      return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing),200,editing);
     }
     if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
     if (activation && activation > current) return renderStudioPayPage("Team Pay Review",photographerView+`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight);
