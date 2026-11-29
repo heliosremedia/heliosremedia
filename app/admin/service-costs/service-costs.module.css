@@ -1,18 +1,12 @@
 .root{--sc-surface:#141417;--sc-border:#303036;--sc-line:#232328;--sc-ink:#f1eeee;--sc-muted:#aaa8b0;--sc-accent:#ff9a5b;--sc-input:#101013;--sc-selected:#261e19;--sc-warn:#ffbc85;color:var(--sc-ink);display:grid;gap:1.25rem;min-width:0}
 :global([data-studio-appearance="day"]) .root{--sc-surface:#fff;--sc-border:#d8d9db;--sc-line:#ececed;--sc-ink:#19191b;--sc-muted:#53535b;--sc-accent:#99400e;--sc-input:#fff;--sc-selected:#fff1e8;--sc-warn:#914512}
-.hero,.line,.row>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.hero{align-items:flex-end;padding:0 0 1.3rem;border-bottom:1px solid var(--sc-border)}
-.root h1{font-size:clamp(2.65rem,4.8vw,4.2rem);line-height:.98;margin:.32rem 0 .65rem}
+.line{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .root h2{font-size:1.14rem;font-weight:600}
 .root h3{font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
-.root p,.line>span,.row>summary>span,.root li{font-size:.87rem;line-height:1.55;color:var(--sc-muted);max-width:76ch;overflow-wrap:anywhere}
+.panel p,.line>span,.costValue,.root li{font-size:.87rem;line-height:1.55;color:var(--sc-muted);max-width:76ch;overflow-wrap:anywhere}
 .root .eyebrow{color:var(--sc-accent);letter-spacing:.13em;text-transform:uppercase;font-size:.65rem;font-weight:600}
-.tabs{display:flex;flex-wrap:wrap;gap:.4rem}
-.tabs a{color:var(--sc-muted);font-size:.81rem;font-weight:600;border:1px solid var(--sc-border);padding:.53rem .9rem;border-radius:.38rem}
-.tabs a:hover{color:var(--sc-ink);background:var(--sc-surface)}
-.tabs a[aria-current]{color:var(--sc-accent);background:var(--sc-selected);border-color:var(--sc-accent)}
-.split,.metrics,.fields,.figures{display:grid;gap:.8rem;min-width:0}
-.split{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .tabs a[aria-current="page"]{background:var(--studio-neutral-fill);color:light-dark(#202124,#f5f1ea);border-color:var(--helios-orange)}
+.metrics,.fields,.figures{display:grid;gap:.8rem;min-width:0}
 .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 .metrics strong{font-size:1.65rem;font-weight:600}
 .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))}
@@ -35,18 +29,24 @@
 .root summary{cursor:pointer;overflow-wrap:anywhere}
 .root details:not(.panel){margin-top:.6rem}
 .row{border-top:1px solid var(--sc-line)}
-.row>summary{padding:.6rem .2rem;justify-content:flex-start}
+ .row>summary{display:flex;justify-content:flex-start;padding:.24rem .35rem;gap:.65rem}
 .row>summary>strong{font-size:.87rem;font-weight:600;overflow-wrap:anywhere}
-.row>summary:before{content:"+";color:var(--sc-accent);width:.9rem}
-.row[open]>summary:before{content:"−"}
-.row>summary span{margin-left:auto}
+.costValue{margin-left:auto;text-align:right;flex-shrink:0}
+.root .row .costValue{max-width:43%}
+.toolbar,.tools{display:flex;align-items:end;gap:.45rem;flex-wrap:wrap}
+.toolbar{justify-content:space-between;margin:.75rem 0}
+.tools label{display:grid;min-width:9rem;gap:.2rem;font-size:.75rem}
+.tools select{height:2.5rem;padding-block:0!important}
+.addPanel{border-top:1px solid var(--sc-border);padding:.8rem 0;margin-bottom:.6rem}
 .root ul{padding:.35rem .4rem .45rem 1.3rem;list-style:disc}
 .expanded{padding:.1rem .25rem .65rem}
 .dateForm{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin:.75rem 0}
 .foot{padding-bottom:.75rem}
-@media(max-width:740px){.split{grid-template-columns:minmax(0,1fr)}.figures{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:430px){.metrics{grid-template-columns:minmax(0,1fr)}.metrics .panel{display:flex;justify-content:space-between;align-items:center;padding:.65rem .85rem}.panel,.scenario{padding:.85rem}.row>summary span{margin-left:0}}
+@media(max-width:740px){.figures{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.metrics{grid-template-columns:minmax(0,1fr)}.metrics .panel{display:flex;justify-content:space-between;align-items:center;padding:.65rem .85rem}.panel,.scenario{padding:.85rem}}
 .preview{width:100%;border-left:2px solid var(--sc-accent);background:var(--sc-selected);padding:.55rem .8rem;border-radius:.25rem}
 
 /* Allow the 320px viewport to fit even when its scrollbar occupies layout space. */
 :global(html):has(.root),:global(body):has(.root){min-width:0}
+
+@media(max-width:430px){.toolbar .tools{width:100%}.tools label{min-width:0;flex-basis:100%}.root .row :global(.admin-disclosure-label){min-width:0}.root .row .costValue{font-size:.78rem}}

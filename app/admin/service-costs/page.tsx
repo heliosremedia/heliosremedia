@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { AdminPageHeader } from "@/app/admin/components/AdminPageLayout";
 import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth/session";
 import { readServiceCosts } from "@/lib/studio-service-costs-store";
-import { assess, businessDate, canManageCosts, effective, fields, isDelivery, money, pct, validDate } from "@/lib/studio-service-costs";
+import { assess, businessDate, canManageCosts, effective, fields, isDelivery, money, pct, starter, validDate } from "@/lib/studio-service-costs";
 import { saveServiceCosts } from "./actions";
 import RatePreview from "./RatePreview";
+import CostRegister from "./CostRegister";
 import styles from "./service-costs.module.css";
 
 export const dynamic = "force-dynamic";
@@ -42,21 +44,21 @@ export default async function ServiceCostsPage({searchParams}:{searchParams:Prom
   const editing=typeof edit==="string"?data.scenarios.find(s=>s.id===edit):undefined;
   const download=path+"/report?asOf="+date;
   const message=typeof status==="string" && Object.hasOwn(statuses,status)?statuses[status]:null;
-  return <section className={styles.root} aria-labelledby="cost-heading">
-    <header className={styles.hero}>
-      <div><p className={styles.eyebrow}>Operations / Owner workspace</p><h1 id="cost-heading" className="font-display">Service Costs</h1>
-      <p>Track what it costs to deliver a shoot. Compare package pricing across brands before you make a change.</p></div>
-      {computed.length>0 && <a href={download} className="admin-btn-secondary">Download report PDF</a>}
-    </header>
-    <nav aria-label="Service costs sections" className={styles.tabs}>
-      <Link href={path} aria-current={!packages?"page":undefined}>Cost register</Link>
-      <Link href={path+"?view=packages"} aria-current={packages?"page":undefined}>Package margins</Link>
+  const showStarter=starter.some(([name,,,id])=>!data.costs.some(cost=>cost.id===id||cost.name.toLowerCase()===name.toLowerCase()));
+  const tabClass="admin-workspace-tab rounded-xl border border-transparent px-4 py-2.5 text-sm text-white/60 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--helios-orange)]";
+  return <section className={styles.root} aria-label="Service Costs">
+    <AdminPageHeader eyebrow="Operations" title="Service Costs"
+      description="Track production costs and compare package margins across brands."
+      actions={computed.length>0 ? <a href={download} className="admin-btn-secondary">Download report PDF</a> : undefined}/>
+    <nav aria-label="Service costs sections" className={`flex flex-wrap gap-2 rounded-2xl border border-white/[0.08] bg-[#111] p-2 ${styles.tabs}`}>
+      <Link className={tabClass} href={path} aria-current={!packages?"page":undefined}>Cost register</Link>
+      <Link className={tabClass} href={path+"?view=packages"} aria-current={packages?"page":undefined}>Package margins</Link>
     </nav>
     {message && <p className={styles.notice} role={status==="saved"?"status":"alert"}>{message}</p>}
     {!packages ? <>
-      <div className={styles.split}>
-        <div className={styles.panel}>
-          <h2>Add a cost</h2><p>Choose any unit: photo, edit, mile, job, or your own. Leave the amount blank if it’s still unknown.</p>
+      <CostRegister starter={showStarter ? <form action={saveServiceCosts}><FormMeta version={version} intent="starter"/><button className="admin-btn-secondary">Add starter costs</button></form> : undefined}
+        add={<>
+          <h3>New cost</h3><p>Choose a unit or enter your own. Leave the amount blank if it’s unknown.</p>
           <form action={saveServiceCosts} className={styles.form}>
             <FormMeta version={version} intent="add"/>
             <label>Cost name<input name="name" required maxLength={80} placeholder="e.g. Rush video editing"/></label>
@@ -66,22 +68,18 @@ export default async function ServiceCostsPage({searchParams}:{searchParams:Prom
               <label>Effective date<input name="effective" type="date" required min={today} max="2100-12-31" defaultValue={today}/></label>
             </div>
             <datalist id="service-cost-units">{["photo","image","job","edit","pack","hour","mile","visit","credit"].map(x=><option key={x} value={x}/>)}</datalist>
-            <button className="admin-btn-primary">Add cost</button>
+            <button className="admin-btn-primary">Save cost</button>
           </form>
-        </div>
-        <aside className={styles.panel}>
-          <h2>Helios starter costs</h2><p>Add the known Base production costs, both delivery options, and blank entries for video editing and other costs to verify. Existing entries stay as they are.</p>
-          <form action={saveServiceCosts} className={styles.form}><FormMeta version={version} intent="starter"/><button className="admin-btn-secondary">Add starter costs</button></form>
-        </aside>
-      </div>
-      <section className={styles.panel} aria-label="Active service costs">
-        <div className={styles.line}><h2>Cost register</h2><span>{active.length} active</span></div>
-        {active.length===0 && <p>No costs yet. Start with a custom cost or add the Helios starter list.</p>}
-        {active.map(cost=>{
+        </>} rows={active.map(cost=>{
           const current=effective(cost,today);
           const pending=[...new Set(cost.revisions.filter(rev=>rev.date>today).map(r=>r.date))].sort();
-          return <details key={cost.id} className={styles.row}>
-            <summary><strong>{cost.name}</strong><span>{current?.cents!=null?money(current.cents)+" / "+cost.unit:!current&&pending.length?"Scheduled":"Cost missing"}</span></summary>
+          return {id:cost.id,name:cost.name,cents:current?.cents??null,changed:cost.revisions.at(-1)?.savedAt??"",details:
+          <details data-cost-row className={styles.row}>
+            <summary className="admin-disclosure-summary">
+              <span className="admin-disclosure-indicator" aria-hidden="true"><span className="admin-disclosure-plus">+</span><span className="admin-disclosure-minus">−</span></span>
+              <strong className="admin-disclosure-label">{cost.name}</strong>
+              <span className={styles.costValue}>{current?.cents!=null?money(current.cents)+" / "+cost.unit:!current&&pending.length?"Scheduled":"Cost missing"}</span>
+            </summary>
             <div className={styles.expanded}>
               <RatePreview data={data} cost={cost} today={today}>
                 <FormMeta version={version} intent="rate" id={cost.id}/>
@@ -98,9 +96,8 @@ export default async function ServiceCostsPage({searchParams}:{searchParams:Prom
                 <button className="admin-btn-secondary">Confirm archive</button>
               </form></details>
             </div>
-          </details>;
-        })}
-      </section>
+          </details>};
+        })}/> 
       {archived.length>0 && <details className={styles.panel}><summary>Archived costs ({archived.length})</summary>
         {archived.map(c=><details key={c.id} className={styles.row}><summary><strong>{c.name}</strong><span>Archived {stamp(c.archivedAt!)} MT</span></summary>
           <ul>{[...c.revisions].reverse().map((r,i)=><li key={r.savedAt+":"+i}>{niceDate(r.date)} · {r.cents==null?"Unknown":money(r.cents)}</li>)}</ul></details>)}
