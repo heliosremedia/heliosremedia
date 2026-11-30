@@ -9,8 +9,8 @@ import { prisma } from "@/lib/prisma";
 export async function getAdminSession() {
   const session = verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
   if (!session) return null;
-  const user = await prisma.adminUser.findUnique({ where: { id: session.userId }, select: { active: true, sessionVersion: true, role: true, email: true, displayName: true, navigationFavorites: true, workspaceId: true } });
-  if (!user?.active || user.sessionVersion !== session.sessionVersion) return null;
+  const user = await prisma.adminUser.findUnique({ where: { id: session.userId }, select: { active: true, state: true, sessionVersion: true, role: true, email: true, displayName: true, navigationFavorites: true, workspaceId: true } });
+  if (!user?.active || user.state === "REMOVED" || user.sessionVersion !== session.sessionVersion) return null;
   const navigationFavorites = Array.isArray(user.navigationFavorites)
     ? user.navigationFavorites.filter(
         (value): value is string => typeof value === "string",
