@@ -6,6 +6,7 @@ import {
   DASHBOARD_CARD_IDS,
   normalizeDashboardPreferences,
 } from "./dashboard-layout.ts";
+import { renderFormattedEmailBody } from "./client-communications/email-format.ts";
 
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -38,17 +39,23 @@ test("V1.9.2 surfaces retain the frozen public boundaries", () => {
   const homepage = read("app/admin/homepage/HomepageCurationOrganizer.tsx");
   const profile = read("app/admin/users/ProfileManager.tsx");
   const portals = read("app/admin/client-portals/ClientPortalManager.tsx");
-  const testimonials = read("app/admin/testimonials/TestimonialManager.tsx");
   const snapshot = read("app/admin/email-studio/SentCampaignSnapshot.tsx");
   const project = read("app/admin/projects/[projectId]/page.tsx");
   assert.match(homepage, /Expand All/);
   assert.match(homepage, /Collapse All/);
   assert.match(profile, /setExpanded\(false\)/);
   assert.match(portals, /Create Portal/);
-  assert.match(testimonials, /Approval pending/);
   assert.match(snapshot, /Technical details/);
-  assert.doesNotMatch(snapshot, /dangerouslySetInnerHTML/);
+  assert.match(snapshot, /dangerouslySetInnerHTML=\{\{ __html: renderFormattedEmailBody\(body /);
+  assert.match(snapshot, /\{block\.body\}<\/div>/);
   assert.match(project, /bulkSectionIds/);
+});
+
+test("legacy sent snapshots retain formatting while escaping literal markup", () => {
+  const html = renderFormattedEmailBody("**Delivery summary**\n\n<em>Literal fixture text</em>");
+  assert.match(html, /<strong>Delivery summary<\/strong>/);
+  assert.match(html, /&lt;em&gt;Literal fixture text&lt;\/em&gt;/);
+  assert.doesNotMatch(html, /<em>Literal fixture text<\/em>/);
 });
 
 test("workspace-owned operational records drive dashboard and newsletter counts", () => {

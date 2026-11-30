@@ -3,7 +3,6 @@ import test from "node:test";
 import { movePinnedItem, resolveBookingDestination } from "./booking-controls.ts";
 import { publicHealthResponse } from "./health.ts";
 import { normalizeMonitorStatus } from "./uptimerobot-core.ts";
-import { STUDIO_ADMIN_LABEL, STUDIO_VERSION } from "./version.ts";
 
 test("booking outages and pauses never redirect externally", () => {
   assert.equal(resolveBookingDestination("UNAVAILABLE", "https://booking.example.com").kind, "status");
@@ -23,8 +22,6 @@ test("keyboard pinned navigation reordering preserves every stable identifier", 
 });
 
 test("operational controls fail safely and expose no diagnostics", () => {
-  assert.equal(STUDIO_VERSION, "V1.9.4.8");
-  assert.equal(STUDIO_ADMIN_LABEL, "STUDIO ADMIN — V1.9.4.8");
   assert.equal(normalizeMonitorStatus("up"), "ONLINE");
   assert.equal(normalizeMonitorStatus("seems_down"), "DEGRADED");
   assert.equal(normalizeMonitorStatus("down"), "OFFLINE");

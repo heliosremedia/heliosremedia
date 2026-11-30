@@ -4,10 +4,12 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("Email Studio uses sticky preview and provider-confirmed delivery language", () => {
+test("Email Studio offers a live and expandable preview and provider-confirmed delivery language", () => {
   const studio = read("app/admin/email-studio/BulkEmailStudio.tsx");
   const page = read("app/admin/email-studio/page.tsx");
-  assert.match(studio, /xl:sticky xl:top-24/);
+  assert.match(studio, /<aside aria-label="Live email preview"/);
+  assert.match(studio, /aria-label="Expand live email preview"/);
+  assert.match(studio, /aria-labelledby="expanded-preview-title"/);
   assert.match(studio, /provider accepted/);
   assert.doesNotMatch(studio, /sentCount}\/{campaign\.recipientCount} sent/);
   assert.match(page, /communicationMetrics/);
