@@ -12,7 +12,10 @@ This opt-in capability proposes weekly **draft lines** in Team Pay Review. It do
 ## Pre-release verification checklist
 - [x] Confirm canonical catalog via read-only HDPhotoHub lookup.
 - [x] Synthetic test: exact package parent/child provenance, split/full/standalone, missing rates, owner-only, appointment isolation, no edits or payments.
+- [x] Paired Chromium browser pass using the actual signed Studio and Uploader bridge handlers backed by local synthetic staff, assignments, and Rate Cards. Checked 1280/390/320px, Day/Night/System, Jan 1 rate rollover, scope, approved history, and anchor placement below the sticky header. No network calls or pay writes.
 - [ ] Pair Studio and Uploader branches in protected preview using sandbox-only pay data. Never point Uploader preview at Studio production schedule or Studio preview at production Uploader bridge.
 - [ ] Explicitly set `TEAM_PAY_HUB_SUGGESTIONS_ENABLED=true` for the paired preview only; Studio requires `TEAM_PAY_HD_OWNER_STAFF_ID` and valid configured Studio/Uploader mappings. With these unset, the live public behavior is unchanged.
-- [ ] Validate synthesized Capri-style (split video), Forest Shadow-style (split photo), Grand View-style (solo Pro with a different package parent assignee), and Boardwalk-style (bundled supplemental work) in the signed review page. Test desktop/mobile, Day/Night/System, safely verify the Jan 1 rate-transition fixture, and verify that approved weeks cannot be prefilled.
+- [ ] Confirm the protected preview's real Studio login reaches the paired sandbox and repeats the local split, solo and supplemental-work checks with synthetic data. Never enter real rates or release a pay week in preview.
 - [ ] Check approved preview baselines and request owner production approval under the normal release rule. Deploy ordinary signed bridge compatibility before enabling the new flag.
+
+To rerun the local browser pass, install Playwright and Chromium in the QA environment, point `PAY_UPLOADER_CHECKOUT` at the Uploader draft checkout, and run `node scripts/verify-my-pay-assignment-browser.mjs` from Studio. You can set `PLAYWRIGHT_EXECUTABLE_PATH` to use a provided Chromium binary. A synthetic Uploader store forbids saves and approvals, and all service URLs are intercepted in process.
