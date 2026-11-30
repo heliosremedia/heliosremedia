@@ -1,0 +1,412 @@
+branch	tip_sha	feature	topic_basis	comparison	paths_changed_since_merge_base	changed_paths_differing_from_main	tip_age_60d_or_more	pull_requests	recommended_disposition
+agent/location-editorial-image	f38b2abc74a0d9a18c7761d69f9a5012637bd753	Blog and editorial media	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/v1.5.4-ai-blog-series	fc50a6087905a96e2cd4cf73e04418c04c7a1471	Blog and editorial media	branch name	compare-behavior	16	8	yes	-	Review only the feature delta against current main
+codex/v2-ai-image-request-ownership	96dea5b1ee493aaf4cc9851e2025e5692d5e8b24	Blog and editorial media	open PR topic	compare-behavior	326	326	yes	260	Follow corresponding draft triage
+codex/v2-blog-access	b526ba79759fba877dce95b8ad7c8153bafd3050	Blog and editorial media	open PR topic	compare-behavior	77	77	yes	221	Follow corresponding draft triage
+codex/v2-blog-image-asset-proof	25b9e5db243b2a71031d8b5cec78219cc4c26fa0	Blog and editorial media	open PR topic	compare-behavior	322	322	yes	257	Follow corresponding draft triage
+codex/v2-blog-manual-write-authorization	4f0f56dd690b19471956a1a8528e6995e4ff69d5	Blog and editorial media	open PR topic	compare-behavior	323	323	yes	258	Follow corresponding draft triage
+codex/v2-blog-ownership-expand	c3a01700308f93f78d36b399bc1a932070fa67a4	Blog and editorial media	open PR topic	compare-behavior	86	86	yes	222	Follow corresponding draft triage
+codex/v2-blog-series-write-guard	de3cf12e680dc184277b72750a8437342e4183e4	Blog and editorial media	open PR topic	compare-behavior	325	325	yes	259	Follow corresponding draft triage
+codex/v2-content-ownership-paths	4ccb094e8711a4844e616ff6609b0300f0f9ad31	Blog and editorial media	open PR topic	compare-behavior	104	104	yes	223	Follow corresponding draft triage
+codex/v2-editorial-image-ownership	f446cc26cbf1b90fd921c623878e3f469ee1fae2	Blog and editorial media	open PR topic	compare-behavior	118	118	yes	225	Follow corresponding draft triage
+feature/editorial-style-labels	085927754379985bb5ec2734f6b7e305c76bc54b	Blog and editorial media	branch name	compare-behavior	8	1	yes	-	Review only the feature delta against current main
+hotfix/blog-ai-progress	75242ca559fe76b8799f2fb3f7a3919020db6c5f	Blog and editorial media	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/email-studio-resend-403-hotfix	25cb6411147b7ef4f362c8f4bf03b229121d3cb0	Email Studio UX	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/email-studio-scheduling-personalization	103531867dec7a55272481d191b297bc4b28821d	Email Studio UX	branch name	compare-behavior	12	7	yes	-	Review only the feature delta against current main
+atlas/email-studio-tabs-20261117	6655d7d80ce186001a1adf59ba3b84653c75c251	Email Studio UX	branch name	compare-behavior	8	6	no	-	Review only the feature delta against current main
+atlas/email-tab-tone-20261117	c43886163c8e4eccd1fdd126f8c3630cf54e6ea4	Email Studio UX	branch name	compare-behavior	2	2	no	-	Review only the feature delta against current main
+feat/email-studio-workspace-20261111	53c5d6f05f24c7ca83a20a216f5e8091917466a2	Email Studio UX	open PR topic	compare-behavior	11	11	no	463	Follow corresponding draft triage
+agent/client-portal-ux	20341254df29a54f2b269d6ae0e352f3d828a93a	Email, referral and client operations	branch name	compare-behavior	6	4	yes	-	Review only the feature delta against current main
+agent/client-portals	e7b2af1f3df7c76c03ac91143cc16433b56df2bd	Email, referral and client operations	branch name	compare-behavior	37	24	yes	-	Review only the feature delta against current main
+agent/referral-form-visibility	13051942883f10748d56a5391bec5d8efda4b9c3	Email, referral and client operations	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/referral-lifecycle-test-links	f58d7b0c3797673a969745b476c93a6e605bf34c	Email, referral and client operations	branch name	compare-behavior	14	5	yes	-	Review only the feature delta against current main
+agent/shared-email-delivery-hotfix	8067e2a6d5b16759a295ca7b3b248442d8469c92	Email, referral and client operations	branch name	compare-behavior	19	16	yes	-	Review only the feature delta against current main
+agent/v1-6-referral-launch-batches	b9d57e56f31ecf6e48a2ccd2ef2157ef817fee96	Email, referral and client operations	branch name	compare-behavior	9	8	yes	-	Review only the feature delta against current main
+agent/v1-8-9-11-referral-sender-repair	7132ecc1b9a76f5b3d0a40c06bd2609c5c0caf3e	Email, referral and client operations	branch name	compare-behavior	3	1	yes	-	Review only the feature delta against current main
+agent/v1.6-edit-draft-referrals	c757ba8bdbb582e1985a32d6157fd8bfc6c341f8	Email, referral and client operations	branch name	compare-behavior	10	7	yes	-	Review only the feature delta against current main
+codex/fix-inquiry-email-alerts-20261110	d309727c40b3c5cbbd1612ee63b0f8e65fa1f7da	Email, referral and client operations	branch name	compare-behavior	7	1	no	-	Review only the feature delta against current main
+codex/v2-campaign-consent-tokens	e3a3b70d245af446edaed0e57bccf63a286026fd	Email, referral and client operations	branch name	compare-behavior	807	805	no	-	Review only the feature delta against current main
+codex/v2-client-portal-ownership	31caa603c845e86fe5439ae95245d06839b05b92	Email, referral and client operations	open PR topic	compare-behavior	254	254	yes	241	Follow corresponding draft triage
+codex/v2-consent-delivery-readers	b7a102653f6c77d19f219be076527b11d74c21fa	Email, referral and client operations	branch name	compare-behavior	790	788	no	-	Review only the feature delta against current main
+codex/v2-email-campaign-ownership	60722199ac6d3daf9443b6ac741cc143935d4c3e	Email, referral and client operations	open PR topic	compare-behavior	182	182	yes	234	Follow corresponding draft triage
+codex/v2-inquiry-accessibility-recovery	63fdcacf5fc8a4a0751bdff84f7cc79df07c11d9	Email, referral and client operations	branch name	compare-behavior	1024	1022	no	-	Review only the feature delta against current main
+codex/v2-inquiry-local-follow-up	99beae0cffd48aa18e8eea7aae8f91076338bf13	Email, referral and client operations	branch name	compare-behavior	1025	1023	no	-	Review only the feature delta against current main
+codex/v2-inquiry-note-drafts	b617e93ce52596bb8262c613968cef0d0bf8928e	Email, referral and client operations	branch name	compare-behavior	1025	1023	no	-	Review only the feature delta against current main
+codex/v2-inquiry-ownership	7cc42527cc36833dfa4fe21aca789876f463bd1e	Email, referral and client operations	open PR topic	compare-behavior	210	210	yes	238	Follow corresponding draft triage
+codex/v2-inquiry-private-owner-flow	b9e46c56ae047cab3f1a48b1d9a5884237c7f079	Email, referral and client operations	branch name	compare-behavior	1025	1023	no	-	Review only the feature delta against current main
+codex/v2-inquiry-project-draft	02ac4ba83226e0f121bd75e58131a567f25ee805	Email, referral and client operations	branch name	compare-behavior	1024	1022	no	-	Review only the feature delta against current main
+codex/v2-referral-campaign-ownership	97f2af9ef387c83fa51521e0116ac0abd23b9e66	Email, referral and client operations	open PR topic	compare-behavior	268	268	yes	242	Follow corresponding draft triage
+codex/v2-referral-consent-tokens	d469e7adb514bdfd5814c92e46b358ede30015fd	Email, referral and client operations	branch name	compare-behavior	824	822	no	-	Review only the feature delta against current main
+codex/v2-referral-preparation-fencing	379237d5021b37694a822c1f74882786489e77a4	Email, referral and client operations	branch name	compare-behavior	820	818	no	-	Review only the feature delta against current main
+codex/v2-workspace-invitation-fencing	565b810934a6cf81fa60cb22626e61bf6aef666a	Email, referral and client operations	branch name	compare-behavior	931	929	no	-	Review only the feature delta against current main
+feat/client-feedback-20261111	3261ea87849674b4587e3c1a6809014f19a5b382	Email, referral and client operations	branch name	compare-behavior	22	6	no	-	Review only the feature delta against current main
+feat/collapsible-event-ai	9ff4ccf505789b972e28f643c2770a85b4cd41a1	Email, referral and client operations	branch name	compare-behavior	2	1	no	-	Review only the feature delta against current main
+feat/event-ai-writing	fc00a3d989dbb22d319441485e28d5bd81aed65a	Email, referral and client operations	branch name	compare-behavior	23	11	no	-	Review only the feature delta against current main
+feat/event-guest-count	362304b4ad30e233cea86c3e0d4243a9aac64736	Email, referral and client operations	branch name	compare-behavior	28	8	no	-	Review only the feature delta against current main
+feat/event-individual-resend	3826b509d58495c0645d8ab5af19663e7982efd5	Email, referral and client operations	branch name	compare-behavior	13	8	no	-	Review only the feature delta against current main
+feat/event-invitations	b2c5c28eacd08431032ec6c30402555d55e28bfc	Email, referral and client operations	branch name	compare-behavior	29	21	no	-	Review only the feature delta against current main
+feat/event-share-links	08ca20880b63b8ccba2827f95a68c27c269f437a	Email, referral and client operations	branch name	compare-behavior	21	9	no	-	Review only the feature delta against current main
+feat/event-style-preview	1d7e35c64124e4275c55c6e19611150f159dacf4	Email, referral and client operations	branch name	compare-behavior	9	6	no	-	Review only the feature delta against current main
+feat/event-themes	2de70b8acc5db2406f40b11311b84940c3fa3179	Email, referral and client operations	branch name	compare-behavior	30	17	no	-	Review only the feature delta against current main
+fix/collapse-event-update	a550f4008281631a7ddc7b403eb73614518d219a	Email, referral and client operations	branch name	compare-behavior	2	1	no	-	Review only the feature delta against current main
+fix/compact-guest-resend	2853f5230409e967e4e9d3153e2393fa086ed546	Email, referral and client operations	branch name	compare-behavior	3	1	no	-	Review only the feature delta against current main
+fix/event-confirmation-dialog-20261111	53b46dbdc5610b7170f548fd2c914a0b626162b1	Email, referral and client operations	branch name	compare-behavior	3	3	no	-	Review only the feature delta against current main
+fix/event-guest-responses-first	2d4be16f164ef7ced0f97e0bca116ae8b75574cc	Email, referral and client operations	branch name	compare-behavior	2	2	no	-	Review only the feature delta against current main
+fix/event-share-link-origin	1364fa035aa9e25efd53e269976a99ac85fb5b00	Email, referral and client operations	branch name	same-changed-paths	8	0	no	-	Verify artifact and deployment references before marking superseded
+fix/monthly-report-list-filters	0b654462046bf05e5ebcd07586919b642bf65a46	Email, referral and client operations	branch name	compare-behavior	1	1	no	-	Review only the feature delta against current main
+fix/monthly-toolbar-row	c7049b715902fe23a17e5ec5ce85e530f7c36f5e	Email, referral and client operations	branch name	same-changed-paths	1	0	no	-	Verify artifact and deployment references before marking superseded
+fix/unschedule-event-edit-20261111	0d177c875a657b077336205356cc87568bec8e00	Email, referral and client operations	branch name	compare-behavior	8	5	no	-	Review only the feature delta against current main
+spec/monthly-manual-delivery-20261107	972b71f5530d731cc17de34f83b592d1df215ec7	Email, referral and client operations	branch name	compare-behavior	6	1	no	-	Review only the feature delta against current main
+v1.6/referral-studio	f2116caa42b61902ca6aaef2b3dac0ca0b4d9f1b	Email, referral and client operations	branch name	compare-behavior	51	22	yes	-	Review only the feature delta against current main
+agent/finalize-v1-9-0-1	57d7f5342fd93c00fab05d5fa1b479faca759cd5	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/finalize-v1-9-0-2	39d96b4d113e82d5d0c5395bb9d2c8b1b8ffa441	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/finalize-v1-9-1	eeacaaf38bd84c066057fccf707438bd54636d13	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/interface-only-clean-rollout	6a98001c21d648913bd7f58971bad1e0c0c2b1bb	General maintenance or mixed	manual review	compare-behavior	14	14	yes	-	Review only the feature delta against current main
+agent/mobile-menu-density	8750e86d14f0d4329238eded8f589f323a73b88a	General maintenance or mixed	manual review	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/showcase-filmstrip-view	da193c6dd969f01f5e2f677687a140106c9666a4	General maintenance or mixed	manual review	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/v1-6-3-corrective-release	4c05b2327a8a6ef138602cf5fa071f24a26aa451	General maintenance or mixed	manual review	compare-behavior	10	5	yes	-	Review only the feature delta against current main
+agent/v1-8-9-14-release-finalization	ab72809e68f5e4345279e16260bdd1d06475ada8	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/v1-8-9-15-release-finalization	e41b8f5637ae174a8dfede0f0122413bd64f7a61	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/v1-8-9-15-share-selector	9903d4560f826894fd044cff05ffda735edff286	General maintenance or mixed	manual review	compare-behavior	7	6	yes	-	Review only the feature delta against current main
+agent/v1-8-9-16-finalize	a13cb0a56ea0222f4c58b5af57df2a0e1eb6c54a	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/v1-8-9-9-provider-containment-release	07fd41408d1292b1591632417244ac64140fe741	General maintenance or mixed	manual review	compare-behavior	4	3	yes	-	Review only the feature delta against current main
+agent/v1-9-0-command-center	199893b4e35398bb7e07e733473976347cfd940c	General maintenance or mixed	manual review	compare-behavior	30	24	yes	-	Review only the feature delta against current main
+agent/v1-9-2-live	3d8d44daed36563f0a0a799cfc0174bd461bc2e9	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/v1-9-3-1-card-consistency-finalize	1f8dda79a67e62dad55fc8fdab6493bd8606c096	General maintenance or mixed	manual review	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-9-3-1-card-consistency-hotfix	5a75051803464a24f45627b82ae2f934b9c369ce	General maintenance or mixed	manual review	compare-behavior	13	11	yes	-	Review only the feature delta against current main
+agent/v1-9-3-bulk-email-settings	173ccc0ae7f15a39354fb2d774e949975a56c7f6	General maintenance or mixed	manual review	compare-behavior	22	14	yes	-	Review only the feature delta against current main
+agent/v1-9-3-finalize	9245fcbc5d991f6a6532d13ad9995f27f100d9d2	General maintenance or mixed	manual review	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-9-4-1-release-finalization	bc0bad9d7a99987ce8c55186823ae027d0decad1	General maintenance or mixed	manual review	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-9-4-2-release-finalization	af4f1abda49c787656ea48a11fd36db90661de35	General maintenance or mixed	manual review	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-9-4-3-release-finalization	5c2b3431a708a7ef53191a8ebcefb35f230d544b	General maintenance or mixed	manual review	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-9-4-5-client-polish	ef1c4d74333d68ad97ffe2b3c3022c850a35cbbf	General maintenance or mixed	manual review	compare-behavior	15	8	yes	-	Review only the feature delta against current main
+agent/v1-9-4-release-finalization	259eef02c14995a372415ea6ac5c6df953530e3d	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/v1-9-4-responsive-nav-metadata	6e504b668921024ad1e7e5c6c24e076e6aab914d	General maintenance or mixed	manual review	compare-behavior	43	29	yes	-	Review only the feature delta against current main
+agent/v1.5.2-email-preferences	7cbee5bc406bd959d7ec4f4bc796fa98c694df68	General maintenance or mixed	manual review	compare-behavior	25	17	yes	-	Review only the feature delta against current main
+agent/v1.6.2-quality-accessibility-email-compliance	859c3f1e55bbaa761155474844ada14fa1e4b739	General maintenance or mixed	manual review	compare-behavior	7	5	yes	-	Review only the feature delta against current main
+agent/youtube-film-poster-hotfix	83811f949383056dfd692b2eeec89608eec586f9	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+codex/execute-implementation-and-validation-process	30f5b7be4e8ee3da5dcd8d21cb68d3e7df768652	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+codex/landing-page-refinement	d9264fb1315cc4125068508101e00987c1222449	General maintenance or mixed	manual review	compare-behavior	25	19	yes	-	Review only the feature delta against current main
+codex/our-work-headline-fix	9591c03d799dcf61acc7e2b39bbfd6c3a8425401	General maintenance or mixed	manual review	compare-behavior	6	5	yes	-	Review only the feature delta against current main
+codex/verify-environment-secrets-and-inspect-repo	03571032eb6ae3e75ec971ee9a3dcc4fc14a1995	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+codex/verify-environment-secrets-availability	edd2c91cf076c9c6bfc5bf27843a7d60f4d21283	General maintenance or mixed	manual review	compare-behavior	4	4	yes	-	Review only the feature delta against current main
+fix/bounded-webhook-retries	050aad74a79c726d6acda6c63737c45abab836f9	General maintenance or mixed	manual review	compare-behavior	6	1	no	-	Review only the feature delta against current main
+hotfix/shared-filter-layout	66087536932988c3b9185397b628b5311fa15930	General maintenance or mixed	manual review	compare-behavior	3	1	yes	-	Review only the feature delta against current main
+hotfix/true-mobile-masonry	af17e5bd2e53bea355722d509d458fda62a877e1	General maintenance or mixed	manual review	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/newsletter-integrity-jsonb-hotfix	2574be73a46f2c86628fef1ddab2f8c5420c6916	Newsletter	branch name	compare-behavior	9	4	yes	-	Review only the feature delta against current main
+agent/v1-5-3-newsletter-project-filter	0a9a634c6f669be537c1d94f212bdd8599b3e9dc	Newsletter	branch name	compare-behavior	4	2	yes	-	Review only the feature delta against current main
+agent/v1.5.3-newsletter-images	4619563c391625e50c48a90372654012b92cf6ca	Newsletter	branch name	compare-behavior	12	9	yes	-	Review only the feature delta against current main
+codex/v2-client-group-ownership	9b7b164ef69a97c208ba2e76af9e8f92b62a294b	Newsletter	open PR topic	compare-behavior	130	130	yes	226	Follow corresponding draft triage
+codex/v2-generation-recovery-controls	dff6240ec496f18bad462bf1459c2d1d5ac8960d	Newsletter	open PR topic	compare-behavior	389	389	yes	289	Follow corresponding draft triage
+codex/v2-newsletter-accepted-completion	71fa054c0920f3b2c7ea72fdcd5f1959432b6cb0	Newsletter	open PR topic	compare-behavior	368	368	yes	279	Follow corresponding draft triage
+codex/v2-newsletter-accepted-record-repair	57fc4672fbccbbe8154b76ad35d411d33a2575ef	Newsletter	open PR topic	compare-behavior	367	367	yes	277	Follow corresponding draft triage
+codex/v2-newsletter-analytics-isolation	e99c359d9fa2ad79a3a07e81211bc54802e16360	Newsletter	open PR topic	compare-behavior	399	399	yes	292	Follow corresponding draft triage
+codex/v2-newsletter-block-source-context	8b996d4e8378304ce793d1e0a3a2179ecc1f6de3	Newsletter	open PR topic	compare-behavior	345	345	yes	268	Follow corresponding draft triage
+codex/v2-newsletter-claim-containment	3d69569935868026a7f4d3c3692d1baae9b479e7	Newsletter	open PR topic	compare-behavior	374	374	yes	281	Follow corresponding draft triage
+codex/v2-newsletter-consent-tokens	25c5e30706c559c5c2d82d0f4bc7cd1d007dea7f	Newsletter	branch name	compare-behavior	811	809	no	-	Review only the feature delta against current main
+codex/v2-newsletter-custom-upload-ownership	b4d8ecc198d2c5c9c36de79d05e47864a87c490f	Newsletter	open PR topic	compare-behavior	335	335	yes	263	Follow corresponding draft triage
+codex/v2-newsletter-dashboard-ownership	1d8b8430f1d7c5061a2d7632ac08c93ec82d5d6e	Newsletter	open PR topic	compare-behavior	340	340	yes	266	Follow corresponding draft triage
+codex/v2-newsletter-delivery-approval-integrity	8b84d847904f4de020a146046f44f7c584bd6d45	Newsletter	open PR topic	compare-behavior	354	354	yes	272	Follow corresponding draft triage
+codex/v2-newsletter-delivery-attempts	edc42f751e25c36889b1c1240f50663f73c5bace	Newsletter	open PR topic	compare-behavior	361	361	yes	275	Follow corresponding draft triage
+codex/v2-newsletter-delivery-execution-context	3a8cfc8b7563420b0b21b6f881367b6dbcb3e573	Newsletter	open PR topic	compare-behavior	357	357	yes	273	Follow corresponding draft triage
+codex/v2-newsletter-delivery-recovery	79b761402feb9cab86c3c1e6fab98675580de32f	Newsletter	open PR topic	compare-behavior	358	358	yes	274	Follow corresponding draft triage
+codex/v2-newsletter-delivery-review	536eb45c721d3a977157e54d4dae19847e0f95b4	Newsletter	open PR topic	compare-behavior	366	366	yes	276	Follow corresponding draft triage
+codex/v2-newsletter-delivery-totals	f693317f2d625d85e979ea183203e5a2de76fa83	Newsletter	open PR topic	compare-behavior	368	368	yes	278	Follow corresponding draft triage
+codex/v2-newsletter-duplicate-image-validation	940c50f82af83a91456fc33a8a743231d75a48a3	Newsletter	open PR topic	compare-behavior	351	351	yes	271	Follow corresponding draft triage
+codex/v2-newsletter-edition-transitions	8eadea7674ba9c5a9352d57657b09b8fe480add0	Newsletter	open PR topic	compare-behavior	338	338	yes	265	Follow corresponding draft triage
+codex/v2-newsletter-generation-actor	29a9e94363c7f32fb584fdd4d2e4687233269766	Newsletter	open PR topic	compare-behavior	343	343	yes	267	Follow corresponding draft triage
+codex/v2-newsletter-generation-recovery	3e2461a99ccbeb430f9a801cece5361ddc01ec61	Newsletter	open PR topic	compare-behavior	381	381	yes	288	Follow corresponding draft triage
+codex/v2-newsletter-generation-run-evidence	095e55dea3292762b9f7b4d5628c660cdadaaae6	Newsletter	open PR topic	compare-behavior	378	378	yes	287	Follow corresponding draft triage
+codex/v2-newsletter-generation-schedule	117b52af88b565b387d5f241d4f7d1bd29e211af	Newsletter	open PR topic	compare-behavior	377	377	yes	284	Follow corresponding draft triage
+codex/v2-newsletter-image-selection-proof	d0d0ada3e1656d008f07731e9dc3b4925d4e96d1	Newsletter	open PR topic	compare-behavior	329	329	yes	261	Follow corresponding draft triage
+codex/v2-newsletter-job-observability	a35ef676f0f80c5b021e39d6cee68562ae2cb860	Newsletter	open PR topic	compare-behavior	396	396	yes	291	Follow corresponding draft triage
+codex/v2-newsletter-lifecycle-authorization	d0e7624b865c516d480649b030300d1c9902a477	Newsletter	open PR topic	compare-behavior	132	132	yes	227	Follow corresponding draft triage
+codex/v2-newsletter-missed-approval-transaction	23ae3a5a623fcc144d5d92b25dbda6380a26e7b7	Newsletter	open PR topic	compare-behavior	377	377	yes	283	Follow corresponding draft triage
+codex/v2-newsletter-notification-containment	d8b99945e99cfe99ef85f14485669e815dffd0ea	Newsletter	open PR topic	compare-behavior	391	391	yes	290	Follow corresponding draft triage
+codex/v2-newsletter-pause-resume-claims	c50d564f7417ce41b444833e06dd49d340b0cfba	Newsletter	open PR topic	compare-behavior	348	348	yes	270	Follow corresponding draft triage
+codex/v2-newsletter-reactivation-admission	02b4252ffc5ee147cb1f73a592385bbc04119b03	Newsletter	branch name	compare-behavior	945	943	no	-	Review only the feature delta against current main
+codex/v2-newsletter-recurrence-serialization	632ed0889c36ce4e32877b973156a149d748362e	Newsletter	open PR topic	compare-behavior	401	401	yes	293	Follow corresponding draft triage
+codex/v2-newsletter-review-interface	82e9a2b6633255deeabd3f721aafc828eed1f9cb	Newsletter	open PR topic	compare-behavior	372	372	yes	280	Follow corresponding draft triage
+codex/v2-newsletter-schedule-editor	6483f35ce50225b3412ee19423404e5b4d6eab72	Newsletter	branch name	compare-behavior	962	960	no	-	Review only the feature delta against current main
+codex/v2-newsletter-scheduled-claim-guards	5df0f27bf6d79a2fdb8668b53781fce2df219823	Newsletter	open PR topic	compare-behavior	378	378	yes	286	Follow corresponding draft triage
+codex/v2-newsletter-series-write-guard	b9e5f9dd6df5f917dafa88fddba73089b0d4d904	Newsletter	open PR topic	compare-behavior	347	347	yes	269	Follow corresponding draft triage
+codex/v2-newsletter-settlement-evidence	a148666ca0f47ca3d86d4a1fcc8c9aa9bb9db51e	Newsletter	open PR topic	compare-behavior	403	403	yes	294	Follow corresponding draft triage
+codex/v2-newsletter-source-image-integrity	15758144a6af7e8a9a3392271959207ee3d91635	Newsletter	open PR topic	compare-behavior	331	331	yes	262	Follow corresponding draft triage
+codex/v2-newsletter-worker-admission	156e07c8f3c7285c4b10c2b17785c5b84cd9861a	Newsletter	open PR topic	compare-behavior	375	375	yes	282	Follow corresponding draft triage
+codex/v2-newsletter-write-authorization	b11e38504ee26379aa793a1b66e78154510559cb	Newsletter	open PR topic	compare-behavior	336	336	yes	264	Follow corresponding draft triage
+hotfix/newsletter-v110-field-layout	e10d5c575b4371ab4d33b9c5d57b922eaaff4bd5	Newsletter	branch name	same-changed-paths	2	0	yes	-	Verify artifact and deployment references before marking superseded
+hotfix/newsletter-v110-image-upload	542f259045385de0c56700acad9a01ff0e5f5558	Newsletter	branch name	compare-behavior	4	1	yes	-	Review only the feature delta against current main
+v1.5.1/newsletter-source-imagery	3466477cc2a602801631ed165a95c7f051cd5cae	Newsletter	branch name	compare-behavior	16	12	yes	-	Review only the feature delta against current main
+v1.5/newsletter-studio	6aecd6a4251db8ec10b6e8ad595555f27e01b676	Newsletter	branch name	compare-behavior	42	29	yes	-	Review only the feature delta against current main
+agent/admin-media-performance	30302a30bcbc225bfcf9dc8fbdd7cff60d03d88e	Project media and Stream	branch name	compare-behavior	6	6	yes	-	Review only the feature delta against current main
+agent/external-video-workflow	1e76ea6a46901b9b79e56d59b1de938259139419	Project media and Stream	branch name	compare-behavior	7	7	yes	-	Review only the feature delta against current main
+agent/homepage-hero-media	aef4e245b34bcf624db89a9d1fa0257b06871f1a	Project media and Stream	branch name	compare-behavior	9	7	yes	-	Review only the feature delta against current main
+agent/media-control-typography	33b8883221253cd1d25d5873f65cdaffb1a6f0b6	Project media and Stream	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/media-selection-quick-actions	5ff47383f5bc6d510e0c7a6b54f1da18a70891b4	Project media and Stream	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/media-workspace-performance	8da60a50207cd1c9c4c624aa2230b743eb5dfb1e	Project media and Stream	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/mobile-navbar-bulk-media-edit	d5d3fad7cc9bf5e36502148a19ec1484349fe246	Project media and Stream	branch name	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/optimized-media-thumbnails	f7da145687506464bb753e5ebfdcee647c23c3fe	Project media and Stream	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/project-agent-selection	3b4b71182a8c98cb8e4c4dbeed7259c6cf119426	Project media and Stream	branch name	compare-behavior	10	5	yes	-	Review only the feature delta against current main
+agent/project-collection-heroes	53fb94d40073124c24cc833207313607bd2b9d68	Project media and Stream	branch name	compare-behavior	22	19	yes	-	Review only the feature delta against current main
+agent/project-editor-collapsible-sections	fbced1cc2012b7018d2d5a86db59b72922799246	Project media and Stream	branch name	compare-behavior	5	4	yes	-	Review only the feature delta against current main
+agent/project-progress-cards-hotfix-v1949	2720b5246643ce002c00471817e16eaa554b5d3b	Project media and Stream	branch name	compare-behavior	8	6	yes	-	Review only the feature delta against current main
+agent/reduce-project-description-type	390896a03be5b75d00d10205975fca9532779477	Project media and Stream	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/refine-media-quick-actions	f778921a2030b8022ebbdbd25b89532ce0ce8615	Project media and Stream	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/unify-media-card-badges	a81c6d92581c71e00d026d3d607be70c0194a161	Project media and Stream	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/v1-9-4-1-twilight-upload-hotfix	39e7bc78c9c7532e5ac0fcbe81934e345e15433d	Project media and Stream	branch name	compare-behavior	10	5	yes	-	Review only the feature delta against current main
+agent/video-first-portfolio	7d0903b078442c482133f06b7480a84e7dd24fdb	Project media and Stream	branch name	compare-behavior	9	8	yes	-	Review only the feature delta against current main
+agent/video-poster-hotfix	66e1aa4f6d0280c5492298e79b5dc94cb0b54666	Project media and Stream	branch name	compare-behavior	3	2	yes	-	Review only the feature delta against current main
+atlas/project-import-video-fixes-20261117	6a3564742c49c542255d3d80d6afb63bc5ca8580	Project media and Stream	branch name	compare-behavior	15	5	no	-	Review only the feature delta against current main
+atlas/projects-compact-20261116	d07ef4791938e5ec31317cff9104040d94a97523	Project media and Stream	branch name	compare-behavior	5	5	no	-	Review only the feature delta against current main
+atlas/projects-conflict-control-20261117	16e25bfebc7b608517801edefa2aa268f19f4e99	Project media and Stream	branch name	compare-behavior	5	3	no	-	Review only the feature delta against current main
+atlas/projects-creation-order-20261117	83c9ef2b31fb645655535c06fc6416f041c30d61	Project media and Stream	branch name	compare-behavior	3	3	no	-	Review only the feature delta against current main
+atlas/projects-feedback-copy-20261116	6958bf0778d2d367a1961b95c5009267703e18f2	Project media and Stream	branch name	compare-behavior	9	6	no	-	Review only the feature delta against current main
+atlas/projects-flow-fixes-20261116	fc6a425e91499f173b47efa2cf5f600d27844e9d	Project media and Stream	branch name	compare-behavior	14	11	no	-	Review only the feature delta against current main
+atlas/projects-import-copy-flow-20261117	693438ba699f86f191e4f89df8abea5056723c7c	Project media and Stream	branch name	compare-behavior	27	11	no	-	Review only the feature delta against current main
+atlas/projects-standardize-20261116	aed94c714c5cf9291fffe3cb9570a27ea5cbeceb	Project media and Stream	branch name	compare-behavior	14	10	no	-	Review only the feature delta against current main
+atlas/projects-style-consistency-20261116	75abddfb514d7c8ee343ac6a5ccda722445cf96a	Project media and Stream	branch name	compare-behavior	6	5	no	-	Review only the feature delta against current main
+atlas/projects-workflow-20261116	4983e273dcfdd20b98e90411b1396826a69043b7	Project media and Stream	branch name	compare-behavior	31	20	no	-	Review only the feature delta against current main
+codex/projects-organization-tab	18fcb252d69500eb9303ac4391aa5c195c365641	Project media and Stream	branch name	compare-behavior	5	2	no	-	Review only the feature delta against current main
+codex/v2-brand-upload-admission	685b9a4a8842aed433a96380bfdf738a4e64f454	Project media and Stream	branch name	compare-behavior	832	830	no	-	Review only the feature delta against current main
+codex/v2-consent-directory-projection	7c9d4ea6aeafc76f94f7d776960c945a5ff8ba29	Project media and Stream	branch name	compare-behavior	798	796	no	-	Review only the feature delta against current main
+codex/v2-email-upload-ownership	441e58e1424b8c3ca3ec4c171cae862834851226	Project media and Stream	branch name	compare-behavior	834	832	no	-	Review only the feature delta against current main
+codex/v2-external-media-creation-fencing	e2c772b5f2176319a78a209afa4fbbbbc2352a3b	Project media and Stream	branch name	compare-behavior	860	858	no	-	Review only the feature delta against current main
+codex/v2-featured-film-attachment-fencing	67424571d522b8d7a3786faebdfacae6729f8d0c	Project media and Stream	branch name	compare-behavior	912	910	no	-	Review only the feature delta against current main
+codex/v2-media-collection-fencing	69b0c4250b6e0c6d6111a1308e5cc17969badc5c	Project media and Stream	branch name	compare-behavior	864	862	no	-	Review only the feature delta against current main
+codex/v2-media-delete-fencing	6710eca8fc77590069d1875fc94824ec2be1094d	Project media and Stream	branch name	compare-behavior	868	866	no	-	Review only the feature delta against current main
+codex/v2-media-presentation-fencing	ba118ddda6d47a733a207d606ac4e8ed58795c95	Project media and Stream	branch name	compare-behavior	866	864	no	-	Review only the feature delta against current main
+codex/v2-media-update-asset-fencing	353d3d3d0c6f1d9653fb83b88a5f509423e540b1	Project media and Stream	branch name	compare-behavior	862	860	no	-	Review only the feature delta against current main
+codex/v2-owner-signin-project-flow	6db1929bbcfaf7bb6386b49c414fd75077009428	Project media and Stream	branch name	compare-behavior	1007	1005	no	-	Review only the feature delta against current main
+codex/v2-private-project-milestone-checkpoint	1baca1506c4da0061701c2c717fc5b77094ed829	Project media and Stream	branch name	compare-behavior	1000	998	no	-	Review only the feature delta against current main
+codex/v2-private-project-owner-flow	c0a48b2c5050907d89f81cad894c1eab98d827fe	Project media and Stream	branch name	compare-behavior	1000	998	no	-	Review only the feature delta against current main
+codex/v2-private-project-review	8e9eb21e537e6a926a0d463c16f89df022719763	Project media and Stream	branch name	compare-behavior	999	997	no	-	Review only the feature delta against current main
+codex/v2-project-image-attachment-fencing	e428c29bebaab33fdef1a7124d7a10ae86cb6fce	Project media and Stream	branch name	compare-behavior	856	854	no	-	Review only the feature delta against current main
+codex/v2-project-image-attachment-ownership	9d7bdb5098efe056183aee8042acc535935f73d3	Project media and Stream	branch name	compare-behavior	855	853	no	-	Review only the feature delta against current main
+codex/v2-project-image-upload-admission	6d36c84b28c2e64dfb8e8bcb481406d3de9c4d46	Project media and Stream	branch name	compare-behavior	838	836	no	-	Review only the feature delta against current main
+codex/v2-project-lifecycle-checkpoint	8ca805fd6b0d949246f815faa7581adcf8613b6c	Project media and Stream	branch name	compare-behavior	1022	1020	no	-	Review only the feature delta against current main
+codex/v2-project-preview-authorization	9a2c3aad68d1d130f8e564d193184de9792a3cf3	Project media and Stream	open PR topic	compare-behavior	217	217	yes	239	Follow corresponding draft triage
+codex/v2-project-setup-navigation	fa458f2c923e85cee78e7964e7e92147aaa81da7	Project media and Stream	branch name	compare-behavior	991	989	no	-	Review only the feature delta against current main
+codex/v2-responsive-project-list	c957976a13e1cc244ca7fc0db3a748be2ebb65c4	Project media and Stream	branch name	compare-behavior	1019	1017	no	-	Review only the feature delta against current main
+codex/v2-reviewed-project-order	6299c358352de91675cecf14a50412ca8bd2eaba	Project media and Stream	branch name	compare-behavior	1022	1020	no	-	Review only the feature delta against current main
+codex/v2-reviewed-project-services	414d47cab260d9da416a03e3d54896a1a47b49e1	Project media and Stream	branch name	compare-behavior	996	994	no	-	Review only the feature delta against current main
+codex/v2-stream-asset-registry	07bbffc0b7a828bc85814688c55f1a838fbca91e	Project media and Stream	open PR topic	compare-behavior	273	273	yes	243	Follow corresponding draft triage
+codex/v2-stream-attachment-fencing	2948b6faf366f02c071124669b9362a24ab93193	Project media and Stream	branch name	compare-behavior	859	857	no	-	Review only the feature delta against current main
+codex/v2-stream-metadata-authority	e9f3e88e7d09406fa262c158d08ddcc8537f6ab3	Project media and Stream	branch name	compare-behavior	852	850	no	-	Review only the feature delta against current main
+codex/v2-stream-upload-admission	8ebd3839bd8b026c702b61d5eba4d9cc0a1fec4f	Project media and Stream	branch name	compare-behavior	851	849	no	-	Review only the feature delta against current main
+codex/v2-studio-media-editor	e419f205ed6686590ac805a29c4e6b6520c3ebde	Project media and Stream	branch name	compare-behavior	986	984	no	-	Review only the feature delta against current main
+codex/v2-studio-project-create	d19fb77a7c64203debf752e96e44f6155dcb1f56	Project media and Stream	branch name	compare-behavior	982	980	no	-	Review only the feature delta against current main
+codex/v2-studio-project-editor	8b087e716d0908e5d6e3363ddea93431333b1f0b	Project media and Stream	branch name	compare-behavior	974	972	no	-	Review only the feature delta against current main
+codex/v2-studio-project-media	b1a7da768047e566a9cd3a198cdad749495357ce	Project media and Stream	branch name	compare-behavior	968	966	no	-	Review only the feature delta against current main
+hotfix/featured-project-drag-ordering	91327debb83a1f3b198ff54200a51d75f2661c9f	Project media and Stream	branch name	compare-behavior	2	1	yes	-	Review only the feature delta against current main
+agent/dynamic-brand-monogram	4b5d5e5012e129fe38807c773cdf72bdb3e432ff	Public site and homepage	branch name	compare-behavior	8	6	yes	-	Review only the feature delta against current main
+agent/fix-showcase-gallery-rhythm	fec5eb19ffe2ef4f5ab846458dc341042602a9ce	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/hero-booking-link-fix	4caa37aeb2b4171fbc0b1279c429f5a81ca422fa	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/homepage-curation-service-heroes	a3191b5256e61f25706f275b69b152553d17a972	Public site and homepage	branch name	compare-behavior	11	10	yes	-	Review only the feature delta against current main
+agent/homepage-work-curation	a8ca494366c9353f078b9b041c984a0b50afe556	Public site and homepage	branch name	compare-behavior	16	12	yes	-	Review only the feature delta against current main
+agent/legal-html-cta-spacing	3890358f77581bca8d22817221d4fdab456b346d	Public site and homepage	branch name	compare-behavior	7	5	yes	-	Review only the feature delta against current main
+agent/legal-pages-and-footer	310e8b8704135de61b9c766bcf6e1c955801eb1e	Public site and homepage	branch name	compare-behavior	13	11	yes	-	Review only the feature delta against current main
+agent/location-ai-local-depth	2e71471863b900889e6ac4e6651c4ecde1fafbc8	Public site and homepage	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/location-hero-spacing	4790dd381f39a9cf4d2c7ba7e16fb96d4f56efcb	Public site and homepage	branch name	same-changed-paths	1	0	yes	-	Verify artifact and deployment references before marking superseded
+agent/location-page-ai-repair	221224c5b8e78d23e1d51ebbdb48ec0221d59614	Public site and homepage	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/location-story-cta-layout	418149335427950abff65e5a5e14b9e46993fc83	Public site and homepage	branch name	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/location-story-gap-fix	70b0a3baeb5a45a8e9fa54a37ed052ac7086d252	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/mobile-homepage-hero	52647949af560f880c283cee9fb964893fe18e67	Public site and homepage	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/mobile-testimonial-portraits	aadb1c79859b07db0963c07e63afc4df0477b049	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/pinned-navigation-drag-hotfix	dabd1be28715d1a5643391d220c31add8b967854	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/portfolio-assigned-service-badges	65133202427e6b2c43066971d9c23ab177756049	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/portfolio-diagnostic-preview	e520829144accf2f0b3d2ffbeac97bd2b63ca17f	Public site and homepage	branch name	compare-behavior	6	4	yes	-	Review only the feature delta against current main
+agent/portfolio-gallery-view-modes	9d7ec3259c2d2ba821bc930ddaa2b6ca2f45ff15	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/portfolio-navigation-order-homepage-images	5026c72af8575f78a06416322fcda74c6e12f245	Public site and homepage	branch name	compare-behavior	14	12	yes	-	Review only the feature delta against current main
+agent/portfolio-service-badges	97c391fe561b5646340d5f253c9c241a41703733	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+agent/public-header-booking-spacing-hotfix	e7610d73dbde9e3eb8ec34ecadfe61e8250a3f4c	Public site and homepage	branch name	compare-behavior	4	3	yes	-	Review only the feature delta against current main
+agent/public-navigation-refinement	7a44ac4bd7ad020e985aad36218dbe849e3bf6fa	Public site and homepage	branch name	compare-behavior	7	7	yes	-	Review only the feature delta against current main
+agent/site-settings-url-normalization	4ac590d47bc14993afe65f4b2abdbf86f4c45fb9	Public site and homepage	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/sticky-site-settings-navigation	63bae3121507550604e1c122c043f6976248c36b	Public site and homepage	branch name	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-8-9-16-homepage-curation	d98f73d17009252eb377f56f4ac25e5fc4a5c1ea	Public site and homepage	branch name	compare-behavior	15	10	yes	-	Review only the feature delta against current main
+agent/v1-9-4-2-portfolio-image-performance	92b7d9315ba069587fd68e5958a17f3d730062f0	Public site and homepage	branch name	compare-behavior	12	11	yes	-	Review only the feature delta against current main
+agent/v1-9-4-3-public-stability	544dd6d4db389eaae57ffbfd93050d58ef8d07d3	Public site and homepage	branch name	compare-behavior	10	10	yes	-	Review only the feature delta against current main
+agent/v1-9-4-4-public-qa	66a269169754a845bf4ea0cdaa4579d5e981129c	Public site and homepage	branch name	compare-behavior	12	5	yes	-	Review only the feature delta against current main
+agent/v1-9-4-8-site-settings-links	b6f517077403b11107f3b2636402107d66db676e	Public site and homepage	branch name	compare-behavior	3	1	yes	-	Review only the feature delta against current main
+codex/v2-about-team-asset-registry	bed5187309efd1b7d28d28a38176c4bb3d0f40bc	Public site and homepage	open PR topic	compare-behavior	321	321	yes	256	Follow corresponding draft triage
+codex/v2-about-team-ownership	b44befba4ad52a059423d7708d2375f0cf1ea87b	Public site and homepage	open PR topic	compare-behavior	194	194	yes	235	Follow corresponding draft triage
+codex/v2-brand-asset-ownership	aa53edb3d4099eb18c24fde1476ae0fcc312db01	Public site and homepage	open PR topic	compare-behavior	61	61	yes	218	Follow corresponding draft triage
+codex/v2-brand-asset-registry	5a94a4f9165ac553efdd51e7522744454d85b01e	Public site and homepage	open PR topic	compare-behavior	276	276	yes	244	Follow corresponding draft triage
+codex/v2-brand-migration-preflight	a2a4fa7bf44cac3375761a2a0c3e7fd1b7bc4bb7	Public site and homepage	open PR topic	compare-behavior	62	62	yes	219	Follow corresponding draft triage
+codex/v2-brand-storage-isolation	bf1c2a080604a463d97cb6ae3fe396c494f3d03b	Public site and homepage	open PR topic	compare-behavior	66	66	yes	220	Follow corresponding draft triage
+codex/v2-cta-ownership	98de434916504a064b9d6c2274e369f1ccd0499d	Public site and homepage	open PR topic	compare-behavior	161	161	yes	231	Follow corresponding draft triage
+codex/v2-faq-ownership	d75e980a682883714dc40b8415156ee7d23680d6	Public site and homepage	open PR topic	compare-behavior	149	149	yes	229	Follow corresponding draft triage
+codex/v2-featured-film-browser-recovery	b617a4312671996381115b6fba91511edecd20d7	Public site and homepage	open PR topic	compare-behavior	587	587	yes	310	Follow corresponding draft triage
+codex/v2-film-comparison-integrity	7d0aea7c0786fa847e80df7be8f140f027408479	Public site and homepage	open PR topic	compare-behavior	290	290	yes	246	Follow corresponding draft triage
+codex/v2-homepage-curation-recovery	c1aeadac9f1442ea6369b683aa1cd124fbf5e5bd	Public site and homepage	open PR topic	compare-behavior	600	600	yes	311	Follow corresponding draft triage
+codex/v2-homepage-isolation	2e50ea08b1dec278b07223377260e2dffb5d3cb9	Public site and homepage	open PR topic	compare-behavior	50	50	yes	217	Follow corresponding draft triage
+codex/v2-homepage-parent-transfer	528dfeb037af918c40184d89376fe6587df273d1	Public site and homepage	open PR topic	compare-behavior	609	609	yes	313	Follow corresponding draft triage
+codex/v2-legal-content-ownership	76f1e1b46cfdc8cada9e0e92e6c863818351ac6a	Public site and homepage	open PR topic	compare-behavior	155	155	yes	230	Follow corresponding draft triage
+codex/v2-legal-editor-recovery	7845eb09befa21248711252fba20f8b3306e4df3	Public site and homepage	open PR topic	compare-behavior	566	566	yes	308	Follow corresponding draft triage
+codex/v2-legal-write-isolation	d84f9bcc2e45dd36fcffebc36e22776bf6a9dfb9	Public site and homepage	open PR topic	compare-behavior	560	560	yes	307	Follow corresponding draft triage
+codex/v2-location-admin-ownership	555cb4c2f8c03428479b34624b95d1c0346494f0	Public site and homepage	open PR topic	compare-behavior	545	545	yes	303	Follow corresponding draft triage
+codex/v2-location-browser-revisions	ec83cf570e577d5c5a9bc528a4ee34f93277f869	Public site and homepage	open PR topic	compare-behavior	552	552	yes	305	Follow corresponding draft triage
+codex/v2-location-editor-recovery	c36b1b7e7eaeddc9c33577b96cf55db0f2ccddcd	Public site and homepage	open PR topic	compare-behavior	551	551	yes	304	Follow corresponding draft triage
+codex/v2-photo-comparison-isolation	ae848b9a9c208eb798b196d22199d89fd6de241d	Public site and homepage	open PR topic	compare-behavior	283	283	yes	245	Follow corresponding draft triage
+codex/v2-private-layout-recovery	63df1f7ba403144c9858136674b11cad8d3231f0	Public site and homepage	open PR topic	compare-behavior	618	618	yes	314	Follow corresponding draft triage
+codex/v2-project-media-ownership	096cd24979964c29391f607d22ed789c0356e716	Public site and homepage	open PR topic	compare-behavior	142	142	yes	228	Follow corresponding draft triage
+codex/v2-review-curation-integrity	ce35f3e760415b6888f9da9a4bbfbfc25a8221e2	Public site and homepage	open PR topic	compare-behavior	197	197	yes	236	Follow corresponding draft triage
+codex/v2-settings-write-ownership	311146973a1d404c210153926f8954feb4db19f5	Public site and homepage	open PR topic	compare-behavior	172	172	yes	232	Follow corresponding draft triage
+codex/v2-site-settings-browser-recovery	aeb654ec5d6553a66f8d32a6cfb793da2bee9da8	Public site and homepage	open PR topic	compare-behavior	579	579	yes	309	Follow corresponding draft triage
+codex/v2-website-asset-registry	112666a328214cb44c8b4530450b78673fff7735	Public site and homepage	open PR topic	compare-behavior	321	321	yes	255	Follow corresponding draft triage
+codex/v2-work-card-upload-ownership	26bd99d98e1b86d7c65eec9b353064e3e109fd91	Public site and homepage	open PR topic	compare-behavior	604	604	yes	312	Follow corresponding draft triage
+feature/portfolio-discovery-gallery-upgrade	f2b835f101b6d1d355560e88fa22fe5c45ad1ba7	Public site and homepage	branch name	compare-behavior	25	8	yes	-	Review only the feature delta against current main
+fix/featured-testimonials-carousel	9c55847d1d83aee5b2fc0064fad448cd05747e5d	Public site and homepage	branch name	same-changed-paths	4	0	no	-	Verify artifact and deployment references before marking superseded
+hotfix/gallery-header-grid-spacing	b8f5fa4c3ab1fad80848518bf1d94e66531e679c	Public site and homepage	branch name	compare-behavior	4	4	yes	-	Review only the feature delta against current main
+hotfix/gallery-spacing-structural	dbe0fb9f8775f1e866ed853c73d4c268b2412b47	Public site and homepage	branch name	compare-behavior	4	1	yes	-	Review only the feature delta against current main
+hotfix/portfolio-filter-layout	7e13f94518e6760e1988ba711699687ecc3a7201	Public site and homepage	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+hotfix/portfolio-filter-spacing	d05553ffe4a393fb1c242c6a004f66dc343d7ffb	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+hotfix/portfolio-filter-spacing-balance	80b69b75f5b5971e06bf4e5a26f8686cd17ade41	Public site and homepage	branch name	compare-behavior	1	1	yes	-	Review only the feature delta against current main
+codex/v2-application-rollback-rehearsal	a0b018af4947cf52466534220eb2e725c8f239d2	Release, bootstrap and rollback	open PR topic	compare-behavior	634	634	yes	316	Follow corresponding draft triage
+codex/v2-build-migration-gate	edf0a0a2819b07c9a837faf82eb3d637d9e7e7e8	Release, bootstrap and rollback	open PR topic	compare-behavior	107	107	yes	224	Follow corresponding draft triage
+codex/v2-current-staging-upgrade	b1d97b36d005c50c731cdc3358c985453e510ed9	Release, bootstrap and rollback	branch name	compare-behavior	1007	1005	no	-	Review only the feature delta against current main
+codex/v2-deployment-track-preflight	b25dd0899516c5542e9fdb8cb53496246218234e	Release, bootstrap and rollback	open PR topic	compare-behavior	661	661	yes	319	Follow corresponding draft triage
+codex/v2-homepage-mixed-version	ad165992518283ff72a4d3c4e2e8f888adcacbcb	Release, bootstrap and rollback	open PR topic	compare-behavior	628	628	yes	315	Follow corresponding draft triage
+codex/v2-hosted-access-inventory	a61bb726f8c894abf1e754f4dbf68cbc714ec36d	Release, bootstrap and rollback	open PR topic	compare-behavior	674	674	yes	321	Follow corresponding draft triage
+codex/v2-hosted-access-owner-action	3d7edc2034d675e5b372218a24cd4524ee47d2df	Release, bootstrap and rollback	open PR topic	compare-behavior	1050	1048	no	322	Follow corresponding draft triage
+codex/v2-hosted-artifact-provenance	1a09a9546aab41e96db0b65e22c9eb52d1b49a19	Release, bootstrap and rollback	open PR topic	compare-behavior	667	667	yes	320	Follow corresponding draft triage
+codex/v2-migration-ledger-bootstrap	f53239ae6a80d9c8afa20c72b5e89dfd5dc233cf	Release, bootstrap and rollback	open PR topic	compare-behavior	651	651	yes	318	Follow corresponding draft triage
+codex/v2-migration-restoration-rehearsal	6c0058c9b870e12f9d4127741e2eab4cbd1b1d32	Release, bootstrap and rollback	open PR topic	compare-behavior	641	641	yes	317	Follow corresponding draft triage
+codex/v2-neon-staging-bootstrap	9e7dcfc4611ed21e19d7fc1b7a42ff1da109c68d	Release, bootstrap and rollback	branch name	compare-behavior	719	718	no	-	Review only the feature delta against current main
+codex/v2-owner-access-recovery-checkpoint	87ed033e408bafa6e1d985c364ab52e5d6083882	Release, bootstrap and rollback	branch name	compare-behavior	1007	1005	no	-	Review only the feature delta against current main
+codex/v2-recovery-checkpoint-20261008	8397ec90a757a72ba00ec9c7ec9f5bbea253d6be	Release, bootstrap and rollback	branch name	compare-behavior	964	962	no	-	Review only the feature delta against current main
+codex/v2-regression-ci	4eec7c3a915299c016e064b259427a53b2423f88	Release, bootstrap and rollback	open PR topic	compare-behavior	378	378	yes	285	Follow corresponding draft triage
+codex/v2-runtime-request-isolation	69254f1d8cb9dd343429c0aab89fac564cd4d3cb	Release, bootstrap and rollback	branch name	compare-behavior	726	724	yes	-	Review only the feature delta against current main
+codex/v2-social-ai-rollback	68aaa95ba23059ca174dc8a25103e1061f15b981	Release, bootstrap and rollback	branch name	compare-behavior	760	758	no	-	Review only the feature delta against current main
+codex/v2-staging-branch-state-receipt	d81cd9cd526d76c6e9bf3b33014b1cef205cf861	Release, bootstrap and rollback	branch name	compare-behavior	717	715	no	-	Review only the feature delta against current main
+codex/v2-staging-current-admission	c8de0869a4cae92a0ee11293ca80960f6e2aa2e5	Release, bootstrap and rollback	branch name	compare-behavior	1029	1027	no	-	Review only the feature delta against current main
+codex/v2-staging-current-executor	223574f60506bf42a14210e20fe9fb531effc25c	Release, bootstrap and rollback	branch name	compare-behavior	1033	1031	no	-	Review only the feature delta against current main
+codex/v2-staging-owner-access-readiness	c76a30cd6e84f5219b1059c2fb8fc679bb69e4df	Release, bootstrap and rollback	branch name	compare-behavior	1004	1002	no	-	Review only the feature delta against current main
+codex/v2-staging-readonly-inspection	aa792c212d18a24593ba93d5128331b056fc33d2	Release, bootstrap and rollback	branch name	compare-behavior	717	715	no	-	Review only the feature delta against current main
+codex/v2-staging-upgrade-checksum-fix	14b3a9a52564ee4ba4f83682668d6c9f22f52979	Release, bootstrap and rollback	branch name	compare-behavior	717	716	no	-	Review only the feature delta against current main
+codex/v2-staging-upgrade-executor	6f6d84ef2216125151c1989d018936949c8a5bcd	Release, bootstrap and rollback	branch name	compare-behavior	717	716	no	-	Review only the feature delta against current main
+fix/ai-model-migration-20261112	ccbfd2768c0fc86bbc8f6dca6ff7f264f44f6186	Release, bootstrap and rollback	branch name	compare-behavior	21	1	no	-	Review only the feature delta against current main
+agent/publishing-controls-layout	ec93ac5122637011aa1cd4c44208e0b348fcfaf2	Social and publishing	branch name	compare-behavior	2	1	yes	-	Review only the feature delta against current main
+agent/social-studio-v1-8-2	371f853a771f0cbbc99bf5ea2bddb4fa08662ce3	Social and publishing	branch name	compare-behavior	16	10	yes	-	Review only the feature delta against current main
+codex/v2-analytics-reviewed-cancellation	01383c03018412873b01934d6588b3402c68182d	Social and publishing	open PR topic	compare-behavior	420	420	yes	299	Follow corresponding draft triage
+codex/v2-publishing-owner-access-checkpoint	9b55e6a3a9795485b7cd5b8ed1682c491f47d28c	Social and publishing	branch name	compare-behavior	1016	1014	no	-	Review only the feature delta against current main
+codex/v2-publishing-review-containment	0dc294c5243b44bb0114f97a76ad903e9b7260a9	Social and publishing	open PR topic	compare-behavior	427	427	yes	300	Follow corresponding draft triage
+codex/v2-reviewed-project-publishing	2f1b7330dbfee4921ea5530c473848f436d89ddb	Social and publishing	branch name	compare-behavior	1010	1008	no	-	Review only the feature delta against current main
+codex/v2-social-ai-content-sources	12ce63f16be89f738ccd0334600046a3bb43c176	Social and publishing	branch name	compare-behavior	754	752	no	-	Review only the feature delta against current main
+codex/v2-social-ai-isolation	2206f6ef968933cf829fcda14f4a4797110b98f6	Social and publishing	branch name	compare-behavior	753	751	no	-	Review only the feature delta against current main
+codex/v2-social-ai-provider-failure	ad5655bd3882b26861868347d1d4ea97c063bc54	Social and publishing	branch name	compare-behavior	762	760	no	-	Review only the feature delta against current main
+codex/v2-social-ai-request-scope	aa92810cccb374a7775225ff660eb627a2ad5b88	Social and publishing	branch name	compare-behavior	766	764	no	-	Review only the feature delta against current main
+codex/v2-social-ai-runtime	3832c3a2408aa6804f0b3a729ea374da60eac5a2	Social and publishing	branch name	compare-behavior	758	756	no	-	Review only the feature delta against current main
+codex/v2-social-analytics-claim-fencing	9aa3c6847acdc489cb5dff9a3a3aa5a4a96772f1	Social and publishing	open PR topic	compare-behavior	407	407	yes	296	Follow corresponding draft triage
+codex/v2-social-analytics-observation-ordering	fb5cf9ae8ab1413498391c310a395dd7eb1801ef	Social and publishing	open PR topic	compare-behavior	409	409	yes	297	Follow corresponding draft triage
+codex/v2-social-analytics-publication-ownership	41cfbe49c5c9a7c831647e06a4f1b7fd5468db71	Social and publishing	open PR topic	compare-behavior	405	405	yes	295	Follow corresponding draft triage
+codex/v2-social-campaign-creation-guard	4bda3572bb6848c6032a12b3fb785a58c69b1407	Social and publishing	open PR topic	compare-behavior	312	312	yes	251	Follow corresponding draft triage
+codex/v2-social-campaign-source-integrity	595c75aedc7f4b2433fe0e8857fc77039f146833	Social and publishing	open PR topic	compare-behavior	311	311	yes	250	Follow corresponding draft triage
+codex/v2-social-content-authorization	2b5c12f13713b4b1208b744c11a2a1dfc3f7d115	Social and publishing	open PR topic	compare-behavior	295	295	yes	247	Follow corresponding draft triage
+codex/v2-social-editor-read-isolation	e9c2dfade951784d2bd766bfe25b06ad5a720c3d	Social and publishing	open PR topic	compare-behavior	314	314	yes	252	Follow corresponding draft triage
+codex/v2-social-generation-guard	e8340eefc9c62bb00d078e564cae23c5bb1bbae8	Social and publishing	open PR topic	compare-behavior	299	299	yes	248	Follow corresponding draft triage
+codex/v2-social-generation-source-context	31dbf14070f70caf8b8aed72a159136f8000d2d1	Social and publishing	open PR topic	compare-behavior	317	317	yes	253	Follow corresponding draft triage
+codex/v2-social-publishing-approval-guard	c25119dd5017d15fe26a72a4b762a2be3e116a3b	Social and publishing	open PR topic	compare-behavior	308	308	yes	249	Follow corresponding draft triage
+codex/v2-social-publishing-settlement	c8f9028792c7d7b6b1570dd96cea631a8c884550	Social and publishing	open PR topic	compare-behavior	412	412	yes	298	Follow corresponding draft triage
+codex/v2-social-series-authorization	6bfdf45bbfbb31b0c64b2f6ecc3479a95e2a9119	Social and publishing	open PR topic	compare-behavior	321	321	yes	254	Follow corresponding draft triage
+hotfix/meta-business-login-config	4c8a5baafabf28e936154f67f4629d20881d56af	Social and publishing	branch name	compare-behavior	6	3	yes	-	Review only the feature delta against current main
+hotfix/meta-remove-retired-tasks	8f579ca08de69a7488a4285bfff32c2090bf3f01	Social and publishing	branch name	compare-behavior	2	1	yes	-	Review only the feature delta against current main
+hotfix/remove-legacy-social-platform-index	740acc911bd86748981ea1d5d935a68eb8d2af62	Social and publishing	branch name	compare-behavior	2	1	yes	-	Review only the feature delta against current main
+hotfix/sidebar-social-icons	4b756efda85ebede7d2b09ffd2003476f9cccf52	Social and publishing	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+hotfix/social-connection-display-dedupe	826611521cdf1a205a3464dcc4441ec4b9fea2e4	Social and publishing	branch name	same-changed-paths	3	0	yes	-	Verify artifact and deployment references before marking superseded
+hotfix/social-settings-collapse	1b444083903bae5b8fb2ecd716012349b7e507ce	Social and publishing	branch name	compare-behavior	2	1	yes	-	Review only the feature delta against current main
+release/helios-studio-v1.8-social-foundation	5f15318b95e52af8b94f26d7bcea4cbc8a4cca87	Social and publishing	branch name	compare-behavior	25	24	yes	-	Review only the feature delta against current main
+codex/portal-dropbox-oauth-forwarding	4872ee25ab32d2376e98b8359f07de45cdde62c8	Team Pay and cross-repo bridges	branch name	same-changed-paths	2	0	no	-	Verify artifact and deployment references before marking superseded
+team-pay-owner-form-origin-preview-20261123	4feae57ab5e1547e26bdee9f9cfb009159fca7da	Team Pay and cross-repo bridges	branch name	compare-behavior	2	1	no	-	Review only the feature delta against current main
+team-pay-release-preview-20261123	bfb0579443812aadf8732beb823485308063598a	Team Pay and cross-repo bridges	branch name	compare-behavior	6	4	no	-	Review only the feature delta against current main
+team-pay-schedule-bridge-preview-20261123	45d0c9a28be652df3e415f7a2c88e4694e50dd83	Team Pay and cross-repo bridges	branch name	compare-behavior	12	8	no	-	Review only the feature delta against current main
+test/studio-owner-team-portal	601f488d105c4e1e18707f0e26643e999642167c	Team Pay and cross-repo bridges	branch name	same-changed-paths	4	0	no	-	Verify artifact and deployment references before marking superseded
+agent/admin-login-recovery	d82967192509c921f639a9852e649b64e43ac754	Workspace foundation and Studio settings	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
+agent/helios-studio-v1-7	1098e87295b9d458430542f1d10a2f6f3b86671d	Workspace foundation and Studio settings	branch name	compare-behavior	5	3	yes	-	Review only the feature delta against current main
+agent/helios-studio-v1.6.3	8bcb78b76bb49effdacf34916e4e15c5e03dbf13	Workspace foundation and Studio settings	branch name	compare-behavior	30	24	yes	-	Review only the feature delta against current main
+agent/refine-admin-utility-controls	90af5be9e69cb1f8dac88dec277e8e9e80b892bd	Workspace foundation and Studio settings	branch name	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+agent/v1-9-1-dashboard-refinement	e3fac29da8a0c69052afecb112723dbff7a1d0f8	Workspace foundation and Studio settings	branch name	compare-behavior	8	7	yes	-	Review only the feature delta against current main
+agent/v1-9-2-admin-usability	f6bf1431b4e0bc34568d407dfc1495a5a2627e93	Workspace foundation and Studio settings	branch name	compare-behavior	31	23	yes	-	Review only the feature delta against current main
+agent/v1-9-4-6-admin-hotfix-rebuild	546e97aa619c11d6b80d7f7895e30474952ebeda	Workspace foundation and Studio settings	branch name	compare-behavior	12	9	yes	-	Review only the feature delta against current main
+atlas/studio-polish-history-20261117	5109442c96aa0fda04ce840fe941d44e795906cf	Workspace foundation and Studio settings	branch name	same-changed-paths	22	0	no	-	Verify artifact and deployment references before marking superseded
+atlas/studio-workspace-tabs-20261117	12f825a458a56fdd9c9970be24f4471e946372e1	Workspace foundation and Studio settings	branch name	compare-behavior	10	6	no	-	Review only the feature delta against current main
+codex/admin-form-readability	508ce9a5626c7e18bf5adda0b5ffc104e737de84	Workspace foundation and Studio settings	branch name	compare-behavior	3	2	yes	-	Review only the feature delta against current main
+codex/dashboard-email-health-hotfix	8d2b1091ecf8745a87a1b801cc51f077dd7381d2	Workspace foundation and Studio settings	branch name	compare-behavior	2	1	yes	-	Review only the feature delta against current main
+codex/helios-studio-v2-foundation	21f5b64e83528a703721543f22fb3f9a163e609f	Workspace foundation and Studio settings	open PR topic	compare-behavior	5	5	yes	208	Follow corresponding draft triage
+codex/helios-studio-v2-membership-auth	09481f2b1ae16e42468b177f43978cf981489e0d	Workspace foundation and Studio settings	open PR topic	compare-behavior	18	18	yes	211	Follow corresponding draft triage
+codex/helios-studio-v2-tenant-foundation	1485bb1178f413e313c12427df4c69d77d8e6e5e	Workspace foundation and Studio settings	open PR topic	compare-behavior	12	12	yes	209	Follow corresponding draft triage
+codex/studio-header-appearance	68b105ab2acac933e84801ea101ac5a7c2c29bad	Workspace foundation and Studio settings	branch name	compare-behavior	6	2	no	-	Review only the feature delta against current main
+codex/transition-auth-fix	8225f8004ef94ad3db12894f01d44047439c9348	Workspace foundation and Studio settings	branch name	compare-behavior	3	3	yes	-	Review only the feature delta against current main
+codex/v2-about-page-fencing	fee7325d36da838798183c33dc10744f03174c87	Workspace foundation and Studio settings	branch name	compare-behavior	901	899	no	-	Review only the feature delta against current main
+codex/v2-admin-settings-context	78a4e5da5379728c45155f2082f4dc835adb53af	Workspace foundation and Studio settings	open PR topic	compare-behavior	436	436	yes	301	Follow corresponding draft triage
+codex/v2-approval-deadline-admission	cebbfa354a22fdae35232db5126df19d5697ceff	Workspace foundation and Studio settings	branch name	compare-behavior	957	955	no	-	Review only the feature delta against current main
+codex/v2-audit-event-ownership	9a87af2af690f3a64fbeba277e28befc5a196ec4	Workspace foundation and Studio settings	open PR topic	compare-behavior	241	241	yes	240	Follow corresponding draft triage
+codex/v2-baseline-regressions	459301da2e7ef0150a4581d0fccb4fea74dfdfec	Workspace foundation and Studio settings	open PR topic	compare-behavior	43	43	yes	216	Follow corresponding draft triage
+codex/v2-bounce-audit-atomicity	cabe2ff6c8595165cf52b3002f871ca7c3206dbb	Workspace foundation and Studio settings	branch name	compare-behavior	751	749	yes	-	Review only the feature delta against current main
+codex/v2-brand-expansion-compatibility	ca74c800d6b24f82feda4af03c1cce00e269ee57	Workspace foundation and Studio settings	open PR topic	compare-behavior	200	200	yes	237	Follow corresponding draft triage
+codex/v2-command-center	de1c85f4ad3ba75a5d55780d35d951b8d8af1da5	Workspace foundation and Studio settings	branch name	compare-behavior	957	955	no	-	Review only the feature delta against current main
+codex/v2-command-center-local-time	749362c732ab4cc4ba89504a4446a80a3741658b	Workspace foundation and Studio settings	branch name	compare-behavior	1025	1023	no	-	Review only the feature delta against current main
+codex/v2-complaint-settlement-atomicity	254a9df43ed63eae1b951fc5f4c16aff17414d45	Workspace foundation and Studio settings	branch name	compare-behavior	749	747	yes	-	Review only the feature delta against current main
+codex/v2-consent-admin-activation	47cbd20245c39efcb5fddaac28c5f26477ef6db8	Workspace foundation and Studio settings	branch name	compare-behavior	802	800	no	-	Review only the feature delta against current main
+codex/v2-consent-admin-containment	5b80154d15f561b8ea6899ec1333f6aa0cfeea88	Workspace foundation and Studio settings	branch name	compare-behavior	771	769	no	-	Review only the feature delta against current main
+codex/v2-consent-analytics-attribution	1cc07232e82d39a09e63705bce821bc99b253e53	Workspace foundation and Studio settings	branch name	compare-behavior	816	814	no	-	Review only the feature delta against current main
+codex/v2-consent-public-unsubscribe	993eeca104b17023e7fcf4ce26de08c7d15a50e3	Workspace foundation and Studio settings	branch name	compare-behavior	794	792	no	-	Review only the feature delta against current main
+codex/v2-consent-schema-expand	1af5c3fd15514cd22dbcdca9fb9369cb762c8c06	Workspace foundation and Studio settings	branch name	compare-behavior	774	772	no	-	Review only the feature delta against current main
+codex/v2-consent-scoped-adapters	493caa3bfff67072eb8daef2ae9fbb0870ea0c87	Workspace foundation and Studio settings	branch name	compare-behavior	780	778	no	-	Review only the feature delta against current main
+codex/v2-consent-workspace-tokens	2990d52cd98e2bf6fc634dca429b463130bd27c4	Workspace foundation and Studio settings	branch name	compare-behavior	785	783	no	-	Review only the feature delta against current main
+codex/v2-current-hosted-admission	831e36b31460278d5a71f5a165d11f4f55f68bed	Workspace foundation and Studio settings	branch name	compare-behavior	1035	1033	no	-	Review only the feature delta against current main
+codex/v2-current-owner-preview	78fac8d545cd8ae52237dbca209176a8619530d7	Workspace foundation and Studio settings	branch name	compare-behavior	1050	1048	no	-	Review only the feature delta against current main
+codex/v2-current-preview-executor	f419d8992f63acba1b80770f22a64023d55fbb92	Workspace foundation and Studio settings	branch name	compare-behavior	719	718	no	-	Review only the feature delta against current main
+codex/v2-lifecycle-validation	dd88dc41c1de6c5ab8f09107920750c4ba17d8d4	Workspace foundation and Studio settings	open PR topic	compare-behavior	30	30	yes	213	Follow corresponding draft triage
+codex/v2-monitor-context-containment	aa5eb1b5fd0ed8b99011c376a032effc4d8643ab	Workspace foundation and Studio settings	branch name	compare-behavior	830	828	no	-	Review only the feature delta against current main
+codex/v2-owner-credential-executor	a59ebea7820d2311d9f9ad27e66a5dc920e7e656	Workspace foundation and Studio settings	branch name	compare-behavior	718	717	no	-	Review only the feature delta against current main
+codex/v2-owner-login-recovery	ef4dd7dbf3b95028efae8a6c4925fde2096f917e	Workspace foundation and Studio settings	branch name	compare-behavior	1027	1025	no	-	Review only the feature delta against current main
+codex/v2-owner-testing-follow-through	b64cc61eb1efa482a34738f80ce5886060d0d1a3	Workspace foundation and Studio settings	branch name	compare-behavior	1050	1048	no	-	Review only the feature delta against current main
+codex/v2-ownership-inventory	6c022023307a8a1b8dc5225251869f8647de14fe	Workspace foundation and Studio settings	open PR topic	compare-behavior	174	174	yes	233	Follow corresponding draft triage
+codex/v2-persistent-owner-credentials	b4bd905041da9223ed7314d5000914addfead53d	Workspace foundation and Studio settings	branch name	compare-behavior	1042	1040	no	-	Review only the feature delta against current main
+codex/v2-phase-exit-reconciliation	208d19c5ae0bc5ca894290732282cc2b3bf3cd07	Workspace foundation and Studio settings	branch name	compare-behavior	717	715	yes	-	Review only the feature delta against current main
+codex/v2-phase1-evidence-checkpoint	af9c0256622925d6d452d7da02b97cd9d87be0af	Workspace foundation and Studio settings	branch name	compare-behavior	803	801	no	-	Review only the feature delta against current main
+codex/v2-phase1-storage-checkpoint	8688166fb1d89289672f39a480fb1e362084e92f	Workspace foundation and Studio settings	branch name	compare-behavior	857	855	no	-	Review only the feature delta against current main
+codex/v2-photo-comparison-fencing	96911445b71e896198d7ac55d2e1e0c6ad5799d4	Workspace foundation and Studio settings	branch name	compare-behavior	891	889	no	-	Review only the feature delta against current main
+codex/v2-preference-group-atomicity	56a3e9fb4f56807681ae72f6101fbb457a0241c9	Workspace foundation and Studio settings	branch name	compare-behavior	748	746	yes	-	Review only the feature delta against current main
+codex/v2-preview-write-fencing	e7743adc25f08b1c08d0a26927250d7b7fbe906a	Workspace foundation and Studio settings	branch name	compare-behavior	731	729	yes	-	Review only the feature delta against current main
+codex/v2-profile-write-fencing	3f39c5cb4a1b56c9a4023792c1feb7dda5130e0a	Workspace foundation and Studio settings	branch name	compare-behavior	935	933	no	-	Review only the feature delta against current main
+codex/v2-public-settings	bbd295491b2610f858cb75478005a41a848f2189	Workspace foundation and Studio settings	open PR topic	compare-behavior	34	34	yes	215	Follow corresponding draft triage
+codex/v2-public-studio-layout-boundary	9feae23ca1b7aeb4cbd1e76a5e13b97743ef4cf3	Workspace foundation and Studio settings	open PR topic	compare-behavior	539	539	yes	302	Follow corresponding draft triage
+codex/v2-request-isolation	c8a6836524076d3dcd246215dfe7d8aadf457d7f	Workspace foundation and Studio settings	branch name	compare-behavior	719	717	yes	-	Review only the feature delta against current main
+codex/v2-restore-private-draft	f3ac5c278be9ee9be786d1f875042acc9e68350f	Workspace foundation and Studio settings	branch name	compare-behavior	1016	1014	no	-	Review only the feature delta against current main
+codex/v2-reviewed-featured-list	99b620b51903abf1221140d756a8476d8101188a	Workspace foundation and Studio settings	branch name	compare-behavior	1016	1014	no	-	Review only the feature delta against current main
+codex/v2-reviewed-private-status	5aa598bab24f41b11ef7f177001938656e867256	Workspace foundation and Studio settings	branch name	compare-behavior	1004	1002	no	-	Review only the feature delta against current main
+codex/v2-runtime-portfolio-isolation	e42a2c54d3db372c403d01a227421be9e385ca86	Workspace foundation and Studio settings	branch name	compare-behavior	728	726	yes	-	Review only the feature delta against current main
+codex/v2-schedule-review	771cec6591ea58c5f716c2906cb102b4d7c8d026	Workspace foundation and Studio settings	branch name	compare-behavior	957	955	no	-	Review only the feature delta against current main
+codex/v2-series-calendar-isolation	1b8df1c71014726e90f16ae31ba073cd5d84de44	Workspace foundation and Studio settings	branch name	compare-behavior	843	841	no	-	Review only the feature delta against current main
+codex/v2-service-edit-start	e9606c237915a1234e4f39c938b7370cb41cd0a9	Workspace foundation and Studio settings	branch name	compare-behavior	1000	998	no	-	Review only the feature delta against current main
+codex/v2-settings-attachment-fencing	965449939a171b6ee4831df608621db7e2074c30	Workspace foundation and Studio settings	branch name	compare-behavior	914	912	no	-	Review only the feature delta against current main
+codex/v2-site-settings-write-revalidation	7b94fbf74f62b11dd900b6b4105ad7c107de914a	Workspace foundation and Studio settings	open PR topic	compare-behavior	554	554	yes	306	Follow corresponding draft triage
+codex/v2-storage-diagnostic-containment	96a86117ad75ece3916953ee03a594c5169b11a5	Workspace foundation and Studio settings	branch name	compare-behavior	848	846	no	-	Review only the feature delta against current main
+codex/v2-studio-job-review	9c39efa5a3dd139d1aadfbc65da35bf3135a0d0a	Workspace foundation and Studio settings	branch name	compare-behavior	964	962	no	-	Review only the feature delta against current main
+codex/v2-studio-product-checkpoint	a822be8bf66d6f2e4b35b6332fd0175d597d4132	Workspace foundation and Studio settings	branch name	compare-behavior	986	984	no	-	Review only the feature delta against current main
+codex/v2-support-access-decision	9c100116c0bac3f47df69fd2b96ae4d5cdfeecf8	Workspace foundation and Studio settings	branch name	compare-behavior	902	900	no	-	Review only the feature delta against current main
+codex/v2-support-diagnostics-foundation	6cb138c6a8b7d240a67154822a464f4ab0ac4821	Workspace foundation and Studio settings	branch name	compare-behavior	910	908	no	-	Review only the feature delta against current main
+codex/v2-team-member-fencing	82dae5f33799714ed50c5859b74cb90bfb14098d	Workspace foundation and Studio settings	branch name	compare-behavior	898	896	no	-	Review only the feature delta against current main
+codex/v2-testimonial-delete-fencing	0e4d42914bbd003960a0c87f804d0a1503ecc7fd	Workspace foundation and Studio settings	branch name	compare-behavior	876	874	no	-	Review only the feature delta against current main
+codex/v2-testimonial-reorder-fencing	5c129b0be163a12054bae60e44e556f309aef8c4	Workspace foundation and Studio settings	branch name	compare-behavior	873	871	no	-	Review only the feature delta against current main
+codex/v2-testimonial-status-fencing	f873460ba11fa61581eadd9f229f5e2fa9f22810	Workspace foundation and Studio settings	branch name	compare-behavior	870	868	no	-	Review only the feature delta against current main
+codex/v2-testimonial-write-fencing	a095f14654b4f49c6432ef1bafa820a1c394d6f1	Workspace foundation and Studio settings	branch name	compare-behavior	880	878	no	-	Review only the feature delta against current main
+codex/v2-trusted-logo-fencing	1bdcf264048368ece739c24578e9d2a2e55f8d74	Workspace foundation and Studio settings	branch name	compare-behavior	888	886	no	-	Review only the feature delta against current main
+codex/v2-webhook-admission-failure	3846b3fce71349d203c56ffce7ef4d101ad3df73	Workspace foundation and Studio settings	branch name	compare-behavior	743	741	yes	-	Review only the feature delta against current main
+codex/v2-webhook-completion-boundary	8b859e33d5ca0483a836b60e2a7f00d87347384f	Workspace foundation and Studio settings	branch name	compare-behavior	745	743	yes	-	Review only the feature delta against current main
+codex/v2-webhook-message-isolation	303e924c413f4371fae6c03bc63759dfb469f941	Workspace foundation and Studio settings	branch name	compare-behavior	736	734	yes	-	Review only the feature delta against current main
+codex/v2-webhook-payload-boundary	42bcde4b2624e14c6f5b3c49f1f9a5807a894934	Workspace foundation and Studio settings	branch name	compare-behavior	741	739	yes	-	Review only the feature delta against current main
+codex/v2-webhook-retry-admission	7dc5e752b868ef205b54eb0b31ca02b5ef29c7c7	Workspace foundation and Studio settings	branch name	compare-behavior	744	742	yes	-	Review only the feature delta against current main
+codex/v2-webhook-retry-identity	ca9921ae7eaa1f85cfe4110f4fba85a35758d6dc	Workspace foundation and Studio settings	branch name	compare-behavior	742	740	yes	-	Review only the feature delta against current main
+codex/v2-webhook-stored-ownership	8b09af8b7e32a8cb8ca947d33b1d509af11d000e	Workspace foundation and Studio settings	branch name	compare-behavior	739	737	yes	-	Review only the feature delta against current main
+codex/v2-worker-reactivation-decision	e32aa6d5164597da57fc3727008d664fb5e6c47f	Workspace foundation and Studio settings	branch name	compare-behavior	939	937	no	-	Review only the feature delta against current main
+codex/v2-workspace-lifecycle-admission	44468c9af5b8130b3a3709cc434571f310cf0d97	Workspace foundation and Studio settings	branch name	compare-behavior	923	921	no	-	Review only the feature delta against current main
+codex/v2-workspace-lifecycle-decision	295cdf6283a24fd6ecfe4faa1ed6f14ee4a8916f	Workspace foundation and Studio settings	branch name	compare-behavior	915	913	no	-	Review only the feature delta against current main
+codex/v2-workspace-lifecycle-foundation	d40b003aef4f37b6a5d734ed0c18643e205777e9	Workspace foundation and Studio settings	branch name	compare-behavior	920	918	no	-	Review only the feature delta against current main
+codex/v2-workspace-lifecycle-public	2308294455233e37912592884604644a88b4747e	Workspace foundation and Studio settings	branch name	compare-behavior	928	926	no	-	Review only the feature delta against current main
+feat/studio-appearance	a8a27ba4bea2ff07dd95fb32675b717251c12e30	Workspace foundation and Studio settings	branch name	compare-behavior	44	4	no	-	Review only the feature delta against current main
+feat/studio-panel-controls	8094f8fd6fa25c741eb70361963e637a9718745f	Workspace foundation and Studio settings	branch name	compare-behavior	7	5	no	-	Review only the feature delta against current main
+hotfix/admin-nav-favorites	5a6af530e1ad528ab74d3f4f79ebb33d4daf9429	Workspace foundation and Studio settings	branch name	compare-behavior	7	6	yes	-	Review only the feature delta against current main
+ops/v2-automation-control	163cb8611ea33155a652d0bf3bd52766f150757e	Workspace foundation and Studio settings	branch name	compare-behavior	394	394	no	-	Review only the feature delta against current main
+refinement/admin-visual-system	1fd90d411e485a828f357c646d4c8985ad933ede	Workspace foundation and Studio settings	branch name	compare-behavior	2	2	yes	-	Review only the feature delta against current main
