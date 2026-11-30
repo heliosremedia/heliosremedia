@@ -152,7 +152,7 @@ try {
  assert.equal(await inviteDialog.getByLabel('Invitation link',{exact:true}).inputValue(),url+'/accept-invite?token=fixture-only');
  await inviteDialog.getByRole('button',{name:'Done',exact:true}).click();
  await inviteDialog.waitFor({state:'hidden'});
- assert.equal(await accounts.getByRole('status').textContent(),'Invitation created. No email was sent.');
+ assert.equal(await accounts.locator('.accountNotice').textContent(),'Invitation created. No email was sent.');
  assert.equal(invitationsCreated,1);
  await accounts.getByText('Pending invitations (1)',{exact:true}).click();
  await accounts.getByText('Fixture Pending Teammate',{exact:false}).waitFor();
