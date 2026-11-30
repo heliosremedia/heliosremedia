@@ -217,7 +217,7 @@ test("source bridge fails closed on malformed visit or out-of-week response",asy
 });
 
 test("designated owner can open the isolated training demo, and read-only admins do not see the link", async () => {
-  const trainingLink = '<a href="/admin/team-portal-sample/my-pay.html">My Pay training (sample)</a>';
+  const trainingLink = '<a href="/admin/team-portal-sample/my-pay.html"><span>My Pay Training (Sample)</span></a>';
   for (const path of ["/admin/team-pay", target]) {
     for (const actor of [owner, admin]) {
       const response = await handleStudioPay(get(path), {readActor:async()=>actor, bridge, clock});
