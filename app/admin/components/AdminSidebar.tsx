@@ -377,7 +377,8 @@ function NavigationLink({
   savingFavorite?: boolean;
 }) {
   const active = isActivePath(pathname, item.href);
-  const NavigationLink = item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS ? "a" : Link;
+  const opensNewTab = item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS;
+  const NavigationLink = opensNewTab ? "a" : Link;
 
   return (
     <div
@@ -393,8 +394,8 @@ function NavigationLink({
 
       <NavigationLink
         href={item.href === PRODUCTION_STANDARDS ? `${item.href}?open=operations` : item.href}
-        target={item.href === "/admin/production-console" ? "_blank" : undefined}
-        rel={item.href === "/admin/production-console" ? "noopener noreferrer" : undefined}
+        target={opensNewTab ? "_blank" : undefined}
+        rel={opensNewTab ? "noopener noreferrer" : undefined}
         onClick={onClose}
         aria-current={active ? "page" : undefined}
         className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3.5 text-[0.92rem]"

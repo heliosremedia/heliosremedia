@@ -20,16 +20,16 @@ const nextMocks={name:'next-router-fixture',setup(b){
 }};
 const common={bundle:true,plugins:[nextMocks],jsx:'automatic',logLevel:'error'};
 await build({...common,entryPoints:['scripts/fixtures/studio-appearance.tsx'],platform:'node',format:'cjs',external:['react','react-dom'],outfile:`${output}/fixture.cjs`});
-await build({...common,stdin:{contents:'import React from "react"; import {hydrateRoot} from "react-dom/client"; import App from "./scripts/fixtures/studio-appearance"; hydrateRoot(document.getElementById("root"),React.createElement(App));',resolveDir:process.cwd(),loader:'tsx'},platform:'browser',outfile:`${output}/client.js`});
+await build({...common,stdin:{contents:'import React from "react"; import {hydrateRoot} from "react-dom/client"; import App from "./scripts/fixtures/studio-appearance"; hydrateRoot(document.getElementById("root"),React.createElement(App,{showCostRegister:location.pathname==="/admin/service-costs"}));',resolveDir:process.cwd(),loader:'tsx'},platform:'browser',outfile:`${output}/client.js`});
 const App=createRequire(import.meta.url)(`${output}/fixture.cjs`).default;
 const base=await postcss([tailwind()]).process(await fs.readFile('app/globals.css','utf8'),{from:'app/globals.css'});
 const appearance=await postcss([tailwind()]).process(await fs.readFile('app/admin/studio-appearance.css','utf8'),{from:'app/admin/studio-appearance.css'});
 const accountCss=await fs.readFile('app/admin/users/UserManager.module.css','utf8');
 const serviceCostCss=await fs.readFile('app/admin/service-costs/service-costs.module.css','utf8');
-const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}\n${serviceCostCss}</style></head><body><div id="root">${renderToString(React.createElement(App))}</div><script src="/client.js"></script></body></html>`;
+const html=(showCostRegister=false)=>`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}\n${serviceCostCss}</style></head><body><div id="root">${renderToString(React.createElement(App,{showCostRegister}))}</div><script src="/client.js"></script></body></html>`;
 const server=createServer(async(req,res)=>{
  if(['/fonts/helios.otf','/fonts/heliosbold.ttf','/fonts/heliosbolditalic.ttf'].includes(req.url)){res.setHeader('content-type',req.url.endsWith('.otf')?'font/otf':'font/ttf');res.end(await fs.readFile('public'+req.url));return;}
- res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):html)});
+ res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):html(new URL(req.url,'http://localhost').pathname==='/admin/service-costs'))});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH} : {});
 try {
@@ -37,6 +37,20 @@ try {
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
  const url=`http://127.0.0.1:${server.address().port}`;
  await page.goto(url);await page.evaluate(()=>document.fonts.ready);await page.getByRole('button',{name:'Appearance: System',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Operations',exact:true}).click();
+ const launch=page.getByRole('link',{name:'Production Standards',exact:true});
+ const launchHref=await launch.getAttribute('href');
+ assert.equal(launchHref,'/admin/production-standards?open=operations');
+ assert.equal(await launch.getAttribute('target'),'_blank');
+ assert.match(await launch.getAttribute('rel'),/noopener/);
+ await context.route('**/admin/production-standards?open=operations',route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>Production Standards handoff</h1>'}));
+ const launchTabPromise=page.waitForEvent('popup');
+ await launch.click();
+ const launchTab=await launchTabPromise;
+ await launchTab.getByRole('heading',{name:'Production Standards handoff'}).waitFor();
+ assert.equal(page.url(),url+'/');
+ assert.equal(await launchTab.evaluate(()=>window.opener),null);
+ await launchTab.close();
  const trigger=p=>p.getByRole('button',{name:/^Appearance:/});
  const option=(p,name)=>p.getByRole('menuitemradio',{name,exact:true});
  const choose=async(p,name)=>{await trigger(p).click();await option(p,name).click();};
@@ -81,7 +95,15 @@ try {
  assert.equal(await trigger(page).evaluate(el=>el===document.activeElement),true);
  await trigger(page).click();await page.locator('main').click({position:{x:300,y:20}});
  assert.equal(await page.getByRole('menu').count(),0);
- // Read the real Cost Register component in the authenticated-shell fixture with synthetic costs only.
+ // Enter through the actual owner Studio sidebar. This route uses synthetic costs only.
+ await choose(page,'System');
+ const operations=page.getByRole('button',{name:'Operations',exact:true});
+ if(await operations.getAttribute('aria-expanded')!=='true') await operations.click();
+ const serviceCostsLink=page.getByRole('link',{name:'Service Costs',exact:true});
+ assert.equal(await serviceCostsLink.getAttribute('href'),'/admin/service-costs');
+ await Promise.all([page.waitForURL(url+'/admin/service-costs'),serviceCostsLink.click()]);
+ await page.getByRole('heading',{name:'Service Costs',exact:true}).waitFor();
+ assert.equal(await trigger(page).getAttribute('aria-label'),'Appearance: System');
  const register=page.getByRole('region',{name:'Active service costs',exact:true});
  const painted=locator=>locator.evaluate(el=>{
    const s=getComputedStyle(el); return {bg:s.backgroundColor,fg:s.color,border:s.borderTopColor,scheme:s.colorScheme};
@@ -99,10 +121,12 @@ try {
  await page.emulateMedia({colorScheme:'light'});
  assert.equal(await surface(),'rgb(244, 244, 243)');
  await assertRegister(true,'System / OS light');
+ await page.screenshot({path:`${output}/service-costs-system-light-desktop.png`,fullPage:true,animations:'disabled'});
  await register.screenshot({path:`${output}/cost-register-system-light-desktop.png`,animations:'disabled'});
  await page.emulateMedia({colorScheme:'dark'});
  assert.equal(await surface(),'rgb(9, 9, 10)');
  await assertRegister(false,'System / OS dark on the same page');
+ await page.screenshot({path:`${output}/service-costs-system-dark-desktop.png`,fullPage:true,animations:'disabled'});
  await choose(page,'Day');
  await assertRegister(true,'Day / OS dark');
  await page.emulateMedia({colorScheme:'light'});
@@ -119,7 +143,9 @@ try {
  await register.screenshot({path:`${output}/cost-register-system-dark-mobile.png`,animations:'disabled'});
  await page.setViewportSize({width:1440,height:1000});
  await page.emulateMedia({colorScheme:'light'});
- console.log('PASS: Cost Register surface and editable controls follow System OS changes, forced Day/Night, and mobile layout.');
+ assert.deepEqual(errors,[]);
+ await page.goto(url);
+ console.log('PASS: owner Studio > Operations > Service Costs navigation and persisted appearance; Cost Register colors follow System OS changes, forced Day/Night, and mobile layout.');
  const tab=await context.newPage();await tab.goto(url);await choose(tab,'Night');
  await page.waitForFunction(()=>document.querySelector('.admin-form-scope').dataset.studioAppearance==='night');await tab.close();
  await choose(page,'Day');
