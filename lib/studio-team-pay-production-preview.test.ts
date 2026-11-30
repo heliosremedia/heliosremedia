@@ -10,7 +10,7 @@ const html='<!doctype html><html lang="en" data-brand="helios" data-appearance-s
 
 test("owner-only SOP preview forwards exact read scope and records the selected booking",async()=>{
  const requests:WorkRequest[]=[]; const audits:unknown[]=[];
- const bridge=createStudioPayBridge({secret:"a".repeat(50),env:{VERCEL_ENV:"production"},fetcher:async(_url,init)=>{
+ const bridge=createStudioPayBridge({secret:"a".repeat(50),env:{NODE_ENV:"test",VERCEL_ENV:"production"},fetcher:async(_url,init)=>{
   const data=JSON.parse(String(init?.body));requests.push(data);
   return Response.json({preview:{memberId,section:data.section,weekStart:data.weekStart??null,html}});
  }});

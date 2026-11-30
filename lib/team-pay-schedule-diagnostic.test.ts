@@ -196,7 +196,7 @@ const branch="team-pay-count-diagnostic-preview-20261123";
 const preview="https://studio-git-diagnostic.example.test";
 const diagnosticOwner={id:"cmrpuopf3000023oa12gui7th",role:"OWNER",workspaceId:"helios-default-workspace"};
 const accepted=new Date("2026-11-24T00:00:00.000Z");
-const config={VERCEL_ENV:"production",HDPH_V3_TOKEN:"isolated-fixture",HDPH_SUMMARY_WORKSPACE_ID:"helios-default-workspace",HDPH_SUMMARY_BRAND_ID:"7708"};
+const config = {NODE_ENV:"test" as const,VERCEL_ENV:"production",HDPH_V3_TOKEN:"isolated-fixture",HDPH_SUMMARY_WORKSPACE_ID:"helios-default-workspace",HDPH_SUMMARY_BRAND_ID:"7708"};
 const at=()=>accepted;
 const nope=()=>assert.fail("Provider/actor must not be called in this case");
 const request=(origin=canonical,path=TARGET,method="GET")=>new Request(origin+path,{method});

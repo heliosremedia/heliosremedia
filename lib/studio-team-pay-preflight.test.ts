@@ -61,7 +61,7 @@ test("a refused or malformed preflight cannot masquerade as a verified empty or 
 test("signed transport denies Admin preflight and shadow writes, forwards only its exact owner action, and rejects extra fields",async()=>{
   const secret = "a".repeat(43), ts = String(Math.floor(clock().getTime()/1000));
   let calls=0;
-  const b=createStudioPayBridge({secret,clock:()=>clock().getTime(),env:{TEAM_PAY_WRITES_ENABLED:"false"},fetcher:async(url,init)=>{
+  const b=createStudioPayBridge({secret,clock:()=>clock().getTime(),env:{NODE_ENV:"test",TEAM_PAY_WRITES_ENABLED:"false"},fetcher:async(url,init)=>{
     calls++;
     assert.equal(url,UPLOADER_PAY_BRIDGE);
     const body=String(init?.body), h=new Headers(init?.headers);
@@ -116,7 +116,7 @@ test("activation-aware default never requests a prior or a not-yet-available wee
   assert.match(await future.text(),/My Pay opens the week of Nov 30, 2026/);
 });
 
-const sinkEnv = {VERCEL_ENV:"production",TEAM_PAY_SINK_CHECK_ENABLED:"true",TEAM_PAY_WRITES_ENABLED:"false",TEAM_PAY_EMAILS_ENABLED:"false"};
+const sinkEnv: NodeJS.ProcessEnv = {NODE_ENV:"test",VERCEL_ENV:"production",TEAM_PAY_SINK_CHECK_ENABLED:"true",TEAM_PAY_WRITES_ENABLED:"false",TEAM_PAY_EMAILS_ENABLED:"false"};
 const senderAddress = "uploader-mail@example.test";
 const sink = (entries: Array<[string,string]> = [["confirmSink","yes"]], origin = STUDIO_ORIGIN, host = STUDIO_ORIGIN) =>
   new Request(host+check,{method:"POST",headers:{origin},body:new URLSearchParams(entries)});

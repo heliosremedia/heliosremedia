@@ -9,9 +9,9 @@ const editor = readFileSync(
 
 test("newsletter block identity fields use full-width vertical rows", () => {
   assert.match(editor, /className="space-y-5"><label className="block[^>]*>Internal label/);
-  assert.match(editor, /Internal label.*<\/label><label className="block[^>]*>Eyebrow/s);
-  assert.match(editor, /Eyebrow.*<\/label><\/div><label className="block[^>]*>Heading/s);
-  assert.match(editor, /Heading.*<\/label><label className="block[^>]*>Body copy/s);
+  assert.match(editor, /Internal label[\s\S]*<\/label><label className="block[^>]*>Eyebrow/);
+  assert.match(editor, /Eyebrow[\s\S]*<\/label><\/div><label className="block[^>]*>Heading/);
+  assert.match(editor, /Heading[\s\S]*<\/label><label className="block[^>]*>Body copy/);
   assert.doesNotMatch(editor, /sm:grid-cols-2"><label[^>]*>Internal label/);
 });
 
