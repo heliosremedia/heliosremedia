@@ -15,6 +15,7 @@ await fs.mkdir(output,{recursive:true});
 const nextMocks={name:'next-router-fixture',setup(b){
  b.onResolve({filter:/^next\/(navigation|link)$/},args=>({path:args.path,namespace:'mock'}));
  b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path.endsWith('navigation')?'export const usePathname=()=>"/admin"; export const useRouter=()=>({replace(){},refresh(){}});':'import React from "react"; export default function Link({children,...props}){return React.createElement("a",props,children)}',resolveDir:process.cwd()}));
+ b.onLoad({filter:/UserManager\.module\.css$/},()=>({contents:'export default new Proxy({}, {get:(_target,key)=>String(key)});',loader:'js'}));
  b.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));
 }};
 const common={bundle:true,plugins:[nextMocks],jsx:'automatic',logLevel:'error'};
@@ -23,7 +24,8 @@ await build({...common,stdin:{contents:'import React from "react"; import {hydra
 const App=createRequire(import.meta.url)(`${output}/fixture.cjs`).default;
 const base=await postcss([tailwind()]).process(await fs.readFile('app/globals.css','utf8'),{from:'app/globals.css'});
 const appearance=await postcss([tailwind()]).process(await fs.readFile('app/admin/studio-appearance.css','utf8'),{from:'app/admin/studio-appearance.css'});
-const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}</style></head><body><div id="root">${renderToString(React.createElement(App))}</div><script src="/client.js"></script></body></html>`;
+const accountCss=await fs.readFile('app/admin/users/UserManager.module.css','utf8');
+const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}</style></head><body><div id="root">${renderToString(React.createElement(App))}</div><script src="/client.js"></script></body></html>`;
 const server=createServer(async(req,res)=>{
  if(['/fonts/helios.otf','/fonts/heliosbold.ttf','/fonts/heliosbolditalic.ttf'].includes(req.url)){res.setHeader('content-type',req.url.endsWith('.otf')?'font/otf':'font/ttf');res.end(await fs.readFile('public'+req.url));return;}
  res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):html)});
@@ -109,6 +111,51 @@ try {
  await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:'Open navigation',exact:true}).click();
  assert.equal(await page.locator('aside').getByRole('button',{name:/^Appearance:/}).count(),0);
+ await page.goto(url);
+ await page.reload(); // A fresh shell prevents the earlier drawer test from intercepting mobile actions.
+ await trigger(page).waitFor();
+ let invitationsCreated=0;
+ await page.route('**/api/admin/users',async route=>{
+  assert.equal(route.request().method(),'POST');
+  assert.deepEqual(route.request().postDataJSON(),{displayName:'QA Teammate',title:'',email:'new-qa@example.test',role:'EDITOR'});
+  invitationsCreated++;
+  await route.fulfill({status:201,json:{success:true,invitationUrl:url+'/accept-invite?token=fixture-only'}});
+ });
+ const accounts=page.locator('#qa-workspace-accounts');
+ const inviteButton=accounts.getByRole('button',{name:'Invite teammate',exact:true});
+ const inviteDialog=accounts.getByRole('dialog',{name:'Invite teammate',exact:true});
+ for(const [device,width,height] of [['desktop',1440,1000],['mobile',390,844],['compact',320,760]]){
+  await page.setViewportSize({width,height});
+  for(const mode of ['Day','Night']){
+   await choose(page,mode);
+   const workspace=accounts.locator('.accountsPanel');
+   assert.equal(await workspace.evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.parentElement.getBoundingClientRect().width)<2),true);
+   assert.equal(await accounts.getByRole('textbox',{name:'Display name',exact:true}).isVisible(),false);
+   assert.equal(await accounts.getByText('Fixture Pending Teammate',{exact:false}).isVisible(),false);
+   if(device!=='compact')await workspace.screenshot({path:`${output}/invite-accounts-${device}-${mode.toLowerCase()}.png`,animations:'disabled'});
+   await inviteButton.click();
+   await inviteDialog.waitFor();
+   assert.equal(await inviteDialog.getByLabel('Display name',{exact:true}).evaluate(el=>document.activeElement===el),true);
+   const bounds=await inviteDialog.boundingBox();
+   assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width&&bounds.y>=0&&bounds.y+bounds.height<=height);
+   if(device!=='compact')await inviteDialog.screenshot({path:`${output}/invite-dialog-${device}-${mode.toLowerCase()}.png`,animations:'disabled'});
+   await page.keyboard.press('Escape');
+   await inviteDialog.waitFor({state:'hidden'});
+   assert.equal(await inviteButton.evaluate(el=>document.activeElement===el),true);
+  }
+ }
+ await inviteButton.click();
+ await inviteDialog.getByLabel('Display name',{exact:true}).fill('QA Teammate');
+ await inviteDialog.getByLabel('Email',{exact:true}).fill('new-qa@example.test');
+ await inviteDialog.getByRole('button',{name:'Create invitation',exact:true}).click();
+ await inviteDialog.getByRole('button',{name:'Copy link',exact:true}).waitFor();
+ assert.equal(await inviteDialog.getByLabel('Invitation link',{exact:true}).inputValue(),url+'/accept-invite?token=fixture-only');
+ await inviteDialog.getByRole('button',{name:'Done',exact:true}).click();
+ await inviteDialog.waitFor({state:'hidden'});
+ assert.equal(await accounts.locator('.accountNotice').textContent(),'Invitation created. No email was sent.');
+ assert.equal(invitationsCreated,1);
+ await accounts.getByText('Pending invitations (1)',{exact:true}).click();
+ await accounts.getByText('Fixture Pending Teammate',{exact:false}).waitFor();
  assert.deepEqual(errors,[]);
  // Projects tabs retain unsaved real editor state without any writes.
  await page.setViewportSize({width:1440,height:1000});

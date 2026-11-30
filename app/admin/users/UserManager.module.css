@@ -4,7 +4,6 @@
   gap: 1.75rem;
 }
 
-.invitePanel,
 .accountsPanel {
   min-width: 0;
 }
@@ -172,12 +171,18 @@
   .actions { padding-top: 0.3rem; }
 }
 
-@media (min-width: 80rem) {
-  .workspaceLayout {
-    grid-template-columns: minmax(17rem, 0.62fr) minmax(0, 1.38fr);
-  }
-}
 
-.accountHeading { border-color: var(--account-line); }
+.accountHeading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:1rem; border-color:var(--account-line); }
+.accountHeading > div { flex:1 1 24rem; min-inline-size:0; }
+.accountHeading > button { flex:none; }
+.accountNotice,.pendingInvites,.inviteRow + .inviteRow { border-top:1px solid var(--account-line); }
+.inviteRow { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem 1rem; }
+.inviteDialog { max-block-size:calc(100dvh - 2rem); overflow-y:auto; }
+.inviteResult { border-color:var(--account-line); background:var(--account-control); }
+.inviteButtons { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.6rem; margin-block-start:.5rem; }
+@media (max-width: 430px) {
+  .accountHeading > button { inline-size:100%; }
+  .inviteButtons > button { flex:1 0 min(100%,9rem); }
+}
 .accountRows > * + * { border-top: 1px solid var(--account-line); }
 .ownerAccent { color: var(--account-focus); }
