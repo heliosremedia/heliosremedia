@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStudioRelease, STUDIO_RELEASES } from "./releases.ts";
-import { STUDIO_VERSION, STUDIO_VERSION_HREF } from "./version.ts";
+import { STUDIO_ADMIN_LABEL, STUDIO_VERSION, STUDIO_VERSION_HREF } from "./version.ts";
 
 test("visible version links to the matching code-controlled release", () => {
-  assert.equal(STUDIO_VERSION, "V1.9.4.9");
-  assert.equal(STUDIO_VERSION_HREF, "/admin/release-notes/v1-9-4-9");
-  assert.equal(getStudioRelease("v1-9-4-9")?.version, STUDIO_VERSION);
+  const match = STUDIO_VERSION_HREF.match(/^\/admin\/release-notes\/([^/]+)$/);
+  assert.ok(match, "The active version should link to a specific release note");
+  const release = getStudioRelease(match[1]);
+  assert.equal(release?.version, STUDIO_VERSION);
+  assert.equal(release?.status, "LIVE");
+  assert.equal(STUDIO_ADMIN_LABEL, "STUDIO ADMIN — " + STUDIO_VERSION);
+});
+
+test("historical release notes retain their visibility, status and dates", () => {
   assert.equal(getStudioRelease("v1-9-4-8")?.status, "LIVE");
   assert.equal(getStudioRelease("v1-9-4-8")?.releaseDate, "2026-08-04");
   assert.equal(getStudioRelease("v1-9-4-1")?.status, "LIVE");

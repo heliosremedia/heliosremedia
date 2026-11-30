@@ -55,29 +55,32 @@ test("workspace account UI preserves identity hierarchy and responsive controls"
   assert.match(manager, /mailto:\$\{user\.email\}/);
   assert.match(manager, /Professional title/);
   assert.match(manager, /Permission role/);
-  assert.match(manager, /Owner permission role, read-only/);
+  assert.match(manager, /role="status"\s+aria-label="Owner permission role,[^"]+"\s+aria-describedby=\{ownerReasonId\}/);
   assert.match(manager, /Ownership protected/);
   assert.doesNotMatch(manager, /disabled=\{busy \|\| isOwner\}/);
   assert.match(manager, /min-h-11/);
   assert.doesNotMatch(manager, /className="truncate/);
   assert.match(styles, /container-type:\s*inline-size/);
-  assert.match(styles, /@container workspace-accounts \(min-width: 38rem\)/);
-  assert.match(styles, /@container workspace-accounts \(min-width: 58rem\)/);
+  assert.match(styles, /container-name:\s*workspace-accounts/);
+  assert.match(styles, /@container workspace-accounts \(min-width:\s*\d+rem\)/);
   assert.match(styles, /overflow-wrap:\s*anywhere/);
   assert.match(styles, /grid-template-areas/);
 });
 
-test("owner actions are read-only while non-owner controls remain actionable", () => {
+test("workspace account lifecycle actions respect the current actor and target", () => {
   const manager = readFileSync(
     new URL("../app/admin/users/UserManager.tsx", import.meta.url),
     "utf8",
   );
   assert.match(manager, /isOwner \? \(/);
-  assert.match(manager, /\{!isOwner && <button/);
+  assert.match(manager, /const canResetPassword = currentRole === "OWNER" \|\| user\.id === currentUserId/);
+  assert.match(manager, /if \(!isOwner && user\.id !== currentUserId\) \{\s*accountOptions\.push\(\{ id: "active"/);
+  assert.match(manager, /if \(currentRole === "OWNER"\) accountOptions\.push\(\{ id: "remove"/);
   assert.match(manager, /onChange=\{event => update\(user, \{ role:/);
-  assert.match(manager, /onClick=\{\(\) => update\(user, \{ active: !user\.active \}\)\}/);
-  assert.match(manager, /\{user\.active \? "Deactivate" : "Reactivate"\}/);
+  assert.match(manager, /choose: \(\) => \{ void update\(user, \{ active: !user\.active \}\); \}/);
+  assert.match(manager, /label: user\.active \? "Deactivate" : "Reactivate"/);
   assert.match(manager, /Reset password/);
+  assert.match(manager, /<AccountActions [^>]+options=\{accountOptions\}/);
 });
 
 test("account mutations remain tenant-scoped and owner protection is server enforced", () => {
@@ -100,7 +103,8 @@ test("invitation and public credits keep professional identity separate from acc
     "utf8",
   );
   assert.match(manager, /displayName: name, title, email, role/);
-  assert.match(manager, /Controls Studio access; it is never shown as a public project credit/);
+  assert.match(manager, /label[^>]*>Professional title[\s\S]*?value=\{title\}/);
+  assert.match(manager, /label[^>]*>Permission role[\s\S]*?value=\{role\}/);
   assert.match(portfolio, /label: contributor\.externalDiscipline \|\| contributor\.titleSnapshot/);
   assert.match(portfolio, /value: contributor\.displayNameSnapshot/);
 });

@@ -15,7 +15,11 @@ test("application events cannot route project copy to video or YouTube copy into
   assert.equal(isProjectWritingApplication({ field: "title", value: "Title", target: "project", projectId: "one" }), true);
   assert.equal(isProjectWritingApplication({ field: "title", value: "Title", target: "hosted-video" }), false);
   assert.equal(isProjectWritingApplication({ field: "videoTitle", value: "Title", target: "upload-video" }), true);
-  assert.equal(isProjectWritingApplication({ field: "youtubeTitle", value: "Title", target: "project" }), false);
+  for (const field of ["youtubeTitle", "youtubeDescription", "youtubeTags"]) {
+    for (const target of ["project", "hosted-video", "upload-video"]) {
+      assert.equal(isProjectWritingApplication({ field, value: "Reviewed copy", target, projectId: "one" }), false);
+    }
+  }
   assert.equal(isProjectWritingApplication({ field: "title", value: "x".repeat(121), target: "project" }), false);
 });
 
@@ -73,5 +77,6 @@ test("each suggestion retains an independent copy action and review-only applica
   assert.match(helper, /void copy\(key\)/);
   assert.match(helper, /navigator\.clipboard\.writeText\(draft\[key\]\)/);
   assert.match(helper, /Confirm replacement/);
-  assert.match(helper, /YouTube title, description, and tags are copy-only/);
+  assert.match(helper, /YouTube title, description, and tags are retained when you save the copy package/);
+  assert.match(helper, /Use Copy to transfer them to YouTube after review; they have no public project field/);
 });

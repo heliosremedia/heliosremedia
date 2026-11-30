@@ -33,15 +33,17 @@ test("Homepage Navigation Links are summarized and collapsed by default", () => 
   assert.match(page, /title: "Navigation Links"/);
 });
 
-test("Newsletter series precede secondary edition queues", () => {
+test("Newsletter Studio exposes series separately from review and scheduled editions", () => {
   const source = read(
     "app/admin/newsletter-studio/components/NewsletterDashboard.tsx",
   );
-  assert.ok(
-    source.indexOf("Active Newsletter Series") <
-      source.indexOf("Needs Your Review"),
-  );
-  assert.equal(source.match(/Active Newsletter Series/g)?.length, 1);
+  assert.match(source, /<AdminWorkspaceTabs[^>]+label="Newsletter Studio sections"/);
+  const editionPanel = source.match(/id: "editions"[\s\S]*?(?=id: "series")/)?.[0] ?? "";
+  const seriesPanel = source.match(/id: "series"[\s\S]*?(?=id: "history")/)?.[0] ?? "";
+  assert.match(editionPanel, /title="Needs Your Review" editions=\{needsReview\}/);
+  assert.match(editionPanel, /title="Scheduled" editions=\{scheduled\}/);
+  assert.match(seriesPanel, /label: "Series"[\s\S]*data\.series\.map/);
+  assert.doesNotMatch(seriesPanel, /title="Needs Your Review"|title="Scheduled"/);
 });
 
 test("project actions remain sticky and social images use thumbnails", () => {

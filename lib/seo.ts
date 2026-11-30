@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
-import { getCanonicalAbsoluteUrl, isProductionIndexable } from "@/lib/site";
+import { getCanonicalAbsoluteUrl, isProductionIndexable } from "./site.ts";
 import type { PublicSiteSettings } from "@/lib/site-settings";
 
 type PageMetadataInput = {
   title: string;
   description: string;
   path: string;
-  settings: PublicSiteSettings;
+  settings: Pick<PublicSiteSettings, "websiteUrl" | "businessName" | "defaultSocialImageUrl" | "defaultSocialImageVersion" | "defaultSocialImageAlt">;
   image?: string | null;
   imageAlt?: string | null;
   type?: "website" | "article";
