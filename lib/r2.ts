@@ -1,38 +1,34 @@
 import { S3Client } from "@aws-sdk/client-s3";
+import { getLocalS3Profile, requireStorageSetting } from "./r2-config.ts";
 
-type R2EnvironmentVariable =
-  | "R2_ACCOUNT_ID"
-  | "R2_ACCESS_KEY_ID"
-  | "R2_SECRET_ACCESS_KEY"
-  | "R2_BUCKET_NAME"
-  | "R2_PUBLIC_URL";
-
-function getRequiredEnvironmentVariable(name: R2EnvironmentVariable): string {
-  const value = process.env[name]?.trim();
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-
-  return value;
-}
+const localProfile = getLocalS3Profile();
 
 export const r2Config = {
-  accountId: getRequiredEnvironmentVariable("R2_ACCOUNT_ID"),
-  accessKeyId: getRequiredEnvironmentVariable("R2_ACCESS_KEY_ID"),
-  secretAccessKey: getRequiredEnvironmentVariable("R2_SECRET_ACCESS_KEY"),
-  bucketName: getRequiredEnvironmentVariable("R2_BUCKET_NAME"),
-  publicUrl: getRequiredEnvironmentVariable("R2_PUBLIC_URL").replace(
-    /\/+$/,
-    "",
-  ),
+  get bucketName() {
+    return localProfile?.bucketName ?? requireStorageSetting(process.env, "R2_BUCKET_NAME");
+  },
+  get publicUrl() {
+    return localProfile?.publicUrl
+      ?? requireStorageSetting(process.env, "R2_PUBLIC_URL").replace(/\/+$/, "");
+  },
 };
 
 export const r2Client = new S3Client({
-  region: "auto",
-  endpoint: `https://${r2Config.accountId}.r2.cloudflarestorage.com`,
-  credentials: {
-    accessKeyId: r2Config.accessKeyId,
-    secretAccessKey: r2Config.secretAccessKey,
+  region: localProfile ? "us-east-1" : "auto",
+  forcePathStyle: Boolean(localProfile),
+  endpoint: async () => {
+    const url = localProfile?.endpoint ?? new URL(
+      `https://${requireStorageSetting(process.env, "R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
+    );
+    return {
+      protocol: url.protocol,
+      hostname: url.hostname,
+      port: url.port ? Number(url.port) : undefined,
+      path: url.pathname,
+    };
   },
+  credentials: async () => ({
+    accessKeyId: requireStorageSetting(process.env, localProfile ? "R2_LOCAL_ACCESS_KEY_ID" : "R2_ACCESS_KEY_ID"),
+    secretAccessKey: requireStorageSetting(process.env, localProfile ? "R2_LOCAL_SECRET_ACCESS_KEY" : "R2_SECRET_ACCESS_KEY"),
+  }),
 });
