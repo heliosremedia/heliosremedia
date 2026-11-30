@@ -36,15 +36,18 @@ export async function handleStudioPhotographerPreview(request:Request, {
   if (["cross-site","same-site"].includes(request.headers.get("sec-fetch-site")??"")) return new Response(null,{status:403,headers:safeHeaders});
   const member=p.get("memberId"), rawSection=p.get("section"), requestedWeek=p.get("week"), booking=p.get("booking");
   const section=rawSection??"week";
+  const rawGuide=p.get("guide");
+  const guide=rawGuide==="photography"||rawGuide==="cinematic"?rawGuide:null;
   const hasMember=member!==null;
-  const valid=Array.from(p.keys()).every(k=>["memberId","section","week","booking"].includes(k)&&p.getAll(k).length===1) &&
+  const valid=Array.from(p.keys()).every(k=>["memberId","section","week","booking","guide"].includes(k)&&p.getAll(k).length===1) &&
     (hasMember ? /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(member) && ["week","pay","sop","checklists"].includes(section) : rawSection===null && requestedWeek===null) &&
     (requestedWeek===null || (["pay","checklists"].includes(section) && isMonday(requestedWeek))) &&
+    (rawGuide===null || hasMember&&section==="sop"&&guide!==null) &&
     (booking===null || hasMember&&section==="checklists"&&requestedWeek!==null&&/^\d{1,12}:\d{1,12}$/.test(booking));
   try {
     const actor=await readActor();
     if (!actor) {
-      const safeNext=valid && hasMember ? PATH+"?"+new URLSearchParams({memberId:member,section,...(requestedWeek?{week:requestedWeek}:{}),...(booking?{booking}:{})}) : PATH;
+      const safeNext=valid && hasMember ? PATH+"?"+new URLSearchParams({memberId:member,section,...(requestedWeek?{week:requestedWeek}:{}),...(booking?{booking}:{}),...(guide?{guide}:{})}) : PATH;
       return new Response(null,{status:303,headers:{...safeHeaders,Location:"/login?"+new URLSearchParams({next:safeNext})}});
     }
     if (!canReadPay(actor) || actor.role!=="OWNER") return request.method==="HEAD"?new Response(null,{status:403,headers:safeHeaders}):copy("Only the designated owner can open this view.",403);
@@ -57,7 +60,7 @@ export async function handleStudioPhotographerPreview(request:Request, {
       return page(`<section class="card"><h2>Choose a photographer</h2><p>See their schedule, My Pay and Production Standards without changing accounts or taking actions for them.</p>${rows?`<ul class="rows">${rows}</ul>`:"<p>No active photographers are available to preview.</p>"}<p><a href="${RETURN}">Back to Pay Review</a></p></section>`);
     }
     const view=section==="pay"||section==="sop"||section==="checklists"?section:"week";
-    const result=await bridge(actor,{action:"photographer-preview",memberId:member,section:view,...(requestedWeek?{weekStart:requestedWeek}:{}),...(booking?{booking}:{})});
+    const result=await bridge(actor,{action:"photographer-preview",memberId:member,section:view,...(requestedWeek?{weekStart:requestedWeek}:{}),...(booking?{booking}:{}),...(guide?{guide}:{})});
     if (!("preview" in result) || result.preview.memberId!==member || result.preview.section!==view) throw Error();
     await audit({actor,memberId:member,section:view,weekStart:result.preview.weekStart,...(booking?{booking}:{})});
     return new Response(result.preview.html,{status:200,headers:{...safeHeaders,...(view==="sop"?{"Content-Security-Policy":safeHeaders["Content-Security-Policy"].replace("img-src 'self'","img-src 'self' https://www.heliosrealestatemedia.com")}:{}),"Content-Type":"text/html; charset=utf-8"}});
