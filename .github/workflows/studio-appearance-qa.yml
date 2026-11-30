@@ -1,7 +1,14 @@
 name: Studio appearance synthetic QA
 on:
   pull_request:
-    paths: ['app/admin/**', 'app/globals.css', 'scripts/*studio*', 'scripts/fixtures/studio-appearance.tsx', '.github/workflows/studio-appearance-qa.yml']
+    paths:
+      - 'app/admin/**'
+      - 'app/globals.css'
+      - 'lib/client-communications/email-format.ts'
+      - 'lib/workspace-account-policy.ts'
+      - 'scripts/*studio*'
+      - 'scripts/fixtures/studio-*.tsx'
+      - '.github/workflows/studio-appearance-qa.yml'
 permissions:
   contents: read
 jobs:
@@ -12,11 +19,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
-      - run: npm ci
-      - run: npm install --no-save --package-lock=false esbuild playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install isolated browser fixture tools
+        run: |
+          tools="$RUNNER_TEMP/studio-browser-tools"
+          npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund --save-exact esbuild@0.28.1 playwright@1.62.1
+          ln -s "$tools/node_modules/esbuild" node_modules/esbuild
+          ln -s "$tools/node_modules/playwright" node_modules/playwright
+          node "$tools/node_modules/playwright/cli.js" install --with-deps chromium
       - run: node scripts/verify-studio-appearance.mjs
       - run: node scripts/verify-studio-appearance-browser.mjs
       - run: node scripts/verify-studio-standard.mjs
