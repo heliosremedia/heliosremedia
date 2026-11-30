@@ -44,3 +44,7 @@ next-env.d.ts
 /app/generated/prisma
 
 .studio-appearance-qa/
+
+# Isolated release qualification tools
+/scripts/db/qualification-tools/node_modules/
+/scripts/studio-browser-tools/node_modules/

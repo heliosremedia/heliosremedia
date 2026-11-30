@@ -201,7 +201,8 @@ const fixtureMember = "01234567-aaaa-bbbb-cccc-0123456789ab";
 const unrelatedMember = "01234567-aaaa-bbbb-cccc-0123456789ac";
 const serviceSecret = "test-bridge-secret-fixtures-only-HnBeFX9tC9Qff0SL2PJ4";
 const serviceClock = new Date("2026-11-23T16:10:00Z");
-const serviceEnv={
+const serviceEnv: NodeJS.ProcessEnv = {
+  NODE_ENV:"test",
   HDPH_SUMMARY_BRAND_ID:String(brandId),
   HDPH_SUMMARY_WORKSPACE_ID:"helios-default-workspace",
   HDPH_V3_TOKEN:token,

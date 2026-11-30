@@ -8,7 +8,7 @@ The Helios public portfolio and protected Digital Asset Management workspace, bu
 2. Copy `.env.example` to `.env` and complete the database and R2 values.
 3. Generate a secure admin password hash with `npm run auth:hash-password`, then add the printed value to `.env`.
 4. Create a random `AUTH_SECRET` containing at least 32 characters.
-5. Apply migrations with `npx prisma migrate dev`.
+5. For a fresh disposable PostgreSQL database, generate and restore the verified schema-only fixture. Follow the [database rehearsal instructions](docs/engineering/2027-reset/database-release.md) for setup and migration history details.
 6. Start the application with `npm run dev`.
 
 The public site is available at `http://localhost:3000`. The protected workspace is available at `http://localhost:3000/admin` and redirects unauthenticated visitors to `/login`.

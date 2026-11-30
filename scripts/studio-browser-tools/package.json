@@ -1,0 +1,9 @@
+{
+  "name": "helios-studio-browser-tools",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "esbuild": "0.28.1",
+    "playwright": "1.62.1"
+  }
+}
