@@ -10,25 +10,46 @@ import { renderToString } from 'react-dom/server';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
+import { verifyStabilization } from './verify-studio-stabilization.mjs';
 const output=path.resolve('.studio-appearance-qa');
 await fs.mkdir(output,{recursive:true});
-const nextMocks={name:'next-router-fixture',setup(b){
- b.onResolve({filter:/^next\/(navigation|link)$/},args=>({path:args.path,namespace:'mock'}));
- b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path.endsWith('navigation')?'export const usePathname=()=>"/admin"; export const useRouter=()=>({replace(){},refresh(){}});':'import React from "react"; export default function Link({children,...props}){return React.createElement("a",props,children)}',resolveDir:process.cwd()}));
+const nextMocks={name:'next-client-fixture',setup(b){
+ const modules={
+  'next/navigation':'export const usePathname=()=>"/admin"; export const useRouter=()=>({replace(){},refresh(){}});',
+  'next/link':'import React from "react"; export default function Link({children,...props}){return React.createElement("a",props,children)}',
+  'next/image':'import React from "react"; export default function Image({unoptimized,...props}){return React.createElement("img",props)}',
+ };
+ b.onResolve({filter:/^next\/(navigation|link|image)$/},args=>({path:args.path,namespace:'mock'}));
+ b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:modules[args.path],resolveDir:process.cwd()}));
  b.onLoad({filter:/UserManager\.module\.css$/},()=>({contents:'export default new Proxy({}, {get:(_target,key)=>String(key)});',loader:'js'}));
  b.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));
 }};
 const common={bundle:true,plugins:[nextMocks],jsx:'automatic',logLevel:'error'};
-await build({...common,entryPoints:['scripts/fixtures/studio-appearance.tsx'],platform:'node',format:'cjs',external:['react','react-dom'],outfile:`${output}/fixture.cjs`});
-await build({...common,stdin:{contents:'import React from "react"; import {hydrateRoot} from "react-dom/client"; import App from "./scripts/fixtures/studio-appearance"; hydrateRoot(document.getElementById("root"),React.createElement(App));',resolveDir:process.cwd(),loader:'tsx'},platform:'browser',outfile:`${output}/client.js`});
-const App=createRequire(import.meta.url)(`${output}/fixture.cjs`).default;
+const fixtureEntries = { appearance: 'scripts/fixtures/studio-appearance', stabilization: 'scripts/fixtures/studio-stabilization' };
+for (const [fixture, entry] of Object.entries(fixtureEntries)) {
+  await build({...common,entryPoints:[entry+'.tsx'],platform:'node',format:'cjs',external:['react','react-dom'],outfile:`${output}/${fixture}.cjs`});
+  const client = `import React from 'react'; import {hydrateRoot} from 'react-dom/client'; import App from './${entry}'; hydrateRoot(document.getElementById('root'),React.createElement(App,{admin:location.pathname === '/stabilization/admin'}));`;
+  await build({...common,stdin:{contents:client,resolveDir:process.cwd(),loader:'tsx'},platform:'browser',outfile:`${output}/${fixture}.js`});
+}
+const requireFixture=createRequire(import.meta.url);
 const base=await postcss([tailwind()]).process(await fs.readFile('app/globals.css','utf8'),{from:'app/globals.css'});
 const appearance=await postcss([tailwind()]).process(await fs.readFile('app/admin/studio-appearance.css','utf8'),{from:'app/admin/studio-appearance.css'});
 const accountCss=await fs.readFile('app/admin/users/UserManager.module.css','utf8');
-const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}</style></head><body><div id="root">${renderToString(React.createElement(App))}</div><script src="/client.js"></script></body></html>`;
+function fixtureHtml(fixture, admin) {
+ const App=requireFixture(`${output}/${fixture}.cjs`).default;
+ return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}</style></head><body><div id="root">${renderToString(React.createElement(App,{admin}))}</div><script src="/${fixture}.js"></script></body></html>`;
+}
+const html = {
+  appearance: fixtureHtml('appearance', false),
+  owner: fixtureHtml('stabilization', false),
+  admin: fixtureHtml('stabilization', true),
+};
 const server=createServer(async(req,res)=>{
  if(['/fonts/helios.otf','/fonts/heliosbold.ttf','/fonts/heliosbolditalic.ttf'].includes(req.url)){res.setHeader('content-type',req.url.endsWith('.otf')?'font/otf':'font/ttf');res.end(await fs.readFile('public'+req.url));return;}
- res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):html)});
+ if(['/appearance.js','/stabilization.js'].includes(req.url)){res.setHeader('content-type','text/javascript; charset=utf-8');res.end(await fs.readFile(output+req.url));return;}
+ res.setHeader('content-type','text/html; charset=utf-8');
+ res.end(req.url === '/stabilization/admin' ? html.admin : req.url === '/stabilization' ? html.owner : html.appearance);
+});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH} : {});
 try {
@@ -117,7 +138,7 @@ try {
  let invitationsCreated=0;
  await page.route('**/api/admin/users',async route=>{
   assert.equal(route.request().method(),'POST');
-  assert.deepEqual(route.request().postDataJSON(),{displayName:'QA Teammate',title:'',email:'new-qa@example.test',role:'EDITOR'});
+  assert.deepEqual(route.request().postDataJSON(),{displayName:'QA Teammate',title:'Architectural photographer',email:'new-qa@example.test',role:'EDITOR'});
   invitationsCreated++;
   await route.fulfill({status:201,json:{success:true,invitationUrl:url+'/accept-invite?token=fixture-only'}});
  });
@@ -146,6 +167,7 @@ try {
  }
  await inviteButton.click();
  await inviteDialog.getByLabel('Display name',{exact:true}).fill('QA Teammate');
+ await inviteDialog.getByLabel(/Professional title/).fill('Architectural photographer');
  await inviteDialog.getByLabel('Email',{exact:true}).fill('new-qa@example.test');
  await inviteDialog.getByRole('button',{name:'Create invitation',exact:true}).click();
  await inviteDialog.getByRole('button',{name:'Copy link',exact:true}).waitFor();
@@ -194,8 +216,9 @@ try {
  await page.waitForFunction(()=>document.getElementById('projects-workspace-tab-organization')?.getAttribute('aria-selected')==='true');
  console.log('PASS: Projects/Organization tabs, real editor draft preservation, search preservation, no tab writes, keyboard, anchors, responsive tab bounds.');
  // Bootstrap must also preserve stored Night before hydration can execute.
- const noHydration=await context.newPage();await noHydration.route('**/client.js',r=>r.abort());
+ const noHydration=await context.newPage();await noHydration.route('**/appearance.js',r=>r.abort());
  await noHydration.addInitScript(()=>localStorage.setItem('helios-studio-appearance','night'));
  await noHydration.goto(url);assert.equal(await noHydration.locator('.admin-form-scope').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 10)');
  console.log('PASS: hydrated actual shell, persistence/reload, keyboard menu navigation, Escape/Tab/outside dismissal, focus restoration, compact mobile menu touch targets, live system changes, cross-tab storage, mobile drawer, no overflow, no hydration errors, pre-hydration persisted theme.');
+ await verifyStabilization(context, url);
 } finally {await browser.close();server.close();}
