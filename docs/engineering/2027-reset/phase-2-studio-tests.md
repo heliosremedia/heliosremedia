@@ -22,7 +22,7 @@ TypeScript passed with generated Prisma Client. The existing appearance and Stud
 
 - Run `npm ci --ignore-scripts` and `npm test` from the repository root using Node.js 24.
 - Generate Prisma Client using the repository schema, then run `./node_modules/.bin/tsc --noEmit --incremental false`.
-- The Studio appearance QA job installs esbuild 0.28.1 and Playwright 1.62.1 in an isolated prefix and installs that Playwright revision's Chromium. Run `node scripts/verify-studio-appearance-browser.mjs` with the same setup. For local parity diagnosis, `PLAYWRIGHT_EXECUTABLE_PATH` can point to an installed Chromium.
+- The Studio appearance QA job pins Node.js 24.22.3 and the GitHub Actions steps. It installs esbuild 0.28.1 and Playwright 1.62.1 from an isolated lockfile, then installs that Playwright revision's Chromium. Run `node scripts/verify-studio-appearance-browser.mjs` with the same setup. For local parity diagnosis, `PLAYWRIGHT_EXECUTABLE_PATH` can point to an installed Chromium.
 - The added fixture exercises real Studio components with synthetic responses on a loopback server.
 
 [Unit test command](../../../package.json) · [Studio browser workflow](../../../.github/workflows/studio-appearance-qa.yml) · [Browser assertions](../../../scripts/verify-studio-stabilization.mjs)
