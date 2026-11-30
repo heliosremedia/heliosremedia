@@ -27,9 +27,13 @@ const appearance=await postcss([tailwind()]).process(await fs.readFile('app/admi
 const accountCss=await fs.readFile('app/admin/users/UserManager.module.css','utf8');
 const serviceCostCss=await fs.readFile('app/admin/service-costs/service-costs.module.css','utf8');
 const html=(showCostRegister=false)=>`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}\n${serviceCostCss}</style></head><body><div id="root">${renderToString(React.createElement(App,{showCostRegister}))}</div><script src="/client.js"></script></body></html>`;
+// Cache each synthetic SSR document. Re-rendering on every HTTP request makes
+// dnd-kit’s process-level counters drift from its browser bundle on reload.
+const fixtureHtml=html();
+const costRegisterHtml=html(true);
 const server=createServer(async(req,res)=>{
  if(['/fonts/helios.otf','/fonts/heliosbold.ttf','/fonts/heliosbolditalic.ttf'].includes(req.url)){res.setHeader('content-type',req.url.endsWith('.otf')?'font/otf':'font/ttf');res.end(await fs.readFile('public'+req.url));return;}
- res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):html(new URL(req.url,'http://localhost').pathname==='/admin/service-costs'))});
+ res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):(new URL(req.url,'http://localhost').pathname==='/admin/service-costs'?costRegisterHtml:fixtureHtml))});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH} : {});
 try {
