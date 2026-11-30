@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { getLocalS3Profile, requireStorageSetting } from "./lib/r2-config";
 
 const legacyPathRedirects = [
   // Wix pricing and service-page URLs surfaced by Google.
@@ -65,8 +66,16 @@ const legacyDomainRedirects = (process.env.LEGACY_PUBLIC_HOSTS || "heliosremedia
   .filter(Boolean);
 const canonicalPublicUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.heliosrealestatemedia.com").replace(/\/+$/, "");
 
+const localS3Profile = getLocalS3Profile();
+
+if (process.env.VERCEL_ENV === "production" || process.env.VERCEL_TARGET_ENV === "production") {
+  for (const name of ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME", "R2_PUBLIC_URL"]) {
+    requireStorageSetting(process.env, name);
+  }
+}
+
 function getR2ImagePattern() {
-  const publicUrl = process.env.R2_PUBLIC_URL;
+  const publicUrl = localS3Profile?.publicUrl ?? process.env.R2_PUBLIC_URL;
 
   if (!publicUrl) {
     return null;
@@ -129,6 +138,7 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    ...(localS3Profile ? { unoptimized: true } : {}),
     deviceSizes: [320, 375, 480, 640, 768, 1024, 1200, 1440, 1600, 1920],
     formats: ["image/webp"],
     minimumCacheTTL: 2678400,

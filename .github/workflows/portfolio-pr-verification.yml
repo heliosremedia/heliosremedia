@@ -1,0 +1,38 @@
+name: Portfolio and Studio PR verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-pr-verification-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: postgresql://127.0.0.1:1/fixture
+      DIRECT_URL: postgresql://127.0.0.1:1/fixture
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: ./node_modules/.bin/prisma generate
+      - name: Run repository tests
+        run: npm test
+      - name: Verify production-mode compilation without provider credentials
+        run: |
+          export NEXT_FONT_GOOGLE_MOCKED_RESPONSES="$GITHUB_WORKSPACE/scripts/fixtures/ci-google-fonts.cjs"
+          ./node_modules/.bin/next build --webpack
