@@ -14,11 +14,13 @@ export default function AdminShell({
   session,
   initialNavigationFavorites,
   businessName,
+  canOpenProductionStandards = false,
 }: Readonly<{
   children: React.ReactNode;
   session: AdminSession;
   initialNavigationFavorites: string[];
   businessName: string;
+  canOpenProductionStandards?: boolean;
 }>) {
   const appearance = useStudioAppearance();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -35,6 +37,7 @@ export default function AdminShell({
         onClose={() => setSidebarOpen(false)}
         role={session.role}
         initialFavorites={initialNavigationFavorites}
+        canOpenProductionStandards={canOpenProductionStandards}
       />
 
       <div className={desktopHidden ? "" : "lg:pl-60"}>
