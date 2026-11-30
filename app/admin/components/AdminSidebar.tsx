@@ -13,6 +13,7 @@ type AdminSidebarProps = {
   onClose: () => void;
   role: AdminRole;
   initialFavorites: string[];
+  canOpenProductionStandards: boolean;
 };
 
 type NavigationItem = {
@@ -27,7 +28,14 @@ type NavigationGroup = {
   hrefs: string[];
 };
 
+const PRODUCTION_STANDARDS = "/admin/production-standards";
+
 const navigation: NavigationItem[] = [
+  {
+    label: "Production Standards",
+    href: PRODUCTION_STANDARDS,
+    icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M8 5H5v16h14V5h-3M9 3h6v4H9zM8.5 13l2 2 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  },
   {
     label: "Upload Portal",
     href: "/admin/production-console",
@@ -315,7 +323,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    hrefs: ["/admin/production-console", "/admin/team-pay", "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
+    hrefs: ["/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
   },
   {
     id: "website-content",
@@ -369,7 +377,7 @@ function NavigationLink({
   savingFavorite?: boolean;
 }) {
   const active = isActivePath(pathname, item.href);
-  const NavigationLink = item.href === "/admin/production-console" ? "a" : Link;
+  const NavigationLink = item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS ? "a" : Link;
 
   return (
     <div
@@ -447,6 +455,7 @@ export default function AdminSidebar({
   onClose,
   role,
   initialFavorites,
+  canOpenProductionStandards,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const activeGroup = getActiveGroup(pathname);
@@ -460,7 +469,8 @@ export default function AdminSidebar({
     edge: "before" | "after";
   } | null>(null);
   const visibleNavigation = navigation.filter(
-    (item) => item.href === "/admin/service-costs" ? role === "OWNER" :
+    (item) => item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
+      item.href === "/admin/service-costs" ? role === "OWNER" :
       !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/team-pay", "/admin/feedback"].includes(item.href) ||
       role === "OWNER" ||
       role === "ADMIN",
@@ -726,7 +736,7 @@ export default function AdminSidebar({
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
-                          onToggleFavorite={item.href === "/admin/team-pay" ? undefined : toggleFavorite}
+                          onToggleFavorite={item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS ? undefined : toggleFavorite}
                           savingFavorite={savingFavorite === item.href}
                         />
                       ))}
