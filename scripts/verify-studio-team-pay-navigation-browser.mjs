@@ -6,6 +6,11 @@ import {chromium} from 'playwright';
 import {renderStudioPayPage} from '../lib/studio-team-pay-review.ts';
 
 const app=createServer(async(req,res)=>{
+ if(/^\/fonts\/(?:helios\.otf|heliosbold\.ttf|workspace-(?:display|body)\.woff2)$/.test(req.url??'')){
+  const ext=req.url.split('.').at(-1);
+  res.setHeader('Content-Type','font/'+ext);
+  return res.end(readFileSync('public'+req.url));
+ }
  if(req.url==='/brand/helios-logo.png'){
   res.setHeader('Content-Type','image/png');
   return res.end(readFileSync('public/brand/helios-logo.png'));
@@ -29,6 +34,7 @@ try {
    const context=await browser.newContext({viewport:{width,height:850},colorScheme});
    const page=await context.newPage();
    await page.goto(base+'/admin/team-pay');
+   await page.evaluate(async()=>{await document.fonts.load('400 14px Inter');await document.fonts.ready;});
    const logo=page.getByRole('img',{name:'Helios Real Estate Media'});
    await logo.evaluate(img=>img.decode());
    assert.ok(await logo.evaluate(img=>img.naturalWidth>0&&img.getBoundingClientRect().height>=34));
