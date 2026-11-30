@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { buildPageMetadata } from "./seo.ts";
 import { mediaCategoryForServiceSlug, mediaFolderForService } from "./service-media.ts";
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -10,7 +11,7 @@ test("adaptive section navigation wraps on desktop and uses a mobile jump contro
   assert.match(source, /Jump to Section/);
   assert.match(source, /md:hidden/);
   assert.match(source, /auto-fit/);
-  assert.match(source, /IntersectionObserver/);
+  assert.match(source, /aria-current=\{active \? "location" : undefined\}/);
   assert.match(source, /prefers-reduced-motion/);
   assert.match(source, /border-t border-white\/10/);
   assert.doesNotMatch(source, /overflow-x-auto|min-w-max/);
@@ -34,15 +35,49 @@ test("About Team retains the shared summary card when collapsed", () => {
 });
 
 test("social metadata uses configured domain, revisioned default image, and page precedence", () => {
-  const seo = read("lib/seo.ts");
   const layout = read("app/layout.tsx");
   const project = read("app/portfolio/[slug]/page.tsx");
   const blog = read("app/blog/[slug]/page.tsx");
-  assert.match(seo, /image \|\| configuredDefault \|\| "\/work\/modern-retreat\.jpg"/);
-  assert.match(seo, /defaultSocialImageVersion/);
-  assert.match(seo, /secureUrl/);
-  assert.match(seo, /width: 1200, height: 630/);
-  assert.match(seo, /getConfiguredAbsoluteUrl/);
+  const settings = {
+    websiteUrl: "portfolio.example.test",
+    businessName: "Fixture Portfolio",
+    defaultSocialImageUrl: "/images/share.png?mode=card",
+    defaultSocialImageVersion: 42,
+    defaultSocialImageAlt: "Fixture portfolio exterior",
+  };
+  const input = { title: "Fixture project", description: "Fixture description", path: "/portfolio/fixture", settings };
+  const metadata = buildPageMetadata(input);
+  const canonical = "https://portfolio.example.test/portfolio/fixture";
+  const defaultImage = "https://portfolio.example.test/images/share.png?mode=card&v=42";
+  assert.equal(metadata.alternates?.canonical, canonical);
+  assert.equal(metadata.openGraph?.url, canonical);
+  assert.deepEqual(metadata.openGraph?.images, [{
+    url: defaultImage,
+    secureUrl: defaultImage,
+    alt: "Fixture portfolio exterior",
+    type: "image/png",
+    width: 1200,
+    height: 630,
+  }]);
+  assert.deepEqual(metadata.twitter && "images" in metadata.twitter ? metadata.twitter.images : undefined,
+    [{ url: defaultImage, alt: "Fixture portfolio exterior" }]);
+
+  const override = buildPageMetadata({ ...input, image: "/projects/fixture.webp", imageAlt: "Project exterior" });
+  assert.deepEqual(override.openGraph?.images, [{
+    url: "https://portfolio.example.test/projects/fixture.webp",
+    secureUrl: "https://portfolio.example.test/projects/fixture.webp",
+    alt: "Project exterior",
+    type: "image/webp",
+  }]);
+  const fallback = buildPageMetadata({ ...input, settings: { ...settings, defaultSocialImageUrl: null } });
+  assert.deepEqual(fallback.openGraph?.images, [{
+    url: "https://portfolio.example.test/work/modern-retreat.jpg",
+    secureUrl: "https://portfolio.example.test/work/modern-retreat.jpg",
+    alt: "Fixture Portfolio",
+    type: "image/jpeg",
+    width: 7008,
+    height: 4672,
+  }]);
   assert.match(layout, /buildPageMetadata/);
   assert.match(project, /resolveProjectSocialImage/);
   assert.match(blog, /buildPageMetadata/);
