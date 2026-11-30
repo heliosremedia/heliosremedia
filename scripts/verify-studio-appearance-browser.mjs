@@ -111,6 +111,9 @@ try {
  await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:'Open navigation',exact:true}).click();
  assert.equal(await page.locator('aside').getByRole('button',{name:/^Appearance:/}).count(),0);
+ await page.goto(url);
+ await page.reload(); // A fresh shell prevents the earlier drawer test from intercepting mobile actions.
+ await trigger(page).waitFor();
  let invitationsCreated=0;
  await page.route('**/api/admin/users',async route=>{
   assert.equal(route.request().method(),'POST');
