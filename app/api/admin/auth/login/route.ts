@@ -46,20 +46,21 @@ export async function POST(request: Request) {
     const user = await prisma.adminUser.findUnique({ where: { email } });
     if (!user) return NextResponse.json({ success: false, error: "The email or password is incorrect." }, { status: 401 });
     const context = requestContext(request);
-    if (!user.active) return NextResponse.json({ success: false, error: "This account is disabled." }, { status: 403 });
+    if (!user.active || user.state === "REMOVED") return NextResponse.json({ success: false, error: "This account is disabled." }, { status: 403 });
     if (user.lockedUntil && user.lockedUntil > new Date()) return NextResponse.json({ success: false, error: "Too many attempts. Try again later." }, { status: 429 });
 
-    const effectiveHash = user.passwordHash || (email === ownerEmail ? passwordHash : null);
+    const effectiveHash = user.passwordHash || (email === ownerEmail && !user.accessRemovedAt ? passwordHash : null);
     const valid = Boolean(effectiveHash) && await verifyPassword(password, effectiveHash!);
     if (!valid) {
       const failures = user.failedLoginCount + 1;
       const lockedUntil = failures >= MAX_FAILURES ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
-      await prisma.adminUser.update({ where: { id: user.id }, data: { failedLoginCount: lockedUntil ? 0 : failures, lockedUntil } });
+      await prisma.adminUser.updateMany({ where: { id: user.id, active: true, state: { not: "REMOVED" }, sessionVersion: user.sessionVersion }, data: { failedLoginCount: lockedUntil ? 0 : failures, lockedUntil } });
       await recordAuditEvent({ actorId: user.id, actorEmail: email || null, action: "AUTH_LOGIN_FAILED", entityType: "AdminUser", entityId: user.id, summary: lockedUntil ? "Admin account temporarily locked after repeated failed sign-ins." : "Failed admin sign-in attempt.", ...context });
       return NextResponse.json({ success: false, error: "The email or password is incorrect." }, { status: 401 });
     }
 
-    await prisma.adminUser.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() } });
+    const signedIn = await prisma.adminUser.updateMany({ where: { id: user.id, active: true, state: { not: "REMOVED" }, sessionVersion: user.sessionVersion }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() } });
+    if (!signedIn.count) return NextResponse.json({ success: false, error: "This account is disabled." }, { status: 403 });
     await recordAuditEvent({ actorId: user.id, actorEmail: user.email, action: "AUTH_LOGIN_SUCCEEDED", entityType: "AdminUser", entityId: user.id, summary: "Admin signed in.", ...context });
     const response = NextResponse.json({ success: true });
     response.cookies.set(SESSION_COOKIE, createSessionToken({ userId: user.id, email: user.email, displayName: user.displayName, role: user.role, sessionVersion: user.sessionVersion }), sessionCookieOptions);

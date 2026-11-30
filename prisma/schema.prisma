@@ -582,6 +582,7 @@ enum TeamDiscipline {
 enum WorkspaceUserState {
   ACTIVE
   DEACTIVATED
+  REMOVED
 }
 
 /// Workspace-private email-only contact attached to an existing Studio TeamMember profile.
@@ -1554,6 +1555,7 @@ model AdminUser {
   notificationPreferences     Json?
   disciplines                 TeamDiscipline[]
   state                       WorkspaceUserState @default(ACTIVE)
+  accessRemovedAt             DateTime?
   role                        AdminRole          @default(EDITOR)
   active                      Boolean            @default(true)
   passwordHash                String?
@@ -1611,6 +1613,7 @@ model AdminUser {
 
   @@index([active, role])
   @@index([workspaceId])
+  @@index([workspaceId, state])
 }
 
 model StudioServiceCosts {
@@ -3750,3 +3753,4 @@ model ProjectCopyPackage {
 
   @@index([workspaceId])
 }
+
