@@ -226,3 +226,15 @@ test("designated owner can open the isolated training demo, and read-only admins
     }
   }
 });
+
+test("Team Pay tools move into the owner sidebar and Production Standards opens separately",async()=>{
+  const url=get("/admin/team-pay");
+  const exact=async (actor:Actor,rateCardsEnabled=true)=>await (await handleStudioPay(url,{readActor:async()=>actor,bridge,clock,rateCardsEnabled})).text();
+  const html=await exact(owner);
+  const rail=html.split('<aside class="studio-rail">')[1].split('</aside>')[0];
+  assert.match(rail,/aria-label="Team Pay tools"[\s\S]*Rate Cards[\s\S]*View as Photographer[\s\S]*My Pay Training \(Sample\)/);
+  assert.match(rail,/production-standards\?open=operations" target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(html.split('<main id="main"')[1],/View as Photographer|My Pay Training \(Sample\)/);
+  assert.doesNotMatch(await exact(admin),/aria-label="Team Pay tools"/);
+  assert.doesNotMatch(await exact(owner,false),/<span>Rate Cards<\/span>/);
+});

@@ -77,6 +77,9 @@ const studioCss = `@font-face{font-family:Helios;src:url(/fonts/helios.otf) form
 .skip{position:fixed;top:.5rem;left:.5rem;z-index:10;transform:translateY(-150%);background:var(--paper);padding:.65rem}.skip:focus{transform:none}
 .studio-shell{display:grid;grid-template-columns:15rem minmax(0,1fr);min-height:100vh}.studio-workspace{min-width:0}.studio-rail{position:sticky;top:0;height:100dvh;overflow-y:auto;padding:0 1.2rem 1.2rem;border-right:1px solid rgba(255,255,255,.08);background:#0d0d0f;color:#f5f1ea}.studio-brandbar{box-sizing:border-box;height:4.5rem;display:flex;align-items:center;padding:0 1.5rem;margin:0 -1.2rem;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}.studio-mark{font-family:Helios,Arial,sans-serif;font-size:1.125rem;line-height:1.75rem;font-weight:400;letter-spacing:.12em;color:#fff;text-decoration:none}.studio-brand-meta{display:block;margin-top:.25rem;font-size:.54rem;line-height:1.55;font-weight:600;letter-spacing:.2em;text-transform:uppercase}.studio-brand-meta strong{font-weight:inherit;color:#d96b2b}.studio-brand-meta a{color:#f5f1ea;text-decoration:none}.studio-brand-meta a:hover{text-decoration:underline}.rail-label{font-size:.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.24em;color:#aaa9ac;margin:1.25rem 0 1rem;padding-inline:.75rem}
 .studio-rail nav{display:grid;gap:.2rem}
+.studio-rail .studio-pay-tools{display:grid;gap:.12rem;padding-inline-start:1.25rem;border-inline-start:1px solid rgba(255,255,255,.12);margin:.1rem 0 .35rem .875rem}
+.studio-rail .studio-pay-tools a{padding-inline:.65rem;font-size:.86rem}
+@media(max-width:760px){.studio-rail .studio-pay-tools{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:.15rem;margin-inline-start:.45rem;padding-inline-start:.5rem}}
 .studio-rail nav a{display:flex;position:relative;align-items:center;gap:.75rem;min-height:44px;text-decoration:none;color:rgba(255,255,255,.68);padding:.75rem .875rem;border-radius:.75rem;font-family:var(--workspace-body);font-size:.92rem;font-weight:400;line-height:1.25;transition:background-color .3s,color .3s}
 .studio-rail nav a svg{display:block;width:1.25rem;height:1.25rem;flex:none;color:#89888c}
 .studio-rail nav a:hover{background:rgba(255,255,255,.04);color:#fff}.studio-rail nav a:hover svg{color:#b3b2b6}
@@ -99,9 +102,12 @@ ul{padding-left:1.25rem}.rows{list-style:none;padding:0;margin:.6rem 0}.rows>li{
 @media(max-width:760px){.studio-shell{display:block}.studio-rail{position:static;height:auto;overflow:visible;padding:0 1rem .65rem}.studio-brandbar{margin:0 -1rem .65rem}.rail-label{display:none}.studio-rail nav{display:flex;flex-wrap:wrap;margin-top:.4rem}.studio-rail nav a{padding-inline:.55rem;font-size:.84rem}.studio-top{min-height:58px;position:relative}.studio-top .studio-context strong{letter-spacing:.1em}.studio-actions{gap:.4rem}.pay-review{padding-top:1.35rem}}
 `;
 const studioBack = '<a class="pay-icon-link studio-escape" href="/admin" aria-label="Back to Studio" title="Back to Studio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span>Studio</span></a>';
-export function renderStudioPayPage(title: string, content: string, status = 200, head = false, ownForm = false, rateView = false) {
+type StudioPayNavigation = { ownerTools?: boolean; rateCards?: boolean };
+
+export function renderStudioPayPage(title: string, content: string, status = 200, head = false, ownForm = false, rateView = false, navigation: StudioPayNavigation = {}) {
   const navIcon = (path: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="${path}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const nav = `<nav aria-label="Studio destinations"><a href="/admin/team-pay" aria-current="page">${navIcon("M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm7 0a4 4 0 0 1-3 3.87")}<span>Team Pay Review</span></a>${status<400?`<a href="/admin/production-standards?open=operations" target="_blank" rel="noopener noreferrer">${navIcon("M8 5H5v16h14V5h-3M9 3h6v4H9zM8.5 13l2 2 5-5")}<span>Production Standards</span></a>`:""}<a href="/admin/production-console">${navIcon("M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6")}<span>Uploader</span></a></nav>`;
+  const tools = status < 400 && navigation.ownerTools ? `<div class="studio-pay-tools" role="group" aria-label="Team Pay tools">${navigation.rateCards?`<a href="${esc(ratePath())}"${rateView?' aria-current="page"':''}><span>Rate Cards</span></a>`:""}<a href="${PHOTOGRAPHER_PREVIEW_PATH}"><span>View as Photographer</span></a><a href="${MY_PAY_TRAINING_PATH}"><span>My Pay Training (Sample)</span></a></div>` : "";
+  const nav = `<nav aria-label="Studio destinations"><a href="/admin/team-pay"${rateView?'':' aria-current="page"'}>${navIcon("M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm7 0a4 4 0 0 1-3 3.87")}<span>Team Pay Review</span></a>${tools}${status<400?`<a href="/admin/production-standards?open=operations" target="_blank" rel="noopener noreferrer">${navIcon("M8 5H5v16h14V5h-3M9 3h6v4H9zM8.5 13l2 2 5-5")}<span>Production Standards</span></a>`:""}<a href="/admin/production-console">${navIcon("M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6")}<span>Uploader</span></a></nav>`;
   return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/brand/helios-team-portal.svg?v=1"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script>${rateView?`<script>${rateCardsScript}</script>`:""}<style>${studioCss}${appearanceCss}${rateView?rateCardsCss:""}/* Helios workspace type. Match the Studio dashboard’s display scale and fonts. */
 @font-face{font-family:"Cormorant Garamond";src:url(/fonts/workspace-display.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/workspace-body.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -261,7 +267,7 @@ async function downloadRateCard(name:string, data:{cards:RateCard[];legacyRates:
   return new Response(new Uint8Array(pdf),{headers:{...headers,"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="Helios-Rate-Card-${slug}-${stamp}.pdf"`}});
 }
 function renderRateView(content: string, status = 200, editing = false) {
-  return renderStudioPayPage("Rate Cards", content, status, false, editing, true);
+  return renderStudioPayPage("Rate Cards", content, status, false, editing, true, {ownerTools:true,rateCards:true});
 }
 function rateEditor(people: {id:string;name:string}[], selection: {id:string; cards:RateCard[]; legacyRates:RateAmounts}|null, today: string, canWrite: boolean, saved: boolean, editing: boolean) {
   const id=selection?.id, cards=selection?.cards??[];
@@ -321,7 +327,7 @@ export async function handleStudioPay(request: Request, {
     const actor = await readActor();
     if (!actor) return request.method === "GET" || request.method === "HEAD" ? redirect("/login?"+new URLSearchParams({next:todayPath})) : statusView(403,week);
     if (!canReadPay(actor)) return statusView(403,week);
-    const photographerView = actor.role === "OWNER" ? `<nav class="actions photographer-entry" aria-label="Team Pay tools"><a href="${PHOTOGRAPHER_PREVIEW_PATH}">View as photographer</a>${rateCardsEnabled?`<a href="${esc(ratePath())}">Rate Cards</a>`:""}<a href="${MY_PAY_TRAINING_PATH}">My Pay training (sample)</a></nav>` : "";
+    const navigation = {ownerTools:actor.role === "OWNER",rateCards:rateCardsEnabled};
     const canWrite = writesEnabled === true && actor.role === "OWNER";
     const shadow = writesEnabled === true ? "" : '<p class="notice" role="status">Read-only rollout check. Saving, approval and release actions are disabled.</p>';
     preflight = actor.role === "OWNER" ? `<p><a href="${PREFLIGHT_PATH}">Check rollout readiness</a></p>` : "";
@@ -383,11 +389,11 @@ export async function handleStudioPay(request: Request, {
       return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing),200,editing);
     }
     if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
-    if (activation && activation > current) return renderStudioPayPage("Team Pay Review",photographerView+`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight);
+    if (activation && activation > current) return renderStudioPayPage("Team Pay Review",`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight,200,false,false,false,navigation);
     const queue = await bridge(actor,{action:"list",weekStart:week});
     if (!("enrolled" in queue)) return statusView(503,week,idOk,preflight);
-    const nav = photographerView+shadow+(writesEnabled ? "" : preflight)+`<p class="period">Week of ${esc(dateLabel(week))} to ${esc(dateLabel(addDays(week,6)))} · Mountain Time</p><nav class="actions" aria-label="Pay review weeks">${!activation || week > activation ? `<a href="${esc(link(addDays(week,-7)))}">Earlier week</a>` : ""}${week < current ? `<a href="${esc(link(addDays(week,7)))}">Later week</a>` : ""}${idOk ? `<a href="${esc(link(week))}">All photographers</a>` : ""}</nav>`;
-    if (!idOk) return renderStudioPayPage("Team Pay Review",nav+listView(queue,week));
+    const nav = shadow+(writesEnabled ? "" : preflight)+`<p class="period">Week of ${esc(dateLabel(week))} to ${esc(dateLabel(addDays(week,6)))} · Mountain Time</p><nav class="actions" aria-label="Pay review weeks">${!activation || week > activation ? `<a href="${esc(link(addDays(week,-7)))}">Earlier week</a>` : ""}${week < current ? `<a href="${esc(link(addDays(week,7)))}">Later week</a>` : ""}${idOk ? `<a href="${esc(link(week))}">All photographers</a>` : ""}</nav>`;
+    if (!idOk) return renderStudioPayPage("Team Pay Review",nav+listView(queue,week),200,false,false,false,navigation);
     const owner = queue.enrolled.find(m=>m?.id===idOk);
     if (!owner) return statusView(404,week);
     const detail = await bridge(actor,{action:"get",memberId:idOk,weekStart:week});
@@ -406,7 +412,7 @@ export async function handleStudioPay(request: Request, {
     const saved = url.searchParams.get("saved");
     const notice = saved==="approved" && w?.status==="approved" ? "This signed revision is approved. No payment was issued." : saved==="draft" && w?.status==="draft" ? "Draft saved. No payment was issued." : "";
     const detailHtml = detailView(w,owner.name,week,canWrite,idOk,url.searchParams.get("expanded")==="1",revision===null ? undefined : Number(revision),notice,source,rateCardsEnabled);
-    return renderStudioPayPage("Team Pay Review",nav+detailHtml,200,false,canWrite && detailHtml.includes(`<form method="post" action="${PATH}">`));
+    return renderStudioPayPage("Team Pay Review",nav+detailHtml,200,false,canWrite && detailHtml.includes(`<form method="post" action="${PATH}">`),false,navigation);
   } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,week,idOk,preflight); }
 }
 
