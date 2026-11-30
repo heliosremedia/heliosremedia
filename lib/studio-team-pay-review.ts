@@ -6,6 +6,7 @@ import { canReadPay, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeE
 const PATH = "/admin/team-pay";
 const PREFLIGHT_PATH = PATH + "/preflight";
 const PHOTOGRAPHER_PREVIEW_PATH = PATH + "/photographer-preview";
+const MY_PAY_TRAINING_PATH = "/admin/team-portal-sample/my-pay.html";
 export const STUDIO_ORIGIN = "https://www.heliosrealestatemedia.com";
 const bounds = 96_000;
 const MAX_ROWS = 40;
@@ -320,7 +321,7 @@ export async function handleStudioPay(request: Request, {
     const actor = await readActor();
     if (!actor) return request.method === "GET" || request.method === "HEAD" ? redirect("/login?"+new URLSearchParams({next:todayPath})) : statusView(403,week);
     if (!canReadPay(actor)) return statusView(403,week);
-    const photographerView = actor.role === "OWNER" ? `<nav class="actions photographer-entry" aria-label="Photographer perspective"><a href="${PHOTOGRAPHER_PREVIEW_PATH}">View as photographer</a>${rateCardsEnabled?`<a href="${esc(ratePath())}">Rate Cards</a>`:""}</nav>` : "";
+    const photographerView = actor.role === "OWNER" ? `<nav class="actions photographer-entry" aria-label="Team Pay tools"><a href="${PHOTOGRAPHER_PREVIEW_PATH}">View as photographer</a>${rateCardsEnabled?`<a href="${esc(ratePath())}">Rate Cards</a>`:""}<a href="${MY_PAY_TRAINING_PATH}">My Pay training (sample)</a></nav>` : "";
     const canWrite = writesEnabled === true && actor.role === "OWNER";
     const shadow = writesEnabled === true ? "" : '<p class="notice" role="status">Read-only rollout check. Saving, approval and release actions are disabled.</p>';
     preflight = actor.role === "OWNER" ? `<p><a href="${PREFLIGHT_PATH}">Check rollout readiness</a></p>` : "";

@@ -215,3 +215,14 @@ test("source bridge fails closed on malformed visit or out-of-week response",asy
   })});
   await assert.rejects(()=>b(owner,{action:"sources",memberId,weekStart}),e=>e instanceof TeamPayBridgeError&&e.status===503);
 });
+
+test("designated owner can open the isolated training demo, and read-only admins do not see the link", async () => {
+  const trainingLink = '<a href="/admin/team-portal-sample/my-pay.html">My Pay training (sample)</a>';
+  for (const path of ["/admin/team-pay", target]) {
+    for (const actor of [owner, admin]) {
+      const response = await handleStudioPay(get(path), {readActor:async()=>actor, bridge, clock});
+      assert.equal(response.status, 200);
+      assert.equal((await response.text()).includes(trainingLink), actor === owner);
+    }
+  }
+});
