@@ -2,9 +2,22 @@ import UserManager from "../../app/admin/users/UserManager";
 import AdminWorkspaceTabs from "../../app/admin/components/AdminWorkspaceTabs";
 import FeaturedProjectsManager from "../../app/admin/projects/FeaturedProjectsManager";
 import PortfolioDiscoverySettingsManager from "../../app/admin/projects/PortfolioDiscoverySettingsManager";
+import { AdminPageHeader } from "../../app/admin/components/AdminPageLayout";
+import CostRegister from "../../app/admin/service-costs/CostRegister";
+import serviceCosts from "../../app/admin/service-costs/service-costs.module.css";
 import AdminShell from "../../app/admin/components/AdminShell";
-export default function Preview() {
+export default function Preview({showCostRegister = false}: {showCostRegister?: boolean}) {
  return <AdminShell session={{role:'OWNER',email:'qa@example.com',displayName:'Preview',userId:'preview',sessionVersion:0,workspaceId:'preview',exp:0} as never} initialNavigationFavorites={[]} canOpenProductionStandards businessName="Helios Real Estate Media">
+ {showCostRegister ? <section className={serviceCosts.root} aria-label="Service Costs">
+  <AdminPageHeader eyebrow="Operations" title="Service Costs" description="Track production costs and compare package margins across brands." />
+  <CostRegister add={<label>Cost name<input name="name" /></label>} rows={[
+   {id:"qa-cost",name:"Fixture editing",cents:500,changed:"2026-11-01",details:
+     <details className={serviceCosts.row} data-cost-row>
+      <summary className="admin-disclosure-summary"><span className="admin-disclosure-indicator" aria-hidden="true" /><strong>Fixture editing</strong><span className={serviceCosts.costValue}>$5.00</span></summary>
+      <div className={serviceCosts.expanded}><label>Cost per unit<input name="amount" defaultValue="5.00" /></label></div>
+     </details>},
+  ]} />
+ </section> : <>
  <h1 className="text-3xl text-white">Studio appearance preview</h1>
  <p className="mt-3 text-sm text-white/40">Shared workflow controls · local QA only</p>
  <section className="mt-8 rounded-2xl border border-white/10 bg-[#111] p-6">
@@ -28,5 +41,6 @@ export default function Preview() {
    {id:"fixture-staff",email:"qa-field-team@example.test",displayName:"Fixture Photographer",role:"ADMIN",active:true,title:"Photographer and videographer",createdAt:"2026-11-01T00:00:00Z",lastLoginAt:null}
   ]} invitations={[{id:"fixture-invite",email:"qa-pending@example.test",displayName:"Fixture Pending Teammate",role:"EDITOR",title:null,expiresAt:"2099-01-01T00:00:00Z",createdAt:"2026-11-01T00:00:00Z"}]} />
  </section>
+ </>}
  </AdminShell>
 }

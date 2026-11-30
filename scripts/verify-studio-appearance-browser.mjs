@@ -15,20 +15,25 @@ await fs.mkdir(output,{recursive:true});
 const nextMocks={name:'next-router-fixture',setup(b){
  b.onResolve({filter:/^next\/(navigation|link)$/},args=>({path:args.path,namespace:'mock'}));
  b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path.endsWith('navigation')?'export const usePathname=()=>"/admin"; export const useRouter=()=>({replace(){},refresh(){}});':'import React from "react"; export default function Link({children,...props}){return React.createElement("a",props,children)}',resolveDir:process.cwd()}));
- b.onLoad({filter:/UserManager\.module\.css$/},()=>({contents:'export default new Proxy({}, {get:(_target,key)=>String(key)});',loader:'js'}));
+ b.onLoad({filter:/(?:UserManager|service-costs)\.module\.css$/},()=>({contents:'export default new Proxy({}, {get:(_target,key)=>String(key)});',loader:'js'}));
  b.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));
 }};
 const common={bundle:true,plugins:[nextMocks],jsx:'automatic',logLevel:'error'};
 await build({...common,entryPoints:['scripts/fixtures/studio-appearance.tsx'],platform:'node',format:'cjs',external:['react','react-dom'],outfile:`${output}/fixture.cjs`});
-await build({...common,stdin:{contents:'import React from "react"; import {hydrateRoot} from "react-dom/client"; import App from "./scripts/fixtures/studio-appearance"; hydrateRoot(document.getElementById("root"),React.createElement(App));',resolveDir:process.cwd(),loader:'tsx'},platform:'browser',outfile:`${output}/client.js`});
+await build({...common,stdin:{contents:'import React from "react"; import {hydrateRoot} from "react-dom/client"; import App from "./scripts/fixtures/studio-appearance"; hydrateRoot(document.getElementById("root"),React.createElement(App,{showCostRegister:location.pathname==="/admin/service-costs"}));',resolveDir:process.cwd(),loader:'tsx'},platform:'browser',outfile:`${output}/client.js`});
 const App=createRequire(import.meta.url)(`${output}/fixture.cjs`).default;
 const base=await postcss([tailwind()]).process(await fs.readFile('app/globals.css','utf8'),{from:'app/globals.css'});
 const appearance=await postcss([tailwind()]).process(await fs.readFile('app/admin/studio-appearance.css','utf8'),{from:'app/admin/studio-appearance.css'});
 const accountCss=await fs.readFile('app/admin/users/UserManager.module.css','utf8');
-const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}</style></head><body><div id="root">${renderToString(React.createElement(App))}</div><script src="/client.js"></script></body></html>`;
+const serviceCostCss=await fs.readFile('app/admin/service-costs/service-costs.module.css','utf8');
+const html=(showCostRegister=false)=>`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base.css}\n${appearance.css}\n${accountCss}\n${serviceCostCss}</style></head><body><div id="root">${renderToString(React.createElement(App,{showCostRegister}))}</div><script src="/client.js"></script></body></html>`;
+// Cache each synthetic SSR document. Re-rendering on every HTTP request makes
+// dnd-kit’s process-level counters drift from its browser bundle on reload.
+const fixtureHtml=html();
+const costRegisterHtml=html(true);
 const server=createServer(async(req,res)=>{
  if(['/fonts/helios.otf','/fonts/heliosbold.ttf','/fonts/heliosbolditalic.ttf'].includes(req.url)){res.setHeader('content-type',req.url.endsWith('.otf')?'font/otf':'font/ttf');res.end(await fs.readFile('public'+req.url));return;}
- res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):html)});
+ res.setHeader('content-type',req.url==='/client.js'?'text/javascript; charset=utf-8':'text/html; charset=utf-8');res.end(req.url==='/client.js'?await fs.readFile(`${output}/client.js`):(new URL(req.url,'http://localhost').pathname==='/admin/service-costs'?costRegisterHtml:fixtureHtml))});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH} : {});
 try {
@@ -94,8 +99,57 @@ try {
  assert.equal(await trigger(page).evaluate(el=>el===document.activeElement),true);
  await trigger(page).click();await page.locator('main').click({position:{x:300,y:20}});
  assert.equal(await page.getByRole('menu').count(),0);
- await choose(page,'System');await page.emulateMedia({colorScheme:'dark'});assert.equal(await surface(),'rgb(9, 9, 10)');
- await page.emulateMedia({colorScheme:'light'});assert.equal(await surface(),'rgb(244, 244, 243)');
+ // Enter through the actual owner Studio sidebar. This route uses synthetic costs only.
+ await choose(page,'System');
+ const operations=page.getByRole('button',{name:'Operations',exact:true});
+ if(await operations.getAttribute('aria-expanded')!=='true') await operations.click();
+ const serviceCostsLink=page.getByRole('link',{name:'Service Costs',exact:true});
+ assert.equal(await serviceCostsLink.getAttribute('href'),'/admin/service-costs');
+ await Promise.all([page.waitForURL(url+'/admin/service-costs'),serviceCostsLink.click()]);
+ await page.getByRole('heading',{name:'Service Costs',exact:true}).waitFor();
+ assert.equal(await trigger(page).getAttribute('aria-label'),'Appearance: System');
+ const register=page.getByRole('region',{name:'Active service costs',exact:true});
+ const painted=locator=>locator.evaluate(el=>{
+   const s=getComputedStyle(el); return {bg:s.backgroundColor,fg:s.color,border:s.borderTopColor,scheme:s.colorScheme};
+ });
+ const assertRegister=async(light,label)=>{
+   const expected={bg:light?'rgb(255, 255, 255)':'rgb(24, 24, 26)',fg:light?'rgb(32, 33, 36)':'rgb(245, 245, 245)',border:light?'rgb(199, 201, 205)':'rgb(69, 69, 73)',scheme:light?'light':'dark'};
+   assert.deepEqual(await painted(register),expected,label+' surface');
+   assert.deepEqual(await painted(register.getByLabel('Sort by')),expected,label+' sort');
+   assert.deepEqual(await painted(register.getByLabel('Cost per unit')),expected,label+' editable cost');
+   assert.deepEqual(await painted(register.getByLabel('Cost name')),expected,label+' add-cost field');
+ };
+ await register.getByRole('button',{name:'Expand all',exact:true}).click();
+ await register.getByRole('button',{name:'Add cost',exact:true}).click();
+ await choose(page,'System');
+ await page.emulateMedia({colorScheme:'light'});
+ assert.equal(await surface(),'rgb(244, 244, 243)');
+ await assertRegister(true,'System / OS light');
+ await page.screenshot({path:`${output}/service-costs-system-light-desktop.png`,fullPage:true,animations:'disabled'});
+ await register.screenshot({path:`${output}/cost-register-system-light-desktop.png`,animations:'disabled'});
+ await page.emulateMedia({colorScheme:'dark'});
+ assert.equal(await surface(),'rgb(9, 9, 10)');
+ await assertRegister(false,'System / OS dark on the same page');
+ await page.screenshot({path:`${output}/service-costs-system-dark-desktop.png`,fullPage:true,animations:'disabled'});
+ await choose(page,'Day');
+ await assertRegister(true,'Day / OS dark');
+ await page.emulateMedia({colorScheme:'light'});
+ await choose(page,'Night');
+ await assertRegister(false,'Night / OS light');
+ await choose(page,'System');
+ await assertRegister(true,'Return to System / OS light');
+ await page.setViewportSize({width:390,height:844});
+ await assertRegister(true,'Mobile System / OS light');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await register.screenshot({path:`${output}/cost-register-system-light-mobile.png`,animations:'disabled'});
+ await page.emulateMedia({colorScheme:'dark'});
+ await assertRegister(false,'Mobile System / OS dark');
+ await register.screenshot({path:`${output}/cost-register-system-dark-mobile.png`,animations:'disabled'});
+ await page.setViewportSize({width:1440,height:1000});
+ await page.emulateMedia({colorScheme:'light'});
+ assert.deepEqual(errors,[]);
+ await page.goto(url);
+ console.log('PASS: owner Studio > Operations > Service Costs navigation and persisted appearance; Cost Register colors follow System OS changes, forced Day/Night, and mobile layout.');
  const tab=await context.newPage();await tab.goto(url);await choose(tab,'Night');
  await page.waitForFunction(()=>document.querySelector('.admin-form-scope').dataset.studioAppearance==='night');await tab.close();
  await choose(page,'Day');
