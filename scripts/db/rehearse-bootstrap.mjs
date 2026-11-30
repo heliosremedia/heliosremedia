@@ -9,7 +9,14 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const historyRoot = join(root, "prisma", "migrations");
 const manifest = JSON.parse(readFileSync(new URL("./rehearsal-history.json", import.meta.url), "utf8"));
-const { values } = parseArgs({ options: { output: { type: "string" } } });
+const { values } = parseArgs({
+  options: {
+    output: { type: "string" },
+    "rollback-client": { type: "string" },
+    "incompatible-client": { type: "string" },
+  },
+});
+assert.ok(!values["incompatible-client"] || values["rollback-client"], "A negative control requires a rollback client.");
 const env = { PATH: process.env.PATH, LANG: "C", LC_ALL: "C" };
 const role = "helios_rehearsal";
 
@@ -132,6 +139,14 @@ try {
     END
     $assertions$;
   `);
+
+  if (values["rollback-client"]) {
+    const verifier = fileURLToPath(new URL("./qualification-tools/verify-rollback-client.mjs", import.meta.url));
+    process.stdout.write(run(process.execPath, [
+      verifier, scratch, join(root, "app/generated/prisma/client.ts"), resolve(values["rollback-client"]),
+      ...(values["incompatible-client"] ? [resolve(values["incompatible-client"])] : []),
+    ]));
+  }
 
   const baseline = dump("helios_replay", { schemaOnly: true });
   sql("helios_clean", ["--single-transaction", "--file", "-"], baseline);
