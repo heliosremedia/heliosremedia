@@ -1,3 +1,4 @@
+import UserManager from "../../app/admin/users/UserManager";
 import AdminWorkspaceTabs from "../../app/admin/components/AdminWorkspaceTabs";
 import FeaturedProjectsManager from "../../app/admin/projects/FeaturedProjectsManager";
 import PortfolioDiscoverySettingsManager from "../../app/admin/projects/PortfolioDiscoverySettingsManager";
@@ -21,5 +22,11 @@ export default function Preview() {
      <PortfolioDiscoverySettingsManager initialSettings={{photoEnabled:true,filmEnabled:true,photoButtonLabel:"Browse All Photography",filmButtonLabel:"Watch All Films",photoOrderingMode:"ROTATING_MIX",filmOrderingMode:"ROTATING_MIX",initialItemCount:24,excludedProjectIds:[],excludedMediaIds:[]}} projects={[]} media={[]} />
    </>},
  ]} />
+ <section id="qa-workspace-accounts" className="mt-8">
+  <UserManager currentUserId="preview" currentRole="OWNER" initialUsers={[
+   {id:"preview",email:"qa-owner@example.test",displayName:"Fixture Owner",role:"OWNER",active:true,title:"Creative director",createdAt:"2026-11-01T00:00:00Z",lastLoginAt:null},
+   {id:"fixture-staff",email:"qa-field-team@example.test",displayName:"Fixture Photographer",role:"ADMIN",active:true,title:"Photographer and videographer",createdAt:"2026-11-01T00:00:00Z",lastLoginAt:null}
+  ]} invitations={[{id:"fixture-invite",email:"qa-pending@example.test",displayName:"Fixture Pending Teammate",role:"EDITOR",title:null,expiresAt:"2099-01-01T00:00:00Z",createdAt:"2026-11-01T00:00:00Z"}]} />
+ </section>
  </AdminShell>
 }

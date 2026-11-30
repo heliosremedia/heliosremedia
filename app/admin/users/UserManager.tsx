@@ -35,6 +35,26 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  const inviteDialog = useRef<HTMLDialogElement>(null);
+  const inviteButton = useRef<HTMLButtonElement>(null);
+  function openInvite() {
+    setInviteMessage(null); setInviteUrl(null);
+    if (inviteDialog.current && !inviteDialog.current.open) inviteDialog.current.showModal();
+  }
+  function finishInvite() {
+    setInviteUrl(null); setInviteMessage(null);
+    inviteButton.current?.focus();
+  }
+  async function copyInvite() {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setInviteMessage("Invitation link copied.");
+    } catch {
+      setInviteMessage("Copy wasn’t available. Select and copy the invitation link above.");
+    }
+  }
   const [resetUser, setResetUser] = useState<User | null>(null);
   const [password, setPassword] = useState("");
   const resetDialog = useRef<HTMLDialogElement>(null);
@@ -44,9 +64,17 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
   }
 
   async function invite(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setMessage(null); setInviteUrl(null);
-    try { const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: name, title, email, role }) }); const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.error || "Unable to create invitation."); setInviteUrl(data.invitationUrl); setName(""); setTitle(""); setEmail(""); setMessage("Invitation created. Copy the secure link below and send it to the teammate."); }
-    catch (caught) { setMessage(caught instanceof Error ? caught.message : "Unable to create invitation."); }
+    event.preventDefault(); if (busy || inviteUrl) return;
+    setBusy(true); setInviteMessage(null); setMessage(null);
+    try {
+      const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: name, title, email, role }) });
+      const data = await response.json();
+      if (!response.ok || !data.success || typeof data.invitationUrl !== "string") throw new Error(data.error || "Unable to create invitation.");
+      setInviteUrl(data.invitationUrl); setName(""); setTitle(""); setEmail(""); setRole("EDITOR");
+      setInviteMessage("Invitation created. Copy the secure link to share with your teammate.");
+      setMessage("Invitation created. No email was sent.");
+      router.refresh();
+    } catch (caught) { setInviteMessage(caught instanceof Error ? caught.message : "Unable to create invitation."); }
     finally { setBusy(false); }
   }
 
@@ -72,8 +100,9 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
       const response = await fetch("/api/admin/users", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invitationId }) });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to revoke invitation.");
-      setMessage("Invitation revoked. Refreshing…"); window.location.reload();
-    } catch (caught) { setMessage(caught instanceof Error ? caught.message : "Unable to revoke invitation."); setBusy(false); }
+      setMessage("Invitation revoked."); router.refresh();
+    } catch (caught) { setMessage(caught instanceof Error ? caught.message : "Unable to revoke invitation."); }
+    finally { setBusy(false); }
   }
 
   function openAccessDialog(action: AccessAction["action"], user: AccessAction["user"]) {
@@ -124,21 +153,15 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
   const roleOptions = roles.filter(item => currentRole === "OWNER" || item !== "OWNER");
   return <>
     <div className={styles.workspaceLayout}>
-      <section className={`${styles.invitePanel} rounded-2xl border border-white/[0.08] bg-[#111] p-6`}>
-        <p className="text-[0.54rem] font-semibold uppercase tracking-[0.18em] text-[var(--helios-orange)]">Invite teammate</p>
-        <form onSubmit={invite} className="mt-6 space-y-4">
-          <label className="block text-xs text-white/65">Display name<input required maxLength={120} value={name} onChange={event => setName(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white" /></label>
-          <label className="block text-xs text-white/65">Professional title<input maxLength={120} value={title} onChange={event => setTitle(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white" /><span className="mt-2 block text-[0.68rem] leading-5 text-white/65">Public-facing identity; separate from the permission role below.</span></label>
-          <label className="block text-xs text-white/65">Email<input required type="email" value={email} onChange={event => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white" /></label>
-          <label className="block text-xs text-white/65">Permission role<select value={role} onChange={event => setRole(event.target.value as AdminRole)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white">{roleOptions.map(item => <option key={item}>{item}</option>)}</select><span className="mt-2 block text-[0.68rem] leading-5 text-white/65">Controls Studio access; it is never shown as a public project credit.</span></label>
-          <button disabled={busy} className="admin-btn-primary">{busy ? "Creating…" : "Create invitation"}</button>
-        </form>
-        {inviteUrl && <div className="mt-5 rounded-xl border border-[var(--helios-orange)]/20 bg-[var(--helios-orange)]/[0.05] p-4"><p className="text-xs text-white/45">Single-use link · expires in 7 days</p><input readOnly value={inviteUrl} onFocus={event => event.currentTarget.select()} className="mt-2 w-full rounded-lg border border-white/10 bg-black/30 p-3 text-xs text-white/65" /><button type="button" onClick={() => navigator.clipboard.writeText(inviteUrl)} className="admin-btn-secondary mt-3">Copy link</button></div>}
-        {message && <p role="status" className="mt-5 text-sm text-white/50">{message}</p>}
-        {invitations.length > 0 && <div className="mt-7 border-t border-white/[0.08] pt-5"><p className="text-xs uppercase tracking-[0.14em] text-white/65">Invitations</p>{invitations.map(item => { const expired=new Date(item.expiresAt)<=new Date(); return <div key={item.id} className="mt-3 flex items-start justify-between gap-3 rounded-xl border border-white/[0.06] p-3"><p className="text-xs text-white/45">{item.displayName} · {item.role}<span className="block text-white/65">{item.email} · {expired?"Expired":`expires ${new Date(item.expiresAt).toLocaleDateString()}`}</span></p><button type="button" disabled={busy} onClick={()=>revokeInvitation(item.id)} className="admin-btn-link">Revoke</button></div>;})}</div>}
-      </section>
       <section className={`${styles.accountsPanel} overflow-hidden rounded-2xl border`}>
-        <div className={`${styles.accountHeading} border-b p-6`}><h2 ref={accountListHeading} tabIndex={-1} className="text-2xl font-light">Workspace accounts</h2><p className={`${styles.helpCopy} mt-2 text-sm`}>Manage roles, reset passwords, and revoke account access without deleting activity history.</p></div>
+        <div className={`${styles.accountHeading} border-b p-5 sm:p-6`}>
+          <div><h2 ref={accountListHeading} tabIndex={-1} className="text-2xl font-light">Workspace accounts</h2><p className={`${styles.helpCopy} mt-2 text-sm`}>Manage roles, reset passwords, and revoke account access without deleting activity history.</p></div>
+          <button ref={inviteButton} type="button" disabled={busy} onClick={openInvite} className="admin-btn-primary">
+            <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Invite teammate
+          </button>
+        </div>
+        {message&&<p role="status" className={`${styles.accountNotice} ${styles.helpCopy} px-5 py-3 text-sm sm:px-6`}>{message}</p>}
         <div className={styles.accountRows}>
           {users.map(user => {
             const identity = getAccountIdentity(user.displayName, user.title);
@@ -245,8 +268,47 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
             </li>)}
           </ul>
         </details>}
+        {invitations.length > 0 && <details className={`${styles.pendingInvites} px-5 py-4 sm:px-6`}>
+          <summary className="cursor-pointer text-sm font-medium">Pending invitations ({invitations.length})</summary>
+          <ul className="mt-3">
+            {invitations.map(item => {
+              const expired = new Date(item.expiresAt) <= new Date();
+              return <li key={item.id} className={`${styles.inviteRow} py-3`}>
+                <div className="min-w-0 break-words"><p className="text-sm">{item.displayName} · {item.role}</p><p className={`${styles.helpCopy} mt-1 text-xs`}>{item.email} · {expired ? "Expired" : `expires ${new Date(item.expiresAt).toLocaleDateString()}`}</p></div>
+                <button type="button" disabled={busy} onClick={() => revokeInvitation(item.id)} className="admin-btn-secondary">Revoke</button>
+              </li>;
+            })}
+          </ul>
+        </details>}
       </section>
     </div>
+    <dialog ref={inviteDialog} onClose={finishInvite} onCancel={event => {if (busy) event.preventDefault();}}
+      aria-labelledby="invite-teammate-title" aria-describedby="invite-teammate-description"
+      className={`${styles.accessDialog} ${styles.inviteDialog} m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border p-5 sm:p-6`}>
+      <p className="eyebrow text-[var(--helios-orange)]">Workspace access</p>
+      <h2 id="invite-teammate-title" className="mt-2 text-2xl font-light">Invite teammate</h2>
+      <p id="invite-teammate-description" className={`${styles.helpCopy} mt-2 text-sm`}>Create a secure Studio invitation for a teammate. No email is sent automatically.</p>
+      {inviteUrl ? <div className={`${styles.inviteResult} mt-5 rounded-xl border p-4`}>
+        <label className="block text-sm">Invitation link
+          <input readOnly value={inviteUrl} onFocus={event => event.currentTarget.select()} className={`${styles.titleInput} mt-2 min-h-11 w-full rounded-lg border px-3 text-sm`} />
+        </label>
+        <p className={`${styles.helpCopy} mt-2 text-xs`}>Single-use link · expires in 7 days</p>
+        <div className={styles.inviteButtons}>
+          <button type="button" className="admin-btn-secondary" onClick={() => inviteDialog.current?.close()}>Done</button>
+          <button type="button" className="admin-btn-primary" onClick={() => {void copyInvite();}}>Copy link</button>
+        </div>
+      </div> : <form onSubmit={invite} className="mt-5 grid gap-4">
+        <label className="block text-sm">Display name<input autoFocus autoComplete="off" required maxLength={120} value={name} onChange={event => setName(event.target.value)} className={`${styles.titleInput} mt-2 min-h-11 w-full rounded-xl border px-3 text-sm`} /></label>
+        <label className="block text-sm">Professional title <span className={`${styles.helpCopy} text-xs`}>(optional)</span><input autoComplete="off" maxLength={120} value={title} onChange={event => setTitle(event.target.value)} className={`${styles.titleInput} mt-2 min-h-11 w-full rounded-xl border px-3 text-sm`} /><span className={`${styles.helpCopy} mt-2 block text-xs`}>Public-facing credit, independent of permissions.</span></label>
+        <label className="block text-sm">Email<input autoComplete="off" required type="email" value={email} onChange={event => setEmail(event.target.value)} className={`${styles.titleInput} mt-2 min-h-11 w-full rounded-xl border px-3 text-sm`} /></label>
+        <label className="block text-sm">Permission role<select value={role} onChange={event => setRole(event.target.value as AdminRole)} className={`${styles.roleInput} mt-2 min-h-11 w-full rounded-xl border px-3 text-sm`}>{roleOptions.map(item => <option key={item}>{item}</option>)}</select><span className={`${styles.helpCopy} mt-2 block text-xs`}>Choose the minimum Studio access they need.</span></label>
+        <div className={styles.inviteButtons}>
+          <button type="button" disabled={busy} className="admin-btn-secondary" onClick={() => inviteDialog.current?.close()}>Cancel</button>
+          <button type="submit" disabled={busy} className="admin-btn-primary">{busy ? "Creating…" : "Create invitation"}</button>
+        </div>
+      </form>}
+      {inviteMessage&&<p role="status" className={`${styles.helpCopy} mt-3 text-sm`}>{inviteMessage}</p>}
+    </dialog>
     {accessAction && <dialog ref={accessDialog} onCancel={event => { event.preventDefault(); if (!busy) closeAccessDialog(); }}
       aria-labelledby="account-access-title" className={`${styles.accessDialog} m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border p-6`}>
       <form onSubmit={changeAccess}>
