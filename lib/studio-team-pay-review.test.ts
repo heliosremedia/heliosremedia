@@ -161,7 +161,7 @@ test("recipients route rejects wrong scope and stale requests before touching th
 });
 
 test("bridge refuses to present a merely successful HTTP status as exact approval or draft receipt", async () => {
-  const b = createStudioPayBridge({secret:"a".repeat(43),env:{TEAM_PAY_WRITES_ENABLED:"true"},fetcher:async()=>Response.json({week:existing})});
+  const b = createStudioPayBridge({secret:"a".repeat(43),env:{NODE_ENV:"test",TEAM_PAY_WRITES_ENABLED:"true"},fetcher:async()=>Response.json({week:existing})});
   await assert.rejects(
     ()=>b(owner,{action:"review",memberId,weekStart,expectedRevision:3,decision:"approve"}),
     e=>e instanceof TeamPayBridgeError && e.status===503,
@@ -170,7 +170,7 @@ test("bridge refuses to present a merely successful HTTP status as exact approva
     ()=>b(owner,{action:"save",memberId,weekStart,expectedRevision:3,lines:[line],ready:false,noWork:false,reconciled:false}),
     e=>e instanceof TeamPayBridgeError && e.status===503,
   );
-  const exact = createStudioPayBridge({secret:"a".repeat(43),env:{TEAM_PAY_WRITES_ENABLED:"true"},fetcher:async()=>Response.json({week:{...existing,status:"approved"}})});
+  const exact = createStudioPayBridge({secret:"a".repeat(43),env:{NODE_ENV:"test",TEAM_PAY_WRITES_ENABLED:"true"},fetcher:async()=>Response.json({week:{...existing,status:"approved"}})});
   const receipt = await exact(owner,{action:"review",memberId,weekStart,expectedRevision:3,decision:"approve"});
   assert.ok("week" in receipt && receipt.week?.status==="approved");
 });
