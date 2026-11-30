@@ -1,3 +1,4 @@
+import {suggestVisitPay,type HubTask,type VisitSuggestions} from "./team-pay-assignment-suggestions.ts";
 import {classifyProductionTask,type ProductionService,type ProductionServices} from "./team-production-services.ts";
 // Only a single documented V3 read operation is reachable; HTTP POST is its search protocol.
 // Neither caller parameters nor upstream responses are returned verbatim to the client.
@@ -59,10 +60,10 @@ async function replyJSON(response:Response){
  return JSON.parse(out+decoder.decode());
 }
 export type HubVisit={orderId:number,date:string,minute:number,staffId:number,taskIds:number[],anchors:string[],
- address:string,city:string,timeLabel:string,timeRange:string,productionServices?:ProductionServices};
+ address:string,city:string,timeLabel:string,timeRange:string,productionServices?:ProductionServices;paySuggestions?:VisitSuggestions};
 type WeekResponse={state:"ready"|"unavailable";visits:HubVisit[]};
-export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher=fetch,forProduction=false}:{
-  token:string;brandId:number;hubStaffId:number;weekStart:string;fetcher?:typeof fetch;forProduction?:boolean;
+export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher=fetch,forProduction=false,payOwnerStaffId=0}:{
+  token:string;brandId:number;hubStaffId:number;weekStart:string;fetcher?:typeof fetch;forProduction?:boolean;payOwnerStaffId?:number;
 }):Promise<WeekResponse>{
  const week=payWeek(weekStart);
  const unavailable:WeekResponse={state:"unavailable",visits:[]};
@@ -90,6 +91,7 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
     const loc=row(item.location);
     const booked=new Set<ProductionService>();
     const productionVisits=new Set<HubVisit>();
+    const payVisits=new Set<HubVisit>(), payTasks:HubTask[]=[];
     const siteId=positiveId(item.siteId);
     for(const candidate of item.tasks){
      const task=row(candidate);
@@ -101,6 +103,8 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
      if(!["undone","done"].includes(String(task.taskStatus)))return unavailable;
      const service=forProduction?classifyProductionTask(task,positiveId(task.productId)):null;
      if(service)booked.add(service);
+     if(payOwnerStaffId)payTasks.push({taskId,productId:positiveId(task.productId),parentTaskId:positiveId(task.parentTaskId),
+      teamMemberId:positiveId(task.teamMemberId),shoot:typeof task.shoot==="string"?task.shoot:null,type:typeof task.type==="string"?task.type:""});
      // The two order-level predicates can match different tasks. Only this single row decides.
      if(positiveId(task.teamMemberId)!==hubStaffId||task.shoot==null)continue;
      const appointment=parseLocal(task.shoot,week);
@@ -121,6 +125,7 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
        existing.productionServices={assigned:[],booked:[],unmappedAssigned:0,...(siteId?{siteId}:{})};
        productionVisits.add(existing);
       }
+      if(payOwnerStaffId)payVisits.add(existing);
       visits.set(key,existing);
      }
      if(existing.productionServices){
@@ -129,6 +134,8 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
       if(service===undefined)existing.productionServices.unmappedAssigned++;
      }
     }
+    for(const visit of payVisits)
+     visit.paySuggestions=suggestVisitPay(payTasks,visit.taskIds,hubStaffId,payOwnerStaffId);
     for(const visit of productionVisits){
      visit.productionServices!.booked=[...booked].sort();
      visit.productionServices!.assigned.sort();

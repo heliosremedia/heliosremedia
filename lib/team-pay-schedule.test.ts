@@ -337,3 +337,25 @@ test("only production can preflight upcoming booking weeks, bounded to the next 
   }
   assert.equal(calls,1);
 });
+
+test("pay suggestion projection uses parent-linked tasks of both photographers but exports only the selected photographer's references",async()=>{
+  const aa=local(weekStart,'10:00:00');
+  const mockOrder=order(9,[
+    task(1,otherStaff,null,{type:'package',productId:261091}),
+    task(2,otherStaff,aa,{parentTaskId:1,productId:261096}),
+    task(3,hubStaffId,aa,{parentTaskId:1,productId:261099}),
+    task(4,hubStaffId,aa,{parentTaskId:1,productId:261098}),
+    task(5,hubStaffId,aa,{productId:264345}),
+    task(6,hubStaffId,aa,{productId:261094,taskStatus:'cancelled'}),
+  ]);
+  const io=mock(()=>answer([mockOrder]));
+  const projected=await readHubPayWeek({...options(io.fetcher),payOwnerStaffId:otherStaff});
+  assert.equal(projected.state,'ready');
+  assert.equal(projected.visits.length,1);
+  assert.deepEqual(projected.visits[0]?.taskIds,[3,4,5]);
+  assert.deepEqual(projected.visits[0]?.paySuggestions,{suggestions:[
+    {kind:'split_video',taskId:3,relatedTaskIds:[3]},{kind:'real_twilight',taskId:5,relatedTaskIds:[5]}],review:[]});
+  const regular=await readHubPayWeek(options(io.fetcher));
+  assert.equal(Object.hasOwn(regular.visits[0]!,'paySuggestions'),false);
+  assert.ok(privateFields.every(value=>!JSON.stringify(projected).includes(value)));
+});

@@ -226,3 +226,42 @@ test("designated owner can open the isolated training demo, and read-only admins
     }
   }
 });
+
+test("owner can preview assignment hints and prefill a blank draft without a write; existing weeks are never replaced",async()=>{
+  for(const record of [null,{...existing,status:"draft" as const},existing,{...existing,status:"approved" as const}]){
+    const reads:string[]=[];
+    const data:Bridge=async(_a,q)=>{
+      reads.push(q.action);
+      if(q.action==="list")return {enrolled:[{id:memberId,name:"Example photographer"}],weeks:[]};
+      if(q.action==="get")return {week:record};
+      if(q.action==="sources")return {source:{state:"ready",suggestionState:"ready",visits:[{date:line.date,address:"1 Fixture Way",
+       timeLabel:"10:30 AM",refs:["123:890"],suggestions:[{kind:"split_video",ref:"123:890",cents:null,relatedRefs:["123:890"]}],
+       assignmentReview:["rate_missing"]}]}};
+      return assert.fail("a GET cannot save or release a pay week");
+    };
+    const options={readActor:async()=>owner,bridge:data,clock,writesEnabled:true,rateCardsEnabled:true};
+    const review=await (await handleStudioPay(get(target+"&source=1"),options)).text();
+    assert.match(review,/Split video · Rate needs review/);
+    assert.equal(review.includes("Prefill a review draft"),record===null);
+    const form=await (await handleStudioPay(get(target+"&source=1&prefill=1"),options)).text();
+    assert.equal(/<option value="split_video" selected>/.test(form),record===null);
+    assert.equal(/name="line_0_serviceRef" maxlength="110" value="123:890"/.test(form),record===null);
+    assert.ok(reads.every(s=>["list","get","sources"].includes(s)));
+  }
+});
+
+test("Studio read-only admin cannot receive owner-specific suggestion metadata",async()=>{
+  const env={TEAM_PAY_BRIDGE_SECRET:"x".repeat(48),TEAM_PAY_ENABLED:"true"};
+  const fixture={source:{state:"ready",suggestionState:"ready",visits:[{date:line.date,address:"Fixture",timeLabel:"10:00 AM",refs:["123:456"],
+    suggestions:[{kind:"split_video",ref:"123:456",cents:19000,relatedRefs:["123:456"]}],assignmentReview:[]}]}};
+  const call=createStudioPayBridge({env,secret:env.TEAM_PAY_BRIDGE_SECRET,fetcher:async()=>Response.json(fixture)});
+  const req={action:"sources" as const,weekStart,memberId};
+  const ownerResult=JSON.stringify(await call(owner,req));
+  assert.match(ownerResult,/19000/);
+  const adminResult=JSON.stringify(await call(admin,req));
+  assert.doesNotMatch(adminResult,/suggestion|19000|split_video/);
+  const leakedRef=createStudioPayBridge({env,secret:env.TEAM_PAY_BRIDGE_SECRET,fetcher:async()=>Response.json({
+    source:{...fixture.source,visits:[{...fixture.source.visits[0],suggestions:[{kind:"split_video",ref:"123:987",cents:19000,relatedRefs:["123:987"]}]}]}
+  })});
+  await assert.rejects(()=>leakedRef(owner,req),TeamPayBridgeError);
+});

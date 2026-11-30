@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { STUDIO_VERSION, STUDIO_VERSION_HREF } from "./version.ts";
 import {appearanceControl,appearanceScript,appearanceCsp,appearanceCss} from "./team-pay-appearance.ts";
-import { canReadPay, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeError, type Actor, type Bridge, type PayKind, type PayLine, type ReviewQueue, type Week, type PaySource, type RateCard, type RateAmounts, type RateKind, type PayPreflightChecks } from "./studio-team-pay-bridge.ts";
+import { canReadPay, payAssignmentReviewLabels, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeError, type Actor, type Bridge, type PayKind, type PayLine, type ReviewQueue, type Week, type PaySource, type RateCard, type RateAmounts, type RateKind, type PayPreflightChecks } from "./studio-team-pay-bridge.ts";
 
 const PATH = "/admin/team-pay";
 const PREFLIGHT_PATH = PATH + "/preflight";
@@ -190,20 +190,28 @@ function lineFields(l: PayLine | undefined, i: number, rateCardsEnabled: boolean
 
 function hidden(name: string, value: unknown) { return `<input type="hidden" name="${esc(name)}" value="${esc(value)}">`; }
 
-function sourceView(source: PaySource | null, destination: string) {
+function sourceView(source: PaySource | null, destination: string, prefillLink?: string) {
   const header = '<section class="card" id="assigned-visits"><h2>HDPhotoHub assignments</h2><p class="muted">These are scheduled assignments, not proof of attendance or pay. Verify that the photographer did the work before using a reference.</p>';
   if (!source) return header+`<p><a href="${esc(destination)}">Load assignments</a> before editing the weekly draft.</p></section>`;
   if (source.state === "unavailable") return header+`<p class="notice" role="status">Assignments are unavailable. This does not mean there was no work.</p><a href="${esc(destination)}">Retry assignments</a></section>`;
   if (!source.visits.length) return header+'<p>No matching scheduled assignments were returned. Check for reshoots or off-schedule work separately.</p></section>';
-  return header+`<ul class="rows">${source.visits.map(visit=>{
+  const unavailable=source.suggestionState==="unavailable"?'<p class="notice">Pay suggestions are temporarily unavailable. Scheduled references are still shown.</p>':"";
+  const prefill=prefillLink?`<p><a href="${esc(prefillLink)}">Prefill a review draft</a> · Nothing saves until you choose Save weekly draft.</p>`:"";
+  return header+unavailable+prefill+`<ul class="rows">${source.visits.map(visit=>{
     const refs = visit.refs.length ? visit.refs.map(ref=>`<code>${esc(ref)}</code>`).join(", ") : "No verified service references for this appointment.";
-    return `<li><div class="row-title"><strong>${esc(visit.address || "Address unavailable")}</strong><span class="muted">${esc(dateLabel(visit.date))}${visit.timeLabel ? " · "+esc(visit.timeLabel) : ""}</span></div><div class="muted">${refs}</div></li>`;
+    const suggested=visit.suggestions?.map(s=>`<div>${esc(kinds[s.kind])} · ${s.cents===null?"Rate needs review":esc(money(s.cents))} · <code>${esc(s.ref)}</code></div>`).join("")??"";
+    const review=visit.assignmentReview?.map(code=>`<div class="muted">${esc(payAssignmentReviewLabels[code])}</div>`).join("")??"";
+    return `<li><div class="row-title"><strong>${esc(visit.address || "Address unavailable")}</strong><span class="muted">${esc(dateLabel(visit.date))}${visit.timeLabel ? " · "+esc(visit.timeLabel) : ""}</span></div><div class="muted">${refs}</div>${suggested}${review}</li>`;
   }).join("")}</ul></section>`;
 }
 
-function detailView(w: Week | null, who: string, week: string, canWrite: boolean, id: string, moreRows: boolean, noticeRevision?: number, notice = "", source: PaySource | null = null, rateCardsEnabled = false) {
+function detailView(w: Week | null, who: string, week: string, canWrite: boolean, id: string, moreRows: boolean, noticeRevision?: number, notice = "", source: PaySource | null = null, rateCardsEnabled = false, prefill=false) {
   if (noticeRevision !== undefined && noticeRevision !== w?.revision) return `<section class="card"><h2>This revision is no longer current</h2><p>No approval action is available from this notice.</p><a href="${esc(link(week,id))}">Open the latest review</a></section>`;
   const lines = w?.lines ?? [];
+  const sourceLines=canWrite&&rateCardsEnabled&&!lines.length&&!w?.noWork&&!w?.ready&&(!w||w.status==="draft")&&source?.suggestionState==="ready" ?
+    source.visits.flatMap(v=>(v.suggestions??[]).map(s=>({date:v.date,label:kinds[s.kind],address:v.address,kind:s.kind,serviceRef:s.ref,cents:null}))) : [];
+  const canPrefill=sourceLines.length>0&&sourceLines.length<=MAX_ROWS&&new Set(sourceLines.map(l=>l.serviceRef)).size===sourceLines.length;
+  const fieldsLines=prefill&&canPrefill?sourceLines:lines;
   const total = lines.length && lines.every(l => Number.isSafeInteger(l.cents) && (l.cents ?? -1) >= 0) ? lines.reduce((a,l) => a + (l.cents ?? 0),0) : null;
   const fields = hidden("memberId",id) + hidden("weekStart",week) + hidden("expectedRevision",w?.revision ?? 0);
   let body = `<section class="card"><div class="row-title"><h2>${esc(who)}</h2><span class="badge">${esc(statusLabel(w))}</span></div>${w?.correction ? `<p class="notice correction"><strong>Photographer correction:</strong> ${esc(w.correction)}</p>` : ""}${lines.length ? `<ul class="rows">${lines.map(l=>`<li><div class="row-title"><strong>${esc(l.label)}</strong><span>${l.cents == null ? "Rate needs review" : esc(money(l.cents))}</span></div><span class="muted">${esc(l.date)} · ${esc(kinds[l.kind] ?? l.kind)} · ${esc(l.serviceRef)}${l.address ? ` · ${esc(l.address)}` : ""}</span>${l.reason ? `<div class="muted">Rate note: ${esc(l.reason)}</div>` : ""}</li>`).join("")}</ul>` : `<p>${w?.noWork ? "No eligible work was confirmed for this week." : "No pay lines have been prepared."}</p>`}<p><strong>${total !== null ? `Total: ${esc(money(total))}` : w?.noWork ? "Total: $0.00" : "Total pending review"}</strong></p>${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}`;
@@ -211,10 +219,10 @@ function detailView(w: Week | null, who: string, week: string, canWrite: boolean
     body += `<form method="post" action="${PATH}">${fields}${hidden("action","review")}<p><label><input type="checkbox" name="confirmApproval" value="yes" required> I checked this exact signed revision. Approval does not issue payment.</label></p><button class="primary">Approve signed revision</button></form>`;
   }
   const baseLink = link(week,id,noticeRevision) + (moreRows ? "&expanded=1" : "");
-  body += `</section>` + sourceView(source,baseLink+"&source=1#assigned-visits");
+  body += `</section>` + sourceView(source,baseLink+"&source=1#assigned-visits",canPrefill&&!prefill?baseLink+"&source=1&prefill=1#edit-pay-draft":undefined);
   if (canWrite && (!w || w.status === "draft")) {
-    const count = moreRows ? MAX_ROWS : Math.min(MAX_ROWS, Math.max(6, lines.length + 2));
-    body += `<section class="card"><h2>${w ? "Edit weekly draft" : "Prepare a weekly draft"}</h2><p class="muted">Reconcile pay lines to the final HDPhotoHub assignments and verify that the photographer did the work. Confirmed rates fill when available. Other blank rates stay under review. Do not confuse an empty schedule with confirmed no work.</p>${!moreRows ? `<p><a href="${esc(link(week,id)+"&expanded=1"+(source ? "&source=1" : ""))}">Show more rows before editing</a></p>` : ""}<form method="post" action="${PATH}">${fields}${hidden("action","save")}${Array.from({length:count},(_,i)=>lineFields(lines[i],i,rateCardsEnabled)).join("")}<div class="checks"><label><input type="checkbox" name="noWork" value="yes"${w?.noWork?" checked":""}> Explicitly confirm no eligible work. Leave every pay line blank.</label><label><input type="checkbox" name="reconciled" value="yes"> I reconciled this week against final assignments and confirmed the work and rates.</label><label><input type="checkbox" name="ready" value="yes"> Release for photographer sign-off after this week closes.</label></div><button class="primary">Save weekly draft</button></form></section>`;
+    const count = moreRows ? MAX_ROWS : Math.min(MAX_ROWS, Math.max(6, fieldsLines.length + 2));
+    body += `<section id="edit-pay-draft" class="card"><h2>${w ? "Edit weekly draft" : "Prepare a weekly draft"}</h2><p class="muted">Reconcile pay lines to the final HDPhotoHub assignments and verify that the photographer did the work. Confirmed rates fill when available. Other blank rates stay under review. Do not confuse an empty schedule with confirmed no work.</p>${!moreRows ? `<p><a href="${esc(link(week,id)+"&expanded=1"+(source ? "&source=1" : ""))}">Show more rows before editing</a></p>` : ""}<form method="post" action="${PATH}">${fields}${hidden("action","save")}${Array.from({length:count},(_,i)=>lineFields(fieldsLines[i],i,rateCardsEnabled)).join("")}<div class="checks"><label><input type="checkbox" name="noWork" value="yes"${w?.noWork?" checked":""}> Explicitly confirm no eligible work. Leave every pay line blank.</label><label><input type="checkbox" name="reconciled" value="yes"> I reconciled this week against final assignments and confirmed the work and rates.</label><label><input type="checkbox" name="ready" value="yes"> Release for photographer sign-off after this week closes.</label></div><button class="primary">Save weekly draft</button></form></section>`;
   }
   return body;
 }
@@ -405,7 +413,7 @@ export async function handleStudioPay(request: Request, {
     }
     const saved = url.searchParams.get("saved");
     const notice = saved==="approved" && w?.status==="approved" ? "This signed revision is approved. No payment was issued." : saved==="draft" && w?.status==="draft" ? "Draft saved. No payment was issued." : "";
-    const detailHtml = detailView(w,owner.name,week,canWrite,idOk,url.searchParams.get("expanded")==="1",revision===null ? undefined : Number(revision),notice,source,rateCardsEnabled);
+    const detailHtml = detailView(w,owner.name,week,canWrite,idOk,url.searchParams.get("expanded")==="1",revision===null ? undefined : Number(revision),notice,source,rateCardsEnabled,url.searchParams.get("prefill")==="1");
     return renderStudioPayPage("Team Pay Review",nav+detailHtml,200,false,canWrite && detailHtml.includes(`<form method="post" action="${PATH}">`));
   } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,week,idOk,preflight); }
 }
