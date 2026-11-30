@@ -1,11 +1,15 @@
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {renderStudioPayPage} from '../lib/studio-team-pay-review.ts';
 
 const app=createServer(async(req,res)=>{
+ if(req.url==='/brand/helios-logo.png'){
+  res.setHeader('Content-Type','image/png');
+  return res.end(readFileSync('public/brand/helios-logo.png'));
+ }
  if(req.url?.startsWith('/admin/production-standards?')){
   res.setHeader('Content-Type','text/html; charset=utf-8');
   return res.end('<h1>Production Standards handoff</h1>');
@@ -25,6 +29,9 @@ try {
    const context=await browser.newContext({viewport:{width,height:850},colorScheme});
    const page=await context.newPage();
    await page.goto(base+'/admin/team-pay');
+   const logo=page.getByRole('img',{name:'Helios Real Estate Media'});
+   await logo.evaluate(img=>img.decode());
+   assert.ok(await logo.evaluate(img=>img.naturalWidth>0&&img.getBoundingClientRect().height>=34));
    const nav=page.getByRole('navigation',{name:'Studio destinations'});
    assert.deepEqual(await nav.getByRole('link').allTextContents(),['Team Pay Review','Rate Cards','View as Photographer','My Pay Training (Sample)','Production Standards','Uploader']);
    assert.equal(await page.locator('main').getByRole('link',{name:'View as Photographer'}).count(),0);
