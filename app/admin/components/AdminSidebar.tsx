@@ -392,7 +392,7 @@ function NavigationLink({
       ) : null}
 
       <NavigationLink
-        href={item.href}
+        href={item.href === PRODUCTION_STANDARDS ? `${item.href}?open=operations` : item.href}
         target={item.href === "/admin/production-console" ? "_blank" : undefined}
         rel={item.href === "/admin/production-console" ? "noopener noreferrer" : undefined}
         onClick={onClose}
