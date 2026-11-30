@@ -2,6 +2,8 @@ import UserManager from "../../app/admin/users/UserManager";
 import AdminWorkspaceTabs from "../../app/admin/components/AdminWorkspaceTabs";
 import FeaturedProjectsManager from "../../app/admin/projects/FeaturedProjectsManager";
 import PortfolioDiscoverySettingsManager from "../../app/admin/projects/PortfolioDiscoverySettingsManager";
+import CostRegister from "../../app/admin/service-costs/CostRegister";
+import serviceCosts from "../../app/admin/service-costs/service-costs.module.css";
 import AdminShell from "../../app/admin/components/AdminShell";
 export default function Preview() {
  return <AdminShell session={{role:'OWNER',email:'qa@example.com',displayName:'Preview',userId:'preview',sessionVersion:0,workspaceId:'preview',exp:0} as never} initialNavigationFavorites={[]} businessName="Helios Real Estate Media">
@@ -27,6 +29,15 @@ export default function Preview() {
    {id:"preview",email:"qa-owner@example.test",displayName:"Fixture Owner",role:"OWNER",active:true,title:"Creative director",createdAt:"2026-11-01T00:00:00Z",lastLoginAt:null},
    {id:"fixture-staff",email:"qa-field-team@example.test",displayName:"Fixture Photographer",role:"ADMIN",active:true,title:"Photographer and videographer",createdAt:"2026-11-01T00:00:00Z",lastLoginAt:null}
   ]} invitations={[{id:"fixture-invite",email:"qa-pending@example.test",displayName:"Fixture Pending Teammate",role:"EDITOR",title:null,expiresAt:"2099-01-01T00:00:00Z",createdAt:"2026-11-01T00:00:00Z"}]} />
+ </section>
+ <section className={serviceCosts.root} aria-label="Service Costs">
+  <CostRegister add={<label>Cost name<input name="name" /></label>} rows={[
+   {id:"qa-cost",name:"Fixture editing",cents:500,changed:"2026-11-01",details:
+     <details className={serviceCosts.row} data-cost-row>
+      <summary className="admin-disclosure-summary"><span className="admin-disclosure-indicator" aria-hidden="true" /><strong>Fixture editing</strong><span className={serviceCosts.costValue}>$5.00</span></summary>
+      <div className={serviceCosts.expanded}><label>Cost per unit<input name="amount" defaultValue="5.00" /></label></div>
+     </details>},
+  ]} />
  </section>
  </AdminShell>
 }
