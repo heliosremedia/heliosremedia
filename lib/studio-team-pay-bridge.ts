@@ -24,7 +24,7 @@ export type WorkRequest =
   | { action: "preflight" }
   | { action: "mail-sink-check" }
   | { action: "photographer-preview-members" }
-  | { action: "photographer-preview"; memberId: string; section: "week" | "pay"; weekStart?: string }
+  | { action: "photographer-preview"; memberId: string; section: "week" | "pay" | "sop" | "checklists"; weekStart?: string; booking?:string }
   | ({ action: "get" | "sources" } & WorkTarget)
   | ({ action: "save"; expectedRevision: number; lines: PayLine[]; ready: boolean; noWork: boolean; reconciled: boolean } & WorkTarget)
   | ({ action: "review"; expectedRevision: number; decision: "approve" } & WorkTarget);
@@ -42,7 +42,7 @@ const preflightCountBounds = {
 const preflightCounts = Object.keys(preflightCountBounds) as Array<keyof typeof preflightCountBounds>;
 export type PayPreflightChecks = Record<typeof preflightBooleans[number], boolean> & Record<typeof preflightCounts[number], number | null>;
 export type SinkResult = { sinkAccepted: false } | { sinkAccepted: true; senderAddress: string };
-export type PhotographerPreview = { memberId: string; section: "week" | "pay"; weekStart: string | null; html: string };
+export type PhotographerPreview = { memberId: string; section: "week" | "pay" | "sop" | "checklists"; weekStart: string | null; html: string };
 export type WorkResponse = { cards: RateCard[]; legacyRates: RateAmounts } | { card: RateCard } | { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
 export type Bridge = (actor: Actor, request: WorkRequest) => Promise<WorkResponse>;
 
@@ -155,7 +155,7 @@ export function createStudioPayBridge({
         if (Object.keys(value).join() !== "preview" || !v || Object.keys(v).sort().join() !== "html,memberId,section,weekStart" ||
             v.memberId !== request.memberId || v.section !== request.section ||
             (request.weekStart !== undefined && v.weekStart !== request.weekStart) ||
-            (request.section === "week" ? v.weekStart !== null : !(v.weekStart === null || typeof v.weekStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.weekStart))) ||
+            (["week","sop"].includes(request.section) ? v.weekStart !== null : !(v.weekStart === null || typeof v.weekStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.weekStart))) ||
             typeof v.html !== "string" || Buffer.byteLength(v.html) > 300_000 ||
             !v.html.startsWith('<!doctype html><html lang="en" data-brand="helios" data-appearance-surface="studio">') ||
             /<(?:form|iframe|object|embed|base)\b/i.test(v.html)) throw Error();

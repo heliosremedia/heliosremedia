@@ -24,7 +24,7 @@ function isMonday(value:string) {
   const d=new Date(value+"T00:00:00Z");
   return d.getUTCDay()===1 && d.toISOString().slice(0,10)===value;
 }
-type Audit = (input:{actor:Actor;memberId:string;section:"week"|"pay";weekStart:string|null})=>Promise<void>;
+type Audit = (input:{actor:Actor;memberId:string;section:"week"|"pay"|"sop"|"checklists";weekStart:string|null;booking?:string})=>Promise<void>;
 
 export async function handleStudioPhotographerPreview(request:Request, {
   readActor,bridge,audit,
@@ -34,16 +34,17 @@ export async function handleStudioPhotographerPreview(request:Request, {
   const {searchParams:p,pathname}=new URL(request.url);
   if (pathname!==PATH) return new Response(null,{status:404,headers:safeHeaders});
   if (["cross-site","same-site"].includes(request.headers.get("sec-fetch-site")??"")) return new Response(null,{status:403,headers:safeHeaders});
-  const member=p.get("memberId"), rawSection=p.get("section"), requestedWeek=p.get("week");
+  const member=p.get("memberId"), rawSection=p.get("section"), requestedWeek=p.get("week"), booking=p.get("booking");
   const section=rawSection??"week";
   const hasMember=member!==null;
-  const valid=Array.from(p.keys()).every(k=>["memberId","section","week"].includes(k)&&p.getAll(k).length===1) &&
-    (hasMember ? /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(member) && ["week","pay"].includes(section) : rawSection===null && requestedWeek===null) &&
-    (requestedWeek===null || (section==="pay" && isMonday(requestedWeek)));
+  const valid=Array.from(p.keys()).every(k=>["memberId","section","week","booking"].includes(k)&&p.getAll(k).length===1) &&
+    (hasMember ? /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(member) && ["week","pay","sop","checklists"].includes(section) : rawSection===null && requestedWeek===null) &&
+    (requestedWeek===null || (["pay","checklists"].includes(section) && isMonday(requestedWeek))) &&
+    (booking===null || hasMember&&section==="checklists"&&requestedWeek!==null&&/^\d{1,12}:\d{1,12}$/.test(booking));
   try {
     const actor=await readActor();
     if (!actor) {
-      const safeNext=valid && hasMember ? PATH+"?"+new URLSearchParams({memberId:member,section,...(requestedWeek?{week:requestedWeek}:{})}) : PATH;
+      const safeNext=valid && hasMember ? PATH+"?"+new URLSearchParams({memberId:member,section,...(requestedWeek?{week:requestedWeek}:{}),...(booking?{booking}:{})}) : PATH;
       return new Response(null,{status:303,headers:{...safeHeaders,Location:"/login?"+new URLSearchParams({next:safeNext})}});
     }
     if (!canReadPay(actor) || actor.role!=="OWNER") return request.method==="HEAD"?new Response(null,{status:403,headers:safeHeaders}):copy("Only the designated owner can open this view.",403);
@@ -53,16 +54,16 @@ export async function handleStudioPhotographerPreview(request:Request, {
       const result=await bridge(actor,{action:"photographer-preview-members"});
       if (!("photographers" in result)) throw Error();
       const rows=result.photographers.map(item=>`<li><div class="row-title"><a href="${PATH}?${esc(new URLSearchParams({memberId:item.id,section:"week"}).toString())}">${esc(item.name)}</a></div></li>`).join("");
-      return page(`<section class="card"><h2>Choose a photographer</h2><p>See their schedule and My Pay without changing accounts or taking actions for them.</p>${rows?`<ul class="rows">${rows}</ul>`:"<p>No active photographers are available to preview.</p>"}<p><a href="${RETURN}">Back to Pay Review</a></p></section>`);
+      return page(`<section class="card"><h2>Choose a photographer</h2><p>See their schedule, My Pay and Production Standards without changing accounts or taking actions for them.</p>${rows?`<ul class="rows">${rows}</ul>`:"<p>No active photographers are available to preview.</p>"}<p><a href="${RETURN}">Back to Pay Review</a></p></section>`);
     }
-    const view=section==="pay"?"pay":"week";
-    const result=await bridge(actor,{action:"photographer-preview",memberId:member,section:view,...(requestedWeek?{weekStart:requestedWeek}:{})});
+    const view=section==="pay"||section==="sop"||section==="checklists"?section:"week";
+    const result=await bridge(actor,{action:"photographer-preview",memberId:member,section:view,...(requestedWeek?{weekStart:requestedWeek}:{}),...(booking?{booking}:{})});
     if (!("preview" in result) || result.preview.memberId!==member || result.preview.section!==view) throw Error();
-    await audit({actor,memberId:member,section:view,weekStart:result.preview.weekStart});
-    return new Response(result.preview.html,{status:200,headers:{...safeHeaders,"Content-Type":"text/html; charset=utf-8"}});
+    await audit({actor,memberId:member,section:view,weekStart:result.preview.weekStart,...(booking?{booking}:{})});
+    return new Response(result.preview.html,{status:200,headers:{...safeHeaders,...(view==="sop"?{"Content-Security-Policy":safeHeaders["Content-Security-Policy"].replace("img-src 'self'","img-src 'self' https://www.heliosrealestatemedia.com")}:{}),"Content-Type":"text/html; charset=utf-8"}});
   } catch(error) {
     const status=error instanceof TeamPayBridgeError?error.status:503;
-    return status===404?copy("That photographer or pay week is not available to preview.",404):
+    return status===404?copy("That photographer or week is not available to preview.",404):
       status===400?copy("Choose one photographer and a valid view.",400):copy("The photographer view could not be verified. No photographer data was shown.",status);
   }
 }
