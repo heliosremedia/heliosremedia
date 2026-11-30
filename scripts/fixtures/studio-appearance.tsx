@@ -4,7 +4,7 @@ import FeaturedProjectsManager from "../../app/admin/projects/FeaturedProjectsMa
 import PortfolioDiscoverySettingsManager from "../../app/admin/projects/PortfolioDiscoverySettingsManager";
 import AdminShell from "../../app/admin/components/AdminShell";
 export default function Preview() {
- return <AdminShell session={{role:'OWNER',email:'qa@example.com',displayName:'Preview',userId:'preview',sessionVersion:0,workspaceId:'preview',exp:0} as never} initialNavigationFavorites={[]} businessName="Helios Real Estate Media">
+ return <AdminShell session={{role:'OWNER',email:'qa@example.com',displayName:'Preview',userId:'preview',sessionVersion:0,workspaceId:'preview',exp:0} as never} initialNavigationFavorites={[]} canOpenProductionStandards businessName="Helios Real Estate Media">
  <h1 className="text-3xl text-white">Studio appearance preview</h1>
  <p className="mt-3 text-sm text-white/40">Shared workflow controls · local QA only</p>
  <section className="mt-8 rounded-2xl border border-white/10 bg-[#111] p-6">
