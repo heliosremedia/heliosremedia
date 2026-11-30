@@ -1,7 +1,7 @@
 name: Studio appearance synthetic QA
 on:
   pull_request:
-    paths: ['lib/studio-team-pay-review*', 'lib/studio-team-pay-brand.test.ts', 'app/admin/**', 'app/globals.css', 'scripts/*studio*', 'scripts/fixtures/studio-appearance.tsx', '.github/workflows/studio-appearance-qa.yml']
+    paths: ['lib/studio-team-pay-review*', 'lib/studio-team-pay-photographer-preview.ts', 'lib/studio-team-pay-bridge.ts', 'lib/studio-team-pay-production-preview.test.ts', 'lib/studio-team-pay-brand.test.ts', 'app/admin/**', 'app/globals.css', 'scripts/*studio*', 'scripts/fixtures/studio-appearance.tsx', '.github/workflows/studio-appearance-qa.yml']
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
       - run: node scripts/verify-studio-appearance-browser.mjs
       - run: node scripts/verify-studio-standard.mjs
       - run: node scripts/verify-studio-standard-browser.mjs
-      - run: node --experimental-strip-types --test lib/studio-team-pay-review.test.ts lib/studio-team-pay-brand.test.ts lib/studio-team-pay-rate-editor.test.ts
+      - run: node --experimental-strip-types --test lib/studio-team-pay-review.test.ts lib/studio-team-pay-brand.test.ts lib/studio-team-pay-rate-editor.test.ts lib/studio-team-pay-production-preview.test.ts
       - run: node --experimental-strip-types scripts/verify-studio-team-pay-navigation-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()

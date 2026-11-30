@@ -24,7 +24,7 @@ export type WorkRequest =
   | { action: "preflight" }
   | { action: "mail-sink-check" }
   | { action: "photographer-preview-members" }
-  | { action: "photographer-preview"; memberId: string; section: "week" | "pay" | "sop" | "checklists"; weekStart?: string; booking?:string }
+  | { action: "photographer-preview"; memberId: string; section: "week" | "pay" | "sop" | "checklists"; weekStart?: string; booking?:string; guide?:"photography"|"cinematic" }
   | ({ action: "get" | "sources" } & WorkTarget)
   | ({ action: "save"; expectedRevision: number; lines: PayLine[]; ready: boolean; noWork: boolean; reconciled: boolean } & WorkTarget)
   | ({ action: "review"; expectedRevision: number; decision: "approve" } & WorkTarget);

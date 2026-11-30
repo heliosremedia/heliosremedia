@@ -29,3 +29,26 @@ test("owner-only SOP preview forwards exact read scope and records the selected 
  assert.equal((await open("&section=sop",owner,"HEAD")).status,204);
  assert.equal(requests.length,2);
 });
+
+test("a named SOP guide stays within the authenticated read-only SOP preview",async()=>{
+ const requests:WorkRequest[]=[];
+ const bridge=createStudioPayBridge({secret:"a".repeat(50),env:{VERCEL_ENV:"production"},fetcher:async(_url,init)=>{
+  const data=JSON.parse(String(init?.body));requests.push(data);
+  return Response.json({preview:{memberId,section:data.section,weekStart:null,html}});
+ }});
+ const open=(suffix:string,actor:Actor|null=owner)=>handleStudioPhotographerPreview(new Request(pre+suffix),{readActor:async()=>actor,bridge,audit:async()=>{}});
+ for(const guide of ["photography","cinematic"]){
+  assert.equal((await open("&section=sop&guide="+guide)).status,200);
+  const req=requests.at(-1);
+  assert.ok(req?.action==="photographer-preview");
+  assert.equal(req.section,"sop");
+  assert.equal(req.guide,guide);
+ }
+ for(const suffix of ["&section=sop&guide=unknown","&section=week&guide=photography","&section=sop&guide=photography&guide=cinematic"]){
+  assert.equal((await open(suffix)).status,400);
+ }
+ assert.equal(requests.length,2);
+ const signedOut=await open("&section=sop&guide=photography",null);
+ assert.equal(signedOut.status,303);
+ assert.equal(new URL(signedOut.headers.get("location")!,pre).searchParams.get("next"),"/admin/team-pay/photographer-preview?memberId="+memberId+"&section=sop&guide=photography");
+});
