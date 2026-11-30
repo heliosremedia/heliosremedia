@@ -359,3 +359,13 @@ test("pay suggestion projection uses parent-linked tasks of both photographers b
   assert.equal(Object.hasOwn(regular.visits[0]!,'paySuggestions'),false);
   assert.ok(privateFields.every(value=>!JSON.stringify(projected).includes(value)));
 });
+
+
+test("an omitted or malformed parent ID is not proven standalone work",async()=>{
+  const optionsData=mock(()=>answer([order(9,[
+    task(1,hubStaffId,local(weekStart),{productId:264345,parentTaskId:"bad-parent"}),
+    task(2,hubStaffId,local(weekStart),{productId:261098,parentTaskId:undefined}),
+  ])]));
+  const result=await readHubPayWeek({...options(optionsData.fetcher),payOwnerStaffId:otherStaff});
+  assert.deepEqual(result.visits[0]?.paySuggestions,{suggestions:[],review:['unknown_package']});
+});

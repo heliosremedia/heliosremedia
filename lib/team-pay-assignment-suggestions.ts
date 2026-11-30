@@ -33,7 +33,7 @@ export function suggestVisitPay(tasks:readonly HubTask[],visitTaskIds:readonly n
 
   for(const parent of packages){
     const spec=CAPTURE_PACKAGES[parent.productId]!;
-    const children=tasks.filter(t=>t.parentTaskId===parent.taskId);
+    const children=tasks.filter(t=>t.type==='product'&&t.parentTaskId===parent.taskId);
     const local=children.filter(t=>atVisit.has(t.taskId));
     for(const child of local)available.add(child.taskId);
     if(!local.length)continue;
@@ -79,6 +79,8 @@ export function suggestVisitPay(tasks:readonly HubTask[],visitTaskIds:readonly n
       uncertain.add(t.taskId);review.add('ambiguous_package');continue;
     }
     const kind=STANDALONE[t.productId];
+    const duplicates=assigned.filter(a=>!a.parentTaskId&&a.type==='product'&&a.productId===t.productId).length>1;
+    if(kind&&duplicates){review.add('ambiguous_package');continue;}
     if(kind)suggestions.push({kind,taskId:t.taskId,relatedTaskIds:[t.taskId]});
     else review.add('unmapped_work');
   }

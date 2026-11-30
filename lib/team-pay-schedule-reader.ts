@@ -103,7 +103,7 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
      if(!["undone","done"].includes(String(task.taskStatus)))return unavailable;
      const service=forProduction?classifyProductionTask(task,positiveId(task.productId)):null;
      if(service)booked.add(service);
-     if(payOwnerStaffId)payTasks.push({taskId,productId:positiveId(task.productId),parentTaskId:positiveId(task.parentTaskId),
+     if(payOwnerStaffId)payTasks.push({taskId,productId:positiveId(task.productId),parentTaskId:task.parentTaskId===null?0:positiveId(task.parentTaskId)||-1,
       teamMemberId:positiveId(task.teamMemberId),shoot:typeof task.shoot==="string"?task.shoot:null,type:typeof task.type==="string"?task.type:""});
      // The two order-level predicates can match different tasks. Only this single row decides.
      if(positiveId(task.teamMemberId)!==hubStaffId||task.shoot==null)continue;
