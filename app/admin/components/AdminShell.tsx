@@ -14,13 +14,13 @@ export default function AdminShell({
   session,
   initialNavigationFavorites,
   businessName,
-  canOpenProductionStandards,
+  canOpenProductionStandards = false,
 }: Readonly<{
   children: React.ReactNode;
   session: AdminSession;
   initialNavigationFavorites: string[];
   businessName: string;
-  canOpenProductionStandards: boolean;
+  canOpenProductionStandards?: boolean;
 }>) {
   const appearance = useStudioAppearance();
   const [sidebarOpen, setSidebarOpen] = useState(false);
