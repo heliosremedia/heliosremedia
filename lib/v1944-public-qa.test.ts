@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 
 test("portfolio filters require visible media assigned to the selected service", () => {
   const source = read("app/portfolio/page.tsx");
-  assert.match(source, /media:\s*\{\s*some:\s*\{\s*serviceId: selectedService\.id,\s*visibility: "VISIBLE"/s);
+  assert.match(source, /media:\s*\{\s*some:\s*\{\s*serviceId: selectedService\.id,\s*visibility: "VISIBLE"/);
   assert.doesNotMatch(source, /mediaCategory:\s*\{\s*in: selectedMediaCategories/);
 });
 
