@@ -102,6 +102,36 @@ button.primary:disabled{opacity:.5;cursor:not-allowed}
 ul{padding-left:1.25rem}.rows{list-style:none;padding:0;margin:.6rem 0}.rows>li{padding:.8rem 0;border-bottom:1px solid var(--line)}.rows>li:last-child{border-bottom:0}.row-title{display:flex;justify-content:space-between;gap:.65rem;align-items:baseline;min-width:0;flex-wrap:wrap}.row-title a{font-weight:700;text-decoration:none}.row-title a:hover{text-decoration:underline}.row-title h2{margin:0}.badge{background:var(--soft);color:var(--accent);padding:.25rem .65rem;border-radius:999px;font-size:.82rem;white-space:normal}.notice{margin:.6rem 0;border-left:3px solid var(--warm);border-radius:.35rem;padding:.55rem .75rem;background:var(--soft);font-size:.91rem}.correction{white-space:pre-wrap;overflow-wrap:anywhere}.line-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11.9rem,100%),1fr));gap:.65rem;margin-top:.75rem}label{display:block}input:not([type=checkbox]),select{display:block;margin-top:3px;width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--control-border);padding:.5rem;border-radius:.4rem;min-height:44px}input[type=checkbox]{accent-color:var(--accent)}details{margin:.6rem 0;padding:.55rem .75rem;border:1px solid var(--line);border-radius:.55rem}summary{cursor:pointer}.checks label{margin:.65rem 0}[aria-current]{font-weight:700}
 @media(max-width:760px){.studio-shell{display:block}.studio-rail{position:static;height:auto;overflow:visible;padding:0 1rem .65rem}.studio-brandbar{margin:0 -1rem .65rem}.rail-label{display:none}.studio-rail nav{display:flex;flex-wrap:wrap;margin-top:.4rem}.studio-rail nav a{padding-inline:.55rem;font-size:.84rem}.studio-top{min-height:58px;position:relative}.studio-top .studio-context strong{letter-spacing:.1em}.studio-actions{gap:.4rem}.pay-review{padding-top:1.35rem}}
 `;
+const compactPayCss = `
+.studio-mobile-nav{display:none}
+.studio-build{margin:1.65rem 0 0;padding-top:.75rem;border-top:1px solid var(--line);text-align:end;font-size:.69rem}.studio-build a{color:var(--muted)}
+@media(max-width:760px){
+ .studio-shell{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:stretch}
+ .studio-shell>.studio-rail,.studio-shell>.studio-workspace{display:contents}
+ .studio-shell .studio-rail>nav{display:none}
+ .studio-shell .studio-brandbar{grid-area:1/1;margin:0;height:60px;padding:0 .3rem 0 1rem;background:#0d0d0f;min-width:0}
+ .studio-shell .studio-brandbar .studio-mark{inline-size:clamp(7rem,32vw,9rem)}
+ .studio-shell .studio-top{grid-area:1/2;min-height:60px;padding:.35rem 1rem .35rem .3rem;background:#0d0d0f;border-color:rgba(255,255,255,.08)}
+ .studio-shell .studio-context{display:none}
+ .studio-shell .studio-actions :is(.pay-appearance-trigger,.studio-escape){color:#f5f1ea;background:#18181a;border-color:#454549;min-height:44px}
+ .studio-shell .studio-actions :is(.pay-appearance-trigger,.studio-escape):hover{color:white;background:#242426;border-color:var(--warm)}
+ .studio-shell .studio-actions .studio-escape{padding-inline:.65rem}
+ .studio-mobile-nav{display:block;grid-column:1/-1;min-width:0;margin:0;padding:0 1rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--wash)}
+ .studio-mobile-nav>summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;list-style:none;color:var(--ink);font-size:.82rem;font-weight:600}
+ .studio-mobile-nav>summary::-webkit-details-marker{display:none}
+ .studio-mobile-nav>summary::after{content:"";inline-size:.45rem;block-size:.45rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(45deg);margin-inline-end:.4rem}
+ .studio-mobile-nav[open]>summary::after{transform:rotate(225deg)}
+ .studio-mobile-nav nav{display:grid;gap:.15rem;padding-block:0 .5rem}
+ .studio-mobile-nav nav a{display:flex;align-items:center;gap:.5rem;padding:.4rem .65rem;min-height:44px;border-radius:.475rem;color:var(--ink);font-size:.85rem;text-decoration:none}
+ .studio-mobile-nav nav a:is(:hover,[aria-current="page"]){background:var(--hover)}
+ .studio-mobile-nav nav a[aria-current="page"]{box-shadow:inset 2px 0 var(--warm)}
+ .studio-mobile-nav nav svg{inline-size:1rem;block-size:1rem;flex:none}
+ .studio-mobile-nav .studio-pay-tools{display:grid;gap:.1rem;margin-inline-start:.7rem;padding-inline-start:.45rem;border-inline-start:1px solid var(--line)}
+ .studio-shell>.studio-workspace>main{grid-column:1/-1;padding-top:1rem}
+ .studio-shell .review-heading{margin-bottom:1rem}
+}
+.badge-neutral{background:var(--hover);color:var(--muted);border:1px solid var(--line)}
+`;
 const studioBack = '<a class="pay-icon-link studio-escape" href="/admin" aria-label="Back to Studio" title="Back to Studio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span>Studio</span></a>';
 type StudioPayNavigation = { ownerTools?: boolean; rateCards?: boolean };
 
@@ -109,7 +139,7 @@ export function renderStudioPayPage(title: string, content: string, status = 200
   const navIcon = (path: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="${path}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const tools = status < 400 && navigation.ownerTools ? `<div class="studio-pay-tools" role="group" aria-label="Team Pay tools">${navigation.rateCards?`<a href="${esc(ratePath())}"${rateView?' aria-current="page"':''}><span>Rate Cards</span></a>`:""}<a href="${PHOTOGRAPHER_PREVIEW_PATH}"><span>View as Photographer</span></a><a href="${MY_PAY_TRAINING_PATH}"><span>My Pay Training (Sample)</span></a></div>` : "";
   const nav = `<nav aria-label="Studio destinations"><a href="/admin/team-pay"${rateView?'':' aria-current="page"'}>${navIcon("M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm7 0a4 4 0 0 1-3 3.87")}<span>Team Pay Review</span></a>${tools}${status<400?`<a href="/admin/production-standards?open=operations" target="_blank" rel="noopener noreferrer">${navIcon("M8 5H5v16h14V5h-3M9 3h6v4H9zM8.5 13l2 2 5-5")}<span>Production Standards</span></a>`:""}<a href="/admin/production-console">${navIcon("M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6")}<span>Uploader</span></a></nav>`;
-  return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/brand/helios-team-portal.svg?v=1"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script>${rateView?`<script>${rateCardsScript}</script>`:""}<style>${studioCss}${appearanceCss}${rateView?rateCardsCss:""}/* Helios workspace type. Match the Studio dashboard’s display scale and fonts. */
+  return new Response(head ? null : `<!doctype html><html lang="en" data-appearance-surface="studio"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/brand/helios-team-portal.svg?v=1"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f0f10"><title>${esc(title)} | Helios Studio</title><script>${appearanceScript}</script>${rateView?`<script>${rateCardsScript}</script>`:""}<style>${studioCss}${appearanceCss}${rateView?rateCardsCss:""}${compactPayCss}/* Helios workspace type. Match the Studio dashboard’s display scale and fonts. */
 @font-face{font-family:"Cormorant Garamond";src:url(/fonts/workspace-display.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/workspace-body.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{--workspace-display:"Cormorant Garamond",Georgia,serif;--workspace-body:Inter,Arial,sans-serif;--workspace-control:Helios,Arial,sans-serif}
@@ -118,7 +148,7 @@ body :is(button,input,select,textarea), :is(.actions,.helios-nav) a{font-family:
 :is(.review-heading h1){font-family:var(--workspace-display);font-weight:300;font-size:1.875rem;line-height:1.2;letter-spacing:0}
 @media(min-width:640px){:is(.review-heading h1){font-size:2.25rem;line-height:1.1}}
 :is(.pay-review h2){font-family:var(--workspace-display);font-weight:400;line-height:1.15;letter-spacing:0}
-</style></head><body><a class="skip" href="#main">Skip to content</a><div class="studio-shell"><aside class="studio-rail"><div class="studio-brandbar"><div><a class="studio-mark" href="/admin"><img src="/brand/helios-logo.png" width="352" height="92" alt="Helios Real Estate Media"></a><span class="studio-brand-meta"><strong>Team Pay Review</strong><a href="${esc(STUDIO_VERSION_HREF)}"> — ${esc(STUDIO_VERSION)}</a></span></div></div><p class="rail-label">Workspace</p>${nav}</aside><div class="studio-workspace"><header class="studio-top"><div class="studio-context"><strong>Helios Real Estate Media</strong><span>Team Portal</span></div><div class="studio-actions">${appearanceControl}${studioBack}</div></header><main id="main" tabindex="-1" class="pay-review"><header class="review-heading"><p class="eyebrow">Helios Team Portal</p><h1>${esc(title)}</h1><p class="muted">${rateView?"One current rate card per photographer.":"Review photographer visits and manage weekly sign-off."}</p></header>${content}</main></div></div></body></html>`, {
+</style></head><body><a class="skip" href="#main">Skip to content</a><div class="studio-shell"><aside class="studio-rail"><div class="studio-brandbar"><div><a class="studio-mark" href="/admin"><img src="/brand/helios-logo.png" width="352" height="92" alt="Helios Real Estate Media"></a></div></div><p class="rail-label">Workspace</p>${nav}</aside><div class="studio-workspace"><header class="studio-top"><div class="studio-context"><strong>Helios Real Estate Media</strong><span>Team Portal</span></div><div class="studio-actions">${appearanceControl}${studioBack}</div></header><details class="studio-mobile-nav"><summary>Portal menu</summary>${nav}</details><main id="main" tabindex="-1" class="pay-review"><header class="review-heading"><p class="eyebrow">Helios Team Portal</p><h1>${esc(title)}</h1><p class="muted">${rateView?"One current rate card per photographer.":"Review photographer visits and manage weekly sign-off."}</p></header>${content}<footer class="studio-build"><a href="${esc(STUDIO_VERSION_HREF)}" aria-label="Studio version ${esc(STUDIO_VERSION)} and release notes">${esc(STUDIO_VERSION)}</a></footer></main></div></div></body></html>`, {
     status, headers: {...headers, ...(ownForm ? {"Referrer-Policy":"same-origin"} : {}), "Content-Type": "text/html; charset=utf-8" },
   });
 }
@@ -184,7 +214,7 @@ const statusLabel = (w: Week | null) => !w ? "Not prepared" : w.status === "appr
 function listView(queue: ReviewQueue, week: string) {
   const rows = queue.enrolled.filter(row => memberId(row?.id)).map(row => {
     const w = queue.weeks.find(w => w?.memberId === row.id && w.weekStart === week);
-    return `<li><div class="row-title"><a href="${esc(link(week,row.id))}">${esc(row.name)}</a><span class="badge">${esc(statusLabel(w ?? null))}</span></div></li>`;
+    return `<li><div class="row-title"><a href="${esc(link(week,row.id))}">${esc(row.name)}</a><span class="badge${!w?' badge-neutral':''}">${esc(statusLabel(w ?? null))}</span></div></li>`;
   }).join("");
   return `<section class="card"><h2>Photographer reviews</h2>${rows ? `<ul class="rows">${rows}</ul>` : '<p>No photographers are enrolled for this workflow.</p>'}</section>`;
 }
@@ -213,7 +243,7 @@ function detailView(w: Week | null, who: string, week: string, canWrite: boolean
   const lines = w?.lines ?? [];
   const total = lines.length && lines.every(l => Number.isSafeInteger(l.cents) && (l.cents ?? -1) >= 0) ? lines.reduce((a,l) => a + (l.cents ?? 0),0) : null;
   const fields = hidden("memberId",id) + hidden("weekStart",week) + hidden("expectedRevision",w?.revision ?? 0);
-  let body = `<section class="card"><div class="row-title"><h2>${esc(who)}</h2><span class="badge">${esc(statusLabel(w))}</span></div>${w?.correction ? `<p class="notice correction"><strong>Photographer correction:</strong> ${esc(w.correction)}</p>` : ""}${lines.length ? `<ul class="rows">${lines.map(l=>`<li><div class="row-title"><strong>${esc(l.label)}</strong><span>${l.cents == null ? "Rate needs review" : esc(money(l.cents))}</span></div><span class="muted">${esc(l.date)} · ${esc(kinds[l.kind] ?? l.kind)} · ${esc(l.serviceRef)}${l.address ? ` · ${esc(l.address)}` : ""}</span>${l.reason ? `<div class="muted">Rate note: ${esc(l.reason)}</div>` : ""}</li>`).join("")}</ul>` : `<p>${w?.noWork ? "No eligible work was confirmed for this week." : "No pay lines have been prepared."}</p>`}<p><strong>${total !== null ? `Total: ${esc(money(total))}` : w?.noWork ? "Total: $0.00" : "Total pending review"}</strong></p>${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}`;
+  let body = `<section class="card"><div class="row-title"><h2>${esc(who)}</h2><span class="badge${!w?' badge-neutral':''}">${esc(statusLabel(w))}</span></div>${w?.correction ? `<p class="notice correction"><strong>Photographer correction:</strong> ${esc(w.correction)}</p>` : ""}${lines.length ? `<ul class="rows">${lines.map(l=>`<li><div class="row-title"><strong>${esc(l.label)}</strong><span>${l.cents == null ? "Rate needs review" : esc(money(l.cents))}</span></div><span class="muted">${esc(l.date)} · ${esc(kinds[l.kind] ?? l.kind)} · ${esc(l.serviceRef)}${l.address ? ` · ${esc(l.address)}` : ""}</span>${l.reason ? `<div class="muted">Rate note: ${esc(l.reason)}</div>` : ""}</li>`).join("")}</ul>` : `<p>${w?.noWork ? "No eligible work was confirmed for this week." : "No pay lines have been prepared."}</p>`}<p><strong>${total !== null ? `Total: ${esc(money(total))}` : w?.noWork ? "Total: $0.00" : "Total pending review"}</strong></p>${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}`;
   if (canWrite && w?.status === "submitted") {
     body += `<form method="post" action="${PATH}">${fields}${hidden("action","review")}<p><label><input type="checkbox" name="confirmApproval" value="yes" required> I checked this exact signed revision. Approval does not issue payment.</label></p><button class="primary">Approve signed revision</button></form>`;
   }

@@ -38,6 +38,14 @@ try {
    const logo=page.getByRole('img',{name:'Helios Real Estate Media'});
    await logo.evaluate(img=>img.decode());
    assert.ok(await logo.evaluate(img=>img.naturalWidth>0&&img.getBoundingClientRect().height>=34));
+   const menu=page.locator('.studio-mobile-nav');
+   assert.equal(await page.locator('.studio-brandbar').getByText(/v\d+\.\d+/i).count(),0);
+   assert.equal(await page.locator('.studio-build a').count(),1);
+   if(width<=760){
+    assert.equal(await menu.evaluate(el=>el.open),false);
+    assert.ok(await page.locator('main h1').evaluate(el=>el.getBoundingClientRect().top<155));
+    await page.getByText('Portal menu',{exact:true}).click();
+   }
    const nav=page.getByRole('navigation',{name:'Studio destinations'});
    assert.deepEqual(await nav.getByRole('link').allTextContents(),['Team Pay Review','Rate Cards','View as Photographer','My Pay Training (Sample)','Production Standards','Uploader']);
    assert.equal(await page.locator('main').getByRole('link',{name:'View as Photographer'}).count(),0);
@@ -47,6 +55,7 @@ try {
    assert.equal(page.url(),origin);
    await popup.close();
    await nav.getByRole('link',{name:'Rate Cards'}).click();
+   if(width<=760)await page.getByText('Portal menu',{exact:true}).click();
    assert.equal(await nav.getByRole('link',{name:'Rate Cards'}).getAttribute('aria-current'),'page');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    if(label!=='compact')await page.screenshot({path:'.studio-appearance-qa/team-pay-sidebar-'+label+'-'+colorScheme+'.png',animations:'disabled'});
