@@ -51,9 +51,10 @@ export async function studioTeamPaySchedule(request:Request,{
   const expected=createHmac("sha256",secret).update(STUDIO_TEAM_PAY_SCHEDULE_PATH+"\n"+stamp+"\n"+text).digest();
   if(!timingSafeEqual(expected,Buffer.from(signature,"hex")))return deny();
   const body=JSON.parse(text);
-  if(!body||Object.keys(body).sort().join(",")!=="action,memberId,weekStart"||!["team-pay-schedule","team-production-schedule"].includes(body.action)||
+  if(!body||Object.keys(body).sort().join(",")!=="action,memberId,weekStart"||!["team-pay-schedule","team-production-schedule","team-pay-suggestions"].includes(body.action)||
    typeof body.memberId!=="string"||!targetPattern.test(body.memberId))return deny();
   const forProduction=body.action==="team-production-schedule";
+  const requestSuggestions=body.action==="team-pay-suggestions";
   const week=payWeek(body.weekStart);
   const day=86_400_000, limit=Date.parse(currentPayWeek(now)+"T00:00:00Z");
   const delta=week?Date.parse(week.from+"T00:00:00Z")-limit:Infinity;
@@ -62,10 +63,13 @@ export async function studioTeamPaySchedule(request:Request,{
    return safe(400,{state:"invalid_week"});
   const mapped=mappings(env.PORTAL_TEAM_HDPH_STAFF_MAP).get(body.memberId);
   if(!mapped)return deny();
+  const payOwnerStaffId=requestSuggestions?positiveId(env.TEAM_PAY_HD_OWNER_STAFF_ID):0;
+  if(requestSuggestions&&(env.TEAM_PAY_HUB_SUGGESTIONS_ENABLED!=="true"||!payOwnerStaffId))return safe(503,{state:"unavailable"});
+  if(requestSuggestions&&mapped===payOwnerStaffId)return deny();
   const token=env.HDPH_V3_TOKEN?.trim(),brandId=positiveId(env.HDPH_SUMMARY_BRAND_ID);
   if(!token||!brandId||!env.TEAM_PAY_WORKSPACE_ID||env.HDPH_SUMMARY_WORKSPACE_ID!==env.TEAM_PAY_WORKSPACE_ID||
    env.PORTAL_TEAM_HDPH_TIME_ZONE!=="America/Denver")return safe(503,{state:"unavailable"});
-  const result=await readWeek({token,brandId,hubStaffId:mapped,weekStart:week.from,...(forProduction?{forProduction:true}:{})});
+  const result=await readWeek({token,brandId,hubStaffId:mapped,weekStart:week.from,...(forProduction?{forProduction:true}:{}),...(payOwnerStaffId?{payOwnerStaffId}:{})});
   if(result.state!=="ready")return safe(503,{state:"unavailable"});
   return safe(200,{state:"ready",week,visits:result.visits});
  }catch{return safe(503,{state:"unavailable"});}

@@ -30,8 +30,18 @@ export type WorkRequest =
   | ({ action: "review"; expectedRevision: number; decision: "approve" } & WorkTarget);
 export type Week = WorkTarget & { revision: number; status: "draft" | "submitted" | "approved"; ready: boolean; lines: PayLine[]; noWork?: boolean; correction?: string | null; submittedAt?: string | null };
 export type ReviewQueue = { enrolled: Array<{ id: string; name: string }>; weeks: Week[] };
-export type SourceVisit = { date: string; address: string; timeLabel: string; refs: string[] };
-export type PaySource = { state: "ready" | "unavailable"; visits: SourceVisit[] };
+export const payAssignmentReviewLabels={
+  unknown_package:"Unmapped package or unlinked task",
+  ambiguous_package:"More than one possible package assignment",
+  missing_coverage:"Missing a named or scheduled core assignment",
+  unmapped_work:"Additional work needs confirmation",
+  tier_ineligible:"The role is not enabled for this tier",
+  rate_missing:"No rate on the shoot date",
+} as const;
+export type AssignmentSuggestion = {kind:Exclude<PayKind,"miscellaneous">;ref:string;cents:number|null;relatedRefs:string[]};
+export type SourceVisit = {date:string;address:string;timeLabel:string;refs:string[];suggestions?:AssignmentSuggestion[];
+  assignmentReview?:Array<keyof typeof payAssignmentReviewLabels>};
+export type PaySource = { state: "ready" | "unavailable"; visits: SourceVisit[]; suggestionState?: "ready" | "unavailable" };
 const preflightBooleans = [
   "configured", "bridgeReady", "storeReady", "sourceReady", "senderConfigured", "senderVerified", "ownerRecipientReady",
   "writesEnabled", "emailsEnabled",
@@ -188,9 +198,24 @@ export function createStudioPayBridge({
             row.date >= request.weekStart && row.date <= lastDay && new Date(row.date + "T00:00:00Z").toISOString().slice(0,10) === row.date;
           if (!validDate || !text(row.address,250) || !text(row.timeLabel,70) || !Array.isArray(row.refs) || row.refs.length > 120 ||
             row.refs.some(ref => typeof ref !== "string" || !/^[1-9]\d{0,15}:[1-9]\d{0,15}$/.test(ref))) throw Error();
-          return { date:row.date, address:row.address, timeLabel:row.timeLabel, refs:row.refs };
+          const base={date:row.date,address:row.address,timeLabel:row.timeLabel,refs:row.refs};
+          if(actor.role!=="OWNER"||source.suggestionState!=="ready")return base;
+          const kinds=new Set(["basic","pro","luxe","photos_only","video_only","split_photo","split_video","drone_only","zillow_3d","real_twilight"]);
+          const seen=new Set<string>();
+          if(!Array.isArray(row.suggestions)||row.suggestions.length>40||!Array.isArray(row.assignmentReview)||
+             row.assignmentReview.length>6||row.assignmentReview.some(code=>!Object.hasOwn(payAssignmentReviewLabels,code)))throw Error();
+          const suggestions=row.suggestions.map(s=>{
+            if(!s||!kinds.has(s.kind)||!row.refs.includes(s.ref)||seen.has(s.ref)||
+               (s.cents!==null&&(!Number.isSafeInteger(s.cents)||s.cents<0||s.cents>10_000_000))||
+               !Array.isArray(s.relatedRefs)||!s.relatedRefs.includes(s.ref)||s.relatedRefs.length>row.refs.length||
+               s.relatedRefs.some(ref=>!row.refs.includes(ref)))throw Error();
+            seen.add(s.ref);
+            return {kind:s.kind,ref:s.ref,cents:s.cents,relatedRefs:s.relatedRefs};
+          });
+          return {...base,suggestions,assignmentReview:row.assignmentReview};
         });
-        return { source: { state: "ready", visits } };
+        const suggestionState=actor.role==="OWNER"&&["ready","unavailable"].includes(source.suggestionState)?source.suggestionState:undefined;
+        return {source:{state:"ready",visits,...(suggestionState?{suggestionState}:{})}};
       }
       if (value.week === null && request.action === "get") return { week: null };
       if (value.week?.memberId !== request.memberId || value.week?.weekStart !== request.weekStart || !Number.isSafeInteger(value.week?.revision)) throw Error();
