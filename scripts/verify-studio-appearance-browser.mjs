@@ -176,11 +176,61 @@ try {
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.keyboard.press('Escape');
  }
- await page.setViewportSize({width:390,height:844});
+ // Exercise the actual shell rather than clearing the open drawer with reload.
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:844});
+  const menuButton=page.locator('button[aria-label="Open navigation"]');
+  const drawer=page.getByRole('dialog',{name:'Studio navigation',exact:true});
+  const drawerAside=page.locator('#studio-navigation');
+  await drawerAside.waitFor({state:'hidden'});
+  assert.equal(await drawerAside.getByRole('link',{name:'Dashboard',exact:true}).count(),0);
+  assert.equal(await menuButton.getAttribute('aria-expanded'),'false');
+  const topbar=menuButton.locator('xpath=ancestor::header');
+  assert.ok((await topbar.boundingBox()).height<=64);
+  for(const target of [menuButton,topbar.getByRole('button',{name:/^Appearance:/}),topbar.getByRole('button',{name:'Sign out'}),topbar.getByRole('link',{name:'New Project'})]){
+   const rect=await target.boundingBox();
+   assert.ok(rect.width>=44&&rect.height>=44&&rect.x>=0&&rect.x+rect.width<=width);
+  }
+  await menuButton.click();
+  await drawer.waitFor();
+  const close=drawer.getByRole('button',{name:'Close navigation',exact:true});
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Close navigation');
+  assert.equal(await menuButton.getAttribute('aria-expanded'),'true');
+  assert.equal(await drawer.getAttribute('aria-modal'),'true');
+  assert.ok((await close.boundingBox()).height>=44);
+  assert.equal(await drawer.getByRole('button',{name:/^Appearance:/}).count(),0);
+  assert.equal(await page.locator('main').evaluate(el=>!!el.closest('[inert]')),true);
+  await page.waitForFunction(()=>document.body.style.overflow==='hidden');
+  assert.equal(await drawer.locator(':scope > div').first().getByRole('link',{name:/release notes/}).count(),0);
+  const releaseNotes=drawer.getByRole('link',{name:/^Studio release notes, version /});
+  assert.match(await releaseNotes.getAttribute('href'),/^\/admin\/release-notes(?:\/[^/]+)?$/);
+  await releaseNotes.focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await drawer.getByRole('link',{name:'HELIOS',exact:true}).evaluate(el=>document.activeElement===el),true);
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await releaseNotes.evaluate(el=>document.activeElement===el),true);
+  await page.keyboard.press('Escape');
+  await drawerAside.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Open navigation'&&document.body.style.overflow!=='hidden');
+  assert.equal(await menuButton.getAttribute('aria-expanded'),'false');
+  await menuButton.click();
+  await drawer.waitFor();
+  // Let the overlay leave the drawer's horizontal bounds before clicking it.
+  await page.waitForFunction(()=>document.querySelector('#studio-navigation').getBoundingClientRect().left===0);
+  await page.mouse.click(width-8,420);
+  await drawerAside.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Open navigation');
+  await menuButton.click();
+  await drawer.getByRole('button',{name:'Close navigation',exact:true}).click();
+  await drawerAside.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }
  await page.getByRole('button',{name:'Open navigation',exact:true}).click();
- assert.equal(await page.locator('aside').getByRole('button',{name:/^Appearance:/}).count(),0);
- await page.goto(url);
- await page.reload(); // A fresh shell prevents the earlier drawer test from intercepting mobile actions.
+ await page.setViewportSize({width:1280,height:844});
+ await page.waitForFunction(()=>!document.querySelector('main')?.closest('[inert]')&&document.body.style.overflow!=='hidden');
+ assert.equal(await page.getByRole('dialog',{name:'Studio navigation',exact:true}).count(),0);
+ assert.equal(await page.locator('#studio-navigation').getByRole('navigation',{name:'Workspace'}).isVisible(),true);
+ await page.setViewportSize({width:390,height:844});
  await trigger(page).waitFor();
  let invitationsCreated=0;
  await page.route('**/api/admin/users',async route=>{

@@ -65,6 +65,8 @@ test("dashboard cards share Helios headings and do not stretch collapsed neighbo
   assert.match(organizer, /import AdminCardHeading/);
   assert.match(organizer, /<AdminCardHeading inline eyebrow=\{cardEyebrows\[id\]\} title=\{card.title\}/);
   assert.match(organizer, /grid items-start gap-4/);
+  assert.match(organizer, /grid-cols-\[minmax\(0,1fr\)_2\.75rem\] items-start/);
+  assert.match(organizer, /<AdminCardToggle[^\n]+\n\s+\{organizing \? <div className="col-span-2/);
   assert.doesNotMatch(organizer, /collapsed && card.summary|truncate text-xs text-white\/35/);
 });
 
