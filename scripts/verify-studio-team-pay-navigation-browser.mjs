@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {renderStudioPayPage} from '../lib/studio-team-pay-review.ts';
+import {serveStudioTeamPortalSample} from '../lib/team-portal-owner-sample.ts';
 
 const app=createServer(async(req,res)=>{
  if(/^\/fonts\/(?:helios\.otf|heliosbold\.ttf|workspace-(?:display|body)\.woff2)$/.test(req.url??'')){
@@ -18,6 +19,12 @@ const app=createServer(async(req,res)=>{
  if(req.url?.startsWith('/admin/production-standards?')){
   res.setHeader('Content-Type','text/html; charset=utf-8');
   return res.end('<h1>Production Standards handoff</h1>');
+ }
+ if(req.url==='/admin/team-portal-sample'||req.url?.startsWith('/admin/team-portal-sample/')){
+  const key=req.url.slice('/admin/team-portal-sample'.length).replace(/^\//,'');
+  const result=await serveStudioTeamPortalSample(new Request('http://127.0.0.1'+req.url),key?[key]:[],async()=>({role:'OWNER',email:'fixture@example.test',workspaceId:'fixture'}),'fixture@example.test');
+  for(const [name,value] of result.headers)res.setHeader(name,value);
+  res.statusCode=result.status;return res.end(await result.text());
  }
  const rate=req.url?.includes('view=rates')??false;
  const result=renderStudioPayPage(rate?'Rate Cards':'Team Pay Review','<p>Fixture pay review</p>',200,false,false,rate,{ownerTools:true,rateCards:true});
@@ -58,7 +65,16 @@ try {
    if(width<=760)await page.getByText('Portal menu',{exact:true}).click();
    assert.equal(await nav.getByRole('link',{name:'Rate Cards'}).getAttribute('aria-current'),'page');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if(label==='mobile')await page.screenshot({path:'.studio-appearance-qa/team-pay-rate-menu-mobile-'+colorScheme+'.png',animations:'disabled'});
    if(label!=='compact')await page.screenshot({path:'.studio-appearance-qa/team-pay-sidebar-'+label+'-'+colorScheme+'.png',animations:'disabled'});
+   if(width<=760)for(const [path,name] of [['','This Week'],['/my-pay.html','My Pay']]){
+    const result=await page.goto(base+'/admin/team-portal-sample'+path);
+    assert.equal(result?.status(),200);
+    await page.getByRole('heading',{name,exact:true}).waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(await page.locator('nav[aria-label="Team Portal"] a').evaluateAll(links=>links.every(link=>{const r=link.getBoundingClientRect();return r.height>=43&&r.left>=0&&r.right<=innerWidth+1;})));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   }
    await context.close();
   }
  }
