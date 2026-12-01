@@ -13,8 +13,8 @@ import { chromium } from 'playwright';
 const output=path.resolve('.studio-appearance-qa');
 await fs.mkdir(output,{recursive:true});
 const nextMocks={name:'next-router-fixture',setup(b){
- b.onResolve({filter:/^next\/(navigation|link)$/},args=>({path:args.path,namespace:'mock'}));
- b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path.endsWith('navigation')?'export const usePathname=()=>"/admin"; export const useRouter=()=>({replace(){},refresh(){}});':'import React from "react"; export default function Link({children,...props}){return React.createElement("a",props,children)}',resolveDir:process.cwd()}));
+ b.onResolve({filter:/^next\/(navigation|link|image)$/},args=>({path:args.path,namespace:'mock'}));
+ b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path.endsWith('navigation')?'export const usePathname=()=>"/admin"; export const useRouter=()=>({replace(){},refresh(){}});':args.path.endsWith('image')?'import React from "react"; export default function Image({fill,sizes,...props}){return React.createElement("img",props)}':'import React from "react"; export default function Link({children,...props}){return React.createElement("a",props,children)}',resolveDir:process.cwd()}));
  b.onLoad({filter:/(?:UserManager|service-costs)\.module\.css$/},()=>({contents:'export default new Proxy({}, {get:(_target,key)=>String(key)});',loader:'js'}));
  b.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));
 }};
@@ -311,6 +311,47 @@ try {
  await page.goto(url+'#projects-workspace-organization');
  await page.waitForFunction(()=>document.getElementById('projects-workspace-tab-organization')?.getAttribute('aria-selected')==='true');
  console.log('PASS: Projects/Organization tabs, real editor draft preservation, search preservation, no tab writes, keyboard, anchors, responsive tab bounds.');
+ // Real ProjectListManager: one sortable dataset, mobile cards and desktop table.
+ await projectsTab.click();
+ const projectList=page.getByRole('table',{name:'Portfolio projects'});
+ const published=projectList.locator('tr[data-project-id="fixture-current-project"]');
+ const draft=projectList.locator('tr[data-project-id="fixture-draft-project"]');
+ assert.equal(await projectList.getByRole('columnheader',{name:'Location'}).isVisible(),true);
+ assert.equal(await published.evaluate(el=>getComputedStyle(el).display),'table-row');
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await projectList.getByRole('columnheader',{name:'Location'}).count(),0);
+  for(const mode of ['Day','Night']){
+   await choose(page,mode);
+   assert.equal(await published.evaluate(el=>getComputedStyle(el).display),'grid');
+   await published.getByText('A long fixture listing title for mobile wrapping',{exact:true}).scrollIntoViewIfNeeded();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   for(const control of [published.getByRole('link',{name:'Edit A long fixture listing title for mobile wrapping'}),published.getByRole('link',{name:/View Insights/}),published.getByText('Edit →'),draft.getByRole('button',{name:'Delete Draft'})]){
+    const box=await control.boundingBox();
+    assert.ok(box.width>0&&box.height>=44&&box.x>=0&&box.x+box.width<=width, `Project control ${control} at ${width}px (${mode}): ${JSON.stringify(box)}`);
+    assert.equal(await control.evaluate(el=>!el.matches('.admin-btn-link,.admin-btn-link-destructive')||parseFloat(getComputedStyle(el).fontSize)>=10),true);
+   }
+   if(width===390)await projectList.screenshot({path:`${output}/projects-mobile-${mode.toLowerCase()}.png`,animations:'disabled'});
+  }
+ }
+ await page.unroute('**/api/admin/**');
+ let projectOrderWrites=0;
+ await page.route('**/api/admin/projects/order',async route=>{
+  assert.equal(route.request().method(),'PATCH');
+  assert.deepEqual(route.request().postDataJSON(),{projectIds:['offscreen-a','fixture-draft-project','fixture-current-project','offscreen-b']});
+  projectOrderWrites+=1;
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:true})});
+ });
+ await page.getByRole('button',{name:'Select',exact:true}).click();
+ await draft.getByRole('checkbox',{name:'Select Fixture Secluded Orchard Draft'}).check();
+ await draft.getByText('Fixture Secluded Orchard Draft',{exact:true}).scrollIntoViewIfNeeded();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.getByRole('button',{name:'Move top',exact:true}).click();
+ await page.getByText('Project order saved. The portfolio now uses this order.',{exact:true}).waitFor();
+ assert.deepEqual(await projectList.locator('tr[data-project-id]').evaluateAll(rows=>rows.map(row=>row.dataset.projectId)),['fixture-draft-project','fixture-current-project']);
+ assert.equal(projectOrderWrites,1);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: same project rows reflow on mobile, actions fit, desktop table intact, and bulk selection/reorder keeps offscreen IDs.');
  // Bootstrap must also preserve stored Night before hydration can execute.
  const noHydration=await context.newPage();await noHydration.route('**/client.js',r=>r.abort());
  await noHydration.addInitScript(()=>localStorage.setItem('helios-studio-appearance','night'));
