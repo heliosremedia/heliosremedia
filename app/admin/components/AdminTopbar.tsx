@@ -1,10 +1,13 @@
 import Link from "next/link";
+import type { RefObject } from "react";
 import type { AdminSession } from "@/lib/auth/session";
 import LogoutButton from "./LogoutButton";
 import StudioAppearanceControl from "./StudioAppearance";
 
 type AdminTopbarProps = {
   onMenuOpen: () => void;
+  mobileMenuRef: RefObject<HTMLButtonElement | null>;
+  mobileMenuOpen: boolean;
   desktopHidden: boolean;
   onDesktopToggle: () => void;
   session: AdminSession;
@@ -13,14 +16,16 @@ type AdminTopbarProps = {
 
 export default function AdminTopbar({
   onMenuOpen,
+  mobileMenuRef,
+  mobileMenuOpen,
   desktopHidden,
   onDesktopToggle,
   session,
   businessName,
 }: AdminTopbarProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-white/[0.08] bg-[#09090a]/90 px-5 backdrop-blur-xl sm:px-8 lg:px-10">
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#09090a]/90 px-4 backdrop-blur-xl sm:h-20 sm:px-8 lg:px-10">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-4">
         <button
           type="button"
           aria-label={desktopHidden ? "Show sidebar" : "Hide sidebar"}
@@ -36,9 +41,12 @@ export default function AdminTopbar({
         </button>
         <button
           type="button"
+          ref={mobileMenuRef}
           aria-label="Open navigation"
+          aria-controls="studio-navigation"
+          aria-expanded={mobileMenuOpen}
           onClick={onMenuOpen}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-white/70 transition hover:border-white/20 hover:text-white lg:hidden"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 text-white/70 transition hover:border-white/20 hover:text-white lg:hidden"
         >
           <svg
             aria-hidden="true"
@@ -54,6 +62,8 @@ export default function AdminTopbar({
             />
           </svg>
         </button>
+
+        <p className="truncate text-xs font-semibold text-white/80 sm:hidden">Studio</p>
 
         <div className="hidden min-w-0 sm:block">
           <p className="text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-white/30">
@@ -72,7 +82,8 @@ export default function AdminTopbar({
         <LogoutButton />
         <Link
           href="/admin/projects/new"
-          className="group admin-btn-primary"
+          className="group admin-btn-primary max-sm:h-11! max-sm:min-h-11! max-sm:px-3!"
+          aria-label="New Project"
         >
         <svg
           aria-hidden="true"

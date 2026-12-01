@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import type { AdminRole } from "@/app/generated/prisma/client";
 import { STUDIO_VERSION, STUDIO_VERSION_HREF } from "@/lib/version";
 
@@ -11,6 +11,7 @@ type AdminSidebarProps = {
   isOpen: boolean;
   desktopHidden: boolean;
   onClose: () => void;
+  onDismiss: () => void;
   role: AdminRole;
   initialFavorites: string[];
   canOpenProductionStandards: boolean;
@@ -454,11 +455,36 @@ export default function AdminSidebar({
   isOpen,
   desktopHidden,
   onClose,
+  onDismiss,
   role,
   initialFavorites,
   canOpenProductionStandards,
 }: AdminSidebarProps) {
   const pathname = usePathname();
+  const drawerClose = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (isOpen) drawerClose.current?.focus({ preventScroll: true });
+  }, [isOpen]);
+
+  function handleDrawerKey(event: KeyboardEvent<HTMLElement>) {
+    if (!isOpen || event.defaultPrevented) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onDismiss();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+      "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]"
+    )).filter((control) => control.tabIndex >= 0 && control.getClientRects().length > 0);
+    const first = stops[0], last = stops[stops.length - 1];
+    if (!first || !last) return;
+    const atBoundary = event.shiftKey ? document.activeElement === first : document.activeElement === last;
+    if (atBoundary) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
   const activeGroup = getActiveGroup(pathname);
   const [openGroup, setOpenGroup] = useState<string | null>(activeGroup);
   const [favorites, setFavorites] = useState(initialFavorites);
@@ -555,24 +581,28 @@ export default function AdminSidebar({
   }
   return (
     <>
-      <button
-        type="button"
-        aria-label="Close navigation"
-        onClick={onClose}
-        className={`fixed inset-0 z-40 bg-black/75 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
-          isOpen
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0"
-        }`}
-      />
+      {isOpen && (
+        <button
+          type="button"
+          aria-hidden="true"
+          tabIndex={-1}
+          data-studio-nav-backdrop
+          onClick={onDismiss}
+          className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm lg:hidden"
+        />
+      )}
 
       <aside
         id="studio-navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-white/[0.08] bg-[#0d0d0f] transition-transform duration-300 ease-[var(--ease-luxury)] ${desktopHidden ? "lg:hidden" : "lg:translate-x-0"} ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        role={isOpen ? "dialog" : undefined}
+        aria-modal={isOpen ? true : undefined}
+        aria-label={isOpen ? "Studio navigation" : undefined}
+        onKeyDown={handleDrawerKey}
+        className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-white/[0.08] bg-[#0d0d0f] transition-transform duration-300 ease-[var(--ease-luxury)] motion-reduce:transition-none ${desktopHidden ? "lg:hidden" : "lg:visible lg:translate-x-0"} ${
+          isOpen ? "visible translate-x-0" : "invisible -translate-x-full"
         }`}
       >
-        <div className="flex h-[4.5rem] items-center justify-between border-b border-white/[0.08] px-6">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.08] px-5 lg:h-[4.5rem] lg:px-6">
           <div>
           <Link href="/admin" onClick={onClose}>
             <span className="font-helios text-lg tracking-[0.12em] text-white">
@@ -581,15 +611,15 @@ export default function AdminSidebar({
           </Link>
             <span className="mt-1 block text-[0.54rem] font-semibold uppercase tracking-[0.2em]">
               <span className="text-[var(--helios-orange)]">STUDIO ADMIN</span>
-              <Link href={STUDIO_VERSION_HREF} onClick={onClose} className="text-white/35 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--helios-orange)]"> — {STUDIO_VERSION}</Link>
             </span>
           </div>
 
           <button
             type="button"
+            ref={drawerClose}
             aria-label="Close navigation"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/60 transition hover:border-white/20 hover:text-white lg:hidden"
+            onClick={onDismiss}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 text-white/75 transition hover:border-white/20 hover:text-white lg:hidden"
           >
             <svg
               aria-hidden="true"
@@ -607,7 +637,7 @@ export default function AdminSidebar({
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 [scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin]">
+        <nav aria-label="Workspace" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 [scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin]">
           <p className="px-3 text-[0.58rem] font-semibold uppercase tracking-[0.24em] text-white/30">
             Workspace
           </p>
@@ -756,7 +786,7 @@ export default function AdminSidebar({
           </p>
         </nav>
 
-        <div className="border-t border-white/[0.08] p-4">
+        <div className="shrink-0 border-t border-white/[0.08] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Link
             href="/"
             target="_blank"
@@ -794,6 +824,9 @@ export default function AdminSidebar({
               </svg>
             </a>
           )}
+          <Link href={STUDIO_VERSION_HREF} onClick={onClose} aria-label={`Studio release notes, version ${STUDIO_VERSION}`} className="mt-2 flex min-h-11 items-center px-4 text-xs text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--helios-orange)]">
+            Release notes · {STUDIO_VERSION}
+          </Link>
         </div>
       </aside>
     </>
