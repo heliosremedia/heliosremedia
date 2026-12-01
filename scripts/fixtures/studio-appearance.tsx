@@ -2,6 +2,7 @@ import UserManager from "../../app/admin/users/UserManager";
 import AdminWorkspaceTabs from "../../app/admin/components/AdminWorkspaceTabs";
 import FeaturedProjectsManager from "../../app/admin/projects/FeaturedProjectsManager";
 import PortfolioDiscoverySettingsManager from "../../app/admin/projects/PortfolioDiscoverySettingsManager";
+import ProjectListManager from "../../app/admin/projects/ProjectListManager";
 import { AdminPageHeader } from "../../app/admin/components/AdminPageLayout";
 import CostRegister from "../../app/admin/service-costs/CostRegister";
 import serviceCosts from "../../app/admin/service-costs/service-costs.module.css";
@@ -29,7 +30,13 @@ export default function Preview({showCostRegister = false}: {showCostRegister?: 
  <div className="mt-6 text-sm text-emerald-200">Verified successfully</div><div className="mt-2 text-sm text-red-300">Action required</div>
  </section>
  <AdminWorkspaceTabs id="projects-workspace" label="Projects workspace sections" tabs={[
-   {id:"projects",label:"Projects",hashAliases:["project-results"],content:<section id="project-results"><label>Search fixture projects<input aria-label="Search fixture projects" /></label><p>Project list fixture</p></section>},
+   {id:"projects",label:"Projects",hashAliases:["project-results"],content:<section id="project-results">
+     <label>Search fixture projects<input aria-label="Search fixture projects" /></label>
+     <ProjectListManager initialProjects={[
+      {id:"fixture-current-project",title:"A long fixture listing title for mobile wrapping",slug:"fixture-current",shortDescription:"A published portfolio preview",location:"Northern Colorado Foothills",status:"PUBLISHED",featured:true,updatedAt:"Nov 29, 2026",mediaCount:24,thumbnailUrl:null,thumbnailAlt:""},
+      {id:"fixture-draft-project",title:"Fixture Secluded Orchard Draft",slug:"fixture-draft",shortDescription:null,location:"Fort Collins, Colorado",status:"DRAFT",featured:false,updatedAt:"Nov 21, 2026",mediaCount:0,thumbnailUrl:null,thumbnailAlt:""},
+     ]} allProjectIds={["offscreen-a","fixture-current-project","fixture-draft-project","offscreen-b"]} hasFilters={false} pageStart={0} returnTo="/admin/projects" rangeLabel="2 projects" />
+   </section>},
    {id:"organization",label:"Portfolio Organization",content:<>
      <FeaturedProjectsManager initialFeatured={[{id:"qa-project",title:"QA Villa",slug:"qa-villa"}]} candidates={[{id:"qa-project",title:"QA Villa",slug:"qa-villa"}]} overLimitCount={1} />
      <PortfolioDiscoverySettingsManager initialSettings={{photoEnabled:true,filmEnabled:true,photoButtonLabel:"Browse All Photography",filmButtonLabel:"Watch All Films",photoOrderingMode:"ROTATING_MIX",filmOrderingMode:"ROTATING_MIX",initialItemCount:24,excludedProjectIds:[],excludedMediaIds:[]}} projects={[]} media={[]} />
