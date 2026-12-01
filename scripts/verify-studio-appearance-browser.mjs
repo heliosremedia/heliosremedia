@@ -329,6 +329,7 @@ try {
    for(const control of [published.getByRole('link',{name:'Edit A long fixture listing title for mobile wrapping'}),published.getByRole('link',{name:/View Insights/}),published.getByText('Edit →'),draft.getByRole('button',{name:'Delete Draft'})]){
     const box=await control.boundingBox();
     assert.ok(box.width>0&&box.height>=44&&box.x>=0&&box.x+box.width<=width, `Project control ${control} at ${width}px (${mode}): ${JSON.stringify(box)}`);
+    assert.equal(await control.evaluate(el=>!el.matches('.admin-btn-link,.admin-btn-link-destructive')||parseFloat(getComputedStyle(el).fontSize)>=10),true);
    }
    if(width===390)await projectList.screenshot({path:`${output}/projects-mobile-${mode.toLowerCase()}.png`,animations:'disabled'});
   }
