@@ -2,6 +2,21 @@ import { gunzipSync } from "node:zlib";
 import { sampleAssets } from "./team-portal-owner-sample-assets.ts";
 
 const sampleRoot = "/admin/team-portal-sample";
+const sampleMobileCss = `
+@media(max-width:760px){
+ html[data-studio-sample] body>.top,html[data-studio-sample] .shell>.side{background:#0d0d0f;color:#f5f1ea}
+ html[data-studio-sample] body>.top .top-inner,html[data-studio-sample] .shell>.side{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .6rem;padding:.6rem 1rem;min-width:0}
+ html[data-studio-sample] .shell{display:block}
+ html[data-studio-sample] .top-inner .brand-logo,html[data-studio-sample] .side .brand-logo{inline-size:clamp(6.5rem,32vw,8.5rem);block-size:auto;max-inline-size:100%}
+ html[data-studio-sample] .side .mark{min-height:44px}
+ html[data-studio-sample] .side .mark>.kicker{display:none}
+ html[data-studio-sample] :is(.top-inner,.side)>nav{display:flex;grid-column:1/-1;grid-row:2;flex-wrap:wrap;gap:.15rem .3rem;min-width:0}
+ html[data-studio-sample] :is(.top-inner,.side)>nav a{display:flex;align-items:center;min-height:44px;padding:.35rem .5rem;white-space:normal;border-radius:.45rem;line-height:1.15}
+ html[data-studio-sample] :is(.top-inner,.side)>nav a[aria-current=page]{box-shadow:inset 2px 0 #d96b2b}
+ html[data-studio-sample] .top-inner>.preview{grid-row:1;grid-column:2;justify-self:end;white-space:normal;max-inline-size:10rem;font-size:.69rem}
+ html[data-studio-sample] body main{padding-top:1rem}
+}
+`;
 const htmlType = "text/html; charset=utf-8";
 const sampleRoutes = {
   "": ["index", htmlType],
@@ -74,6 +89,8 @@ export async function serveStudioTeamPortalSample(
     // Explicit root paths also work when Next normalizes a trailing slash.
     // The logo and fonts are Studio's existing public brand assets.
     body = body
+      .replace("<html ", "<html data-studio-sample ")
+      .replace("</head>", "<style>" + sampleMobileCss + "</style></head>")
       .replaceAll("./my-pay.html", sampleRoot + "/my-pay.html")
       .replaceAll("./helios-nav.css", sampleRoot + "/helios-nav.css")
       .replaceAll("./#", sampleRoot + "#")

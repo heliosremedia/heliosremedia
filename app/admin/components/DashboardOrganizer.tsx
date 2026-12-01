@@ -117,24 +117,22 @@ export default function DashboardOrganizer({ initialPreferences, cards }: {
             const collapsed = preferences.collapsed.includes(id);
             const contentId = `dashboard-${id}-content`;
             return <section key={id} aria-label={card.title} className={`min-w-0 overflow-hidden rounded-2xl border bg-[#111] transition ${dragged === id ? "scale-[.99] border-[var(--helios-orange)]/50 opacity-60" : dropTarget?.row === rowIndex && dropTarget.side === "beside" && row.length === 1 ? "border-[var(--helios-orange)]/60" : "border-white/[.08]"}`}>
-              <header className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <header className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-start gap-x-3 p-5 sm:gap-x-4 sm:p-6">
                 <div className="min-w-0">
                   <h2>
-                    <button ref={node => { refs.current[id] = node; }} type="button" onClick={() => toggle(id)} aria-label={card.title} aria-expanded={!collapsed} aria-controls={contentId} className="block rounded-sm font-helios text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--helios-orange)]">
+                    <button ref={node => { refs.current[id] = node; }} type="button" onClick={() => toggle(id)} aria-label={card.title} aria-expanded={!collapsed} aria-controls={contentId} className="block w-full rounded-sm font-helios text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--helios-orange)]">
                       <AdminCardHeading inline eyebrow={cardEyebrows[id]} title={card.title} description={card.summary || ""} />
                     </button>
                   </h2>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {organizing ? <>
+                <AdminCardToggle expanded={!collapsed} label={card.title} controls={contentId} onClick={() => toggle(id)} />
+                {organizing ? <div className="col-span-2 mt-3 flex flex-wrap items-center gap-2">
                     <AdminDragHandle label={card.title} draggable onDragStart={(event: DragEvent<HTMLSpanElement>) => { setDragged(id); event.dataTransfer.setData("text/plain", id); }} onDragEnd={() => { setDragged(null); setDropTarget(null); }} />
                     <AdminCardIconButton label={`Move ${card.title} up`} symbol="↑" disabled={rowIndex === 0 || saving} onClick={() => moveRow(id, -1)} />
                     <AdminCardIconButton label={`Move ${card.title} down`} symbol="↓" disabled={rowIndex === preferences.rows.length - 1 || saving} onClick={() => moveRow(id, 1)} />
                     {row.length === 2 ? <button type="button" onClick={() => moveToRow(id, rowIndex, "after")} className="admin-btn-secondary">Full Width</button>
                       : <button type="button" disabled={rowIndex === 0 || preferences.rows[rowIndex - 1]?.length !== 1} onClick={() => pairWithPrevious(id)} className="admin-btn-secondary">Place Beside Above</button>}
-                  </> : null}
-                  <AdminCardToggle expanded={!collapsed} label={card.title} controls={contentId} onClick={() => toggle(id)} />
-                </div>
+                </div> : null}
               </header>
               <div id={contentId} hidden={collapsed} className="border-t border-white/[.07] p-5 sm:p-6">{card.content}</div>
             </section>;
