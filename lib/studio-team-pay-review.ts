@@ -110,7 +110,8 @@ const compactPayCss = `
  .studio-shell>.studio-rail,.studio-shell>.studio-workspace{display:contents}
  .studio-shell .studio-rail>nav{display:none}
  .studio-shell .studio-brandbar{grid-area:1/1;margin:0;height:60px;padding:0 .3rem 0 1rem;background:#0d0d0f;min-width:0}
- .studio-shell .studio-brandbar .studio-mark{inline-size:clamp(7rem,32vw,9rem)}
+ .studio-shell .studio-brandbar>div{min-width:0;inline-size:100%}
+ .studio-shell .studio-brandbar .studio-mark{inline-size:min(100%,8.5rem)}
  .studio-shell .studio-top{grid-area:1/2;min-height:60px;padding:.35rem 1rem .35rem .3rem;background:#0d0d0f;border-color:rgba(255,255,255,.08)}
  .studio-shell .studio-context{display:none}
  .studio-shell .studio-actions :is(.pay-appearance-trigger,.studio-escape){color:#f5f1ea;background:#18181a;border-color:#454549;min-height:44px}
