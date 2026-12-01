@@ -115,7 +115,7 @@ try {
   if(width<640){
    const [nameRect,statusRect,resendRect]=await Promise.all([recipient.getByText(longName,{exact:true}).boundingBox(),status.boundingBox(),resend.boundingBox()]);
    assert.ok(resendRect.y>=nameRect.y+nameRect.height && resendRect.y>=statusRect.y+statusRect.height && resendRect.height>=44);
-   const [search,response,guestBounds]=await Promise.all([guests.getByLabel('Find a guest').boundingBox(),guests.getByLabel('Response',{exact:true}).boundingBox(),guests.boundingBox()]);
+   const [search,response,guestBounds]=await Promise.all([guests.getByLabel('Find a guest').boundingBox(),guests.getByRole('combobox',{name:'Filter guest responses'}).boundingBox(),guests.boundingBox()]);
    assert.ok(search.width>=guestBounds.width-1 && response.width>=guestBounds.width-1 && response.y>search.y+search.height);
   }
   assert.equal(await guests.getByRole('listitem').filter({hasText:'Fixture Shared Link Guest'}).getByRole('button',{name:/Resend invite/}).count(),0);
