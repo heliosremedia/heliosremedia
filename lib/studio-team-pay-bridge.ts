@@ -16,10 +16,23 @@ function isRateCard(value: RateCard): boolean {
   return !!value && Number.isSafeInteger(value.revision) && value.revision > 0 && [1,2,3].includes(value.tier) &&
     typeof value.effectiveOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.effectiveOn) && isRateAmounts(value.rates);
 }
+export type BonusPlan = {tier:2|3;targetCents:number;rateBps:number;capCents:number};
+export type QuarterBonus = BonusPlan & {quarter:string;revision:number;eligibleCents:number;pendingCount:number;bonusCents:number;locked:boolean;canApprove:boolean;approved:boolean;sourceKey:string};
+export const validQuarterBonusDate = (v:unknown):v is string=>typeof v==="string" && /^20\d\d-(?:01|04|07|10)-01$/.test(v);
+function isQuarterBonus(v:QuarterBonus,quarter:string) {
+ const number=(n:number,min:number,max:number)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+ return v && v.quarter===quarter && [2,3].includes(v.tier) && number(v.revision,1,2147483645) &&
+   number(v.targetCents,1,100000000) && number(v.rateBps,1,10000) && number(v.capCents,1,100000000) &&
+   number(v.eligibleCents,0,Number.MAX_SAFE_INTEGER) && number(v.pendingCount,0,10000) && number(v.bonusCents,0,v.capCents) &&
+   [v.locked,v.canApprove,v.approved].every(x=>typeof x==="boolean") && typeof v.sourceKey==="string" && /^[a-f0-9]{32}$/.test(v.sourceKey);
+}
 type WorkTarget = { memberId: string; weekStart: string };
 export type WorkRequest =
   | { action: "list"; weekStart: string }
   | { action: "rate-cards"; memberId: string }
+  | { action:"quarter-bonus"; memberId:string; quarter:string }
+  | ({ action:"quarter-bonus-save"; memberId:string; quarter:string; expectedRevision:number } & BonusPlan)
+  | { action:"quarter-bonus-approve"; memberId:string; quarter:string; expectedRevision:number; sourceKey:string }
   | ({ action: "save-rate-card"; memberId: string; expectedRevision: number } & Omit<RateCard, "revision">)
   | { action: "preflight" }
   | { action: "mail-sink-check" }
@@ -43,7 +56,7 @@ const preflightCounts = Object.keys(preflightCountBounds) as Array<keyof typeof 
 export type PayPreflightChecks = Record<typeof preflightBooleans[number], boolean> & Record<typeof preflightCounts[number], number | null>;
 export type SinkResult = { sinkAccepted: false } | { sinkAccepted: true; senderAddress: string };
 export type PhotographerPreview = { memberId: string; section: "week" | "pay" | "sop" | "checklists"; weekStart: string | null; html: string };
-export type WorkResponse = { cards: RateCard[]; legacyRates: RateAmounts } | { card: RateCard } | { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
+export type WorkResponse = {bonus:QuarterBonus|null} | { cards: RateCard[]; legacyRates: RateAmounts } | { card: RateCard } | { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
 export type Bridge = (actor: Actor, request: WorkRequest) => Promise<WorkResponse>;
 
 export function studioPaySinkCheckEnabled(env: NodeJS.ProcessEnv) {
@@ -97,10 +110,11 @@ export function createStudioPayBridge({
   clock = Date.now,
 }: { secret?: string; fetcher?: typeof fetch; env?: NodeJS.ProcessEnv; clock?: () => number } = {}): Bridge {
   return async (actor, request) => {
-    const writes = request.action === "save" || request.action === "review" || request.action === "save-rate-card";
+    const bonus=request.action.startsWith("quarter-bonus");
+    const writes = request.action === "save" || request.action === "review" || request.action === "save-rate-card" || (bonus&&request.action!=="quarter-bonus");
     const fixedScope = request.action === "preflight" || request.action === "mail-sink-check";
     const preview = request.action === "photographer-preview" || request.action === "photographer-preview-members";
-    if (!canReadPay(actor) || ((writes || fixedScope || preview || request.action === "rate-cards") && actor.role !== "OWNER")) {
+    if (!canReadPay(actor) || ((writes || fixedScope || preview || bonus || request.action === "rate-cards") && actor.role !== "OWNER")) {
       throw new TeamPayBridgeError(403);
     }
     if (writes && env.TEAM_PAY_WRITES_ENABLED !== "true") throw new TeamPayBridgeError(503);
@@ -172,6 +186,15 @@ export function createStudioPayBridge({
             value.card.tier !== request.tier || Object.keys(value.card.rates).length !== Object.keys(request.rates).length ||
             Object.entries(request.rates).some(([k,v])=>value.card.rates[k] !== v)) throw Error();
         return {card:value.card};
+      }
+      if (request.action==="quarter-bonus" || request.action==="quarter-bonus-save" || request.action==="quarter-bonus-approve"){
+        if(value.memberId!==request.memberId||value.quarter!==request.quarter)throw Error();
+        if(value.bonus===null&&request.action==="quarter-bonus")return {bonus:null};
+        if(!isQuarterBonus(value.bonus,request.quarter))throw Error();
+        if(request.action==="quarter-bonus-save" && (value.bonus.revision!==request.expectedRevision+1||value.bonus.approved||
+          value.bonus.tier!==request.tier||value.bonus.targetCents!==request.targetCents||value.bonus.rateBps!==request.rateBps||value.bonus.capCents!==request.capCents))throw Error();
+        if(request.action==="quarter-bonus-approve"&&(!value.bonus.approved||value.bonus.sourceKey!==request.sourceKey||value.bonus.revision!==request.expectedRevision))throw Error();
+        return {bonus:value.bonus};
       }
       if (request.action === "list") {
         if (!Array.isArray(value.enrolled) || !Array.isArray(value.weeks) || value.enrolled.length > 20 || value.weeks.length > 20) throw Error();
