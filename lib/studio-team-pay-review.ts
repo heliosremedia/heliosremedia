@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { STUDIO_VERSION, STUDIO_VERSION_HREF } from "./version.ts";
 import {appearanceControl,appearanceScript,appearanceCsp,appearanceCss} from "./team-pay-appearance.ts";
 import { canReadPay, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeError, type Actor, type Bridge, type PayKind, type PayLine, type ReviewQueue, type Week, type PaySource, type RateCard, type RateAmounts, type RateKind, type PayPreflightChecks, type QuarterBonus, validQuarterBonusDate } from "./studio-team-pay-bridge.ts";
@@ -42,7 +42,7 @@ const headers = {
   "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src ${appearanceCsp} ${rateCardsCsp}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
 };
 
-const kinds: Record<PayKind, string> = { basic: "Base", pro: "Pro", luxe: "Luxe", photos_only: "Photos only", video_only: "Video only", drone_only: "Drone only", zillow_3d: "Zillow 3D", real_twilight: "Real twilight", split_photo: "Split photo", split_video: "Split video", miscellaneous: "Misc" };
+const kinds: Record<PayKind, string> = { basic: "Base", pro: "Pro", luxe: "Luxe", photos_only: "Photos only", video_only: "Video only", drone_only: "Drone only", zillow_3d: "Zillow 3D", real_twilight: "Real twilight", split_photo: "Split photo", split_video: "Split video", miscellaneous: "Misc", tip: "Tip", bonus: "Bonus" };
 const str = (x: unknown) => typeof x === "string" ? x : "";
 const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? "");
 const memberId = (x: unknown) => /^[a-zA-Z0-9_-]{1,100}$/.test(str(x));
@@ -208,10 +208,16 @@ function parseLines(form: URLSearchParams, week: string, rateCardsEnabled = fals
   for (let i = 0; i < MAX_ROWS; i++) {
     const l = Object.fromEntries(fields.map(f => [f, (form.get(`line_${i}_${f}`) ?? "").trim()])) as Record<(typeof fields)[number], string>;
     if (Object.values(l).every(x => !x)) continue;
+    const extra = l.kind === "tip" || l.kind === "bonus";
+    if (extra) {
+      if (!l.label) l.label = kinds[l.kind as PayKind];
+      if (!l.serviceRef) l.serviceRef = "manual:extra-" + randomUUID();
+    }
     if (!day(l.date) || l.date < week || l.date > addDays(week, 6) || !l.label || !validText(l.label, 160) || !validText(l.address, 160) ||
       !Object.hasOwn(kinds, l.kind) || (!rateCardsEnabled && ["split_photo","split_video"].includes(l.kind)) || !serviceRef(l.serviceRef) || seen.has(l.serviceRef.toLowerCase()) || !validText(l.reason, 300)) throw new TeamPayBridgeError(422);
     const value = cents(l.amount);
-    if (value !== null && (!rateCardsEnabled && !["basic", "pro"].includes(l.kind) || l.kind === "miscellaneous") && !l.reason) throw new TeamPayBridgeError(422);
+    if (extra && (!l.serviceRef.startsWith("manual:") || !l.reason || value === null || value <= 0)) throw new TeamPayBridgeError(422);
+    if (!extra && value !== null && (!rateCardsEnabled && !["basic", "pro"].includes(l.kind) || l.kind === "miscellaneous") && !l.reason) throw new TeamPayBridgeError(422);
     seen.add(l.serviceRef.toLowerCase());
     lines.push({date:l.date,label:l.label,...(l.address ? { address:l.address } : {}),kind:l.kind as PayKind,serviceRef:l.serviceRef,cents:value,...(l.reason ? {reason:l.reason} : {})});
   }
@@ -231,7 +237,7 @@ function listView(queue: ReviewQueue, week: string) {
 function lineFields(l: PayLine | undefined, i: number, rateCardsEnabled: boolean) {
   const field = (key: string, title: string, max: number, value: string, extras = "") =>
     `<label>${esc(title)}<input name="line_${i}_${esc(key)}" maxlength="${max}" value="${esc(value)}" ${extras}></label>`;
-  return `<details${l?.label ? " open" : ""}><summary>${esc(l?.label || `Pay line ${i+1}`)}</summary><div class="line-grid">${field("date","Service date",10,l?.date ?? "",'type="date"')}${field("label","Service",160,l?.label ?? "")}${field("address","Property address (optional)",160,l?.address ?? "")}<label>Category<select name="line_${i}_kind"><option value="">Choose a category</option>${Object.entries(kinds).filter(([k])=>rateCardsEnabled || !["split_photo","split_video"].includes(k)).map(([k,v])=>`<option value="${k}"${l?.kind===k?" selected":""}>${esc(v)}</option>`).join("")}</select></label>${field("serviceRef","Hub orderId:taskId or manual:reference",110,l?.serviceRef??"")}${field("amount","Pay in USD (blank = review)",8,l?.cents==null?"":(l.cents/100).toFixed(2),'inputmode="decimal"')}${field("reason","Reason for specialty or one-off pay",300,l?.reason??"")}</div></details>`;
+  return `<details${l?.label ? " open" : ""}><summary>${esc(l?.label || `Pay line ${i+1}`)}</summary><div class="line-grid">${field("date","Service date",10,l?.date ?? "",'type="date"')}${field("label","Service",160,l?.label ?? "")}${field("address","Property address (optional)",160,l?.address ?? "")}<label>Category<select name="line_${i}_kind"><option value="">Choose a category</option>${Object.entries(kinds).filter(([k])=>rateCardsEnabled || !["split_photo","split_video"].includes(k)).map(([k,v])=>`<option value="${k}"${l?.kind===k?" selected":""}>${esc(v)}</option>`).join("")}</select></label>${field("serviceRef","Hub orderId:taskId or manual reference (optional for tip or bonus)",110,l?.serviceRef??"")}${field("amount","Pay in USD (blank = review)",8,l?.cents==null?"":(l.cents/100).toFixed(2),'inputmode="decimal"')}${field("reason","Reason (required and shown to photographer for tips and bonuses)",300,l?.reason??"")}</div></details>`;
 }
 
 function hidden(name: string, value: unknown) { return `<input type="hidden" name="${esc(name)}" value="${esc(value)}">`; }
@@ -247,7 +253,7 @@ function sourceView(source: PaySource | null, destination: string) {
   }).join("")}</ul></section>`;
 }
 
-function detailView(w: Week | null, who: string, week: string, canWrite: boolean, id: string, moreRows: boolean, noticeRevision?: number, notice = "", source: PaySource | null = null, rateCardsEnabled = false) {
+function detailView(w: Week | null, who: string, week: string, canWrite: boolean, id: string, moreRows: boolean, noticeRevision?: number, notice = "", source: PaySource | null = null, rateCardsEnabled = false, showExtras = false) {
   if (noticeRevision !== undefined && noticeRevision !== w?.revision) return `<section class="card"><h2>This revision is no longer current</h2><p>No approval action is available from this notice.</p><a href="${esc(link(week,id))}">Open the latest review</a></section>`;
   const lines = w?.lines ?? [];
   const total = lines.length && lines.every(l => Number.isSafeInteger(l.cents) && (l.cents ?? -1) >= 0) ? lines.reduce((a,l) => a + (l.cents ?? 0),0) : null;
@@ -258,10 +264,10 @@ function detailView(w: Week | null, who: string, week: string, canWrite: boolean
   }
   const baseLink = link(week,id,noticeRevision) + (moreRows ? "&expanded=1" : "");
   const canEditDraft = canWrite && (!w || w.status === "draft");
-  body += `</section><details class="card pay-manual" id="manual-pay-entry"${source || (canEditDraft && moreRows) ? " open" : ""}><summary>${canEditDraft ? "Manual pay entry" : "Assignment reference"}<span class="pay-manual-toggle" aria-hidden="true"></span></summary>` + sourceView(source,baseLink+"&source=1#assigned-visits");
+  body += `</section><details class="card pay-manual" id="manual-pay-entry"${source || (canEditDraft && (moreRows || showExtras)) ? " open" : ""}><summary>${canEditDraft ? "Manual pay entry" : "Assignment reference"}<span class="pay-manual-toggle" aria-hidden="true"></span></summary>` + sourceView(source,baseLink+"&source=1#assigned-visits");
   if (canEditDraft) {
     const count = moreRows ? MAX_ROWS : Math.min(MAX_ROWS, Math.max(6, lines.length + 2));
-    body += `<section class="card"><h2>${w ? "Edit weekly draft" : "Prepare a weekly draft"}</h2><p class="muted">Reconcile pay lines to the final HDPhotoHub assignments and verify that the photographer did the work. Confirmed rates fill when available. Other blank rates stay under review. Do not confuse an empty schedule with confirmed no work.</p>${!moreRows ? `<p><a href="${esc(link(week,id)+"&expanded=1"+(source ? "&source=1" : "")+"#manual-pay-entry")}">Show more rows before editing</a></p>` : ""}<form method="post" action="${PATH}">${fields}${hidden("action","save")}${Array.from({length:count},(_,i)=>lineFields(lines[i],i,rateCardsEnabled)).join("")}<div class="checks"><label><input type="checkbox" name="noWork" value="yes"${w?.noWork?" checked":""}> Explicitly confirm no eligible work. Leave every pay line blank.</label><label><input type="checkbox" name="reconciled" value="yes"> I reconciled this week against final assignments and confirmed the work and rates.</label><label><input type="checkbox" name="ready" value="yes"> Release for photographer sign-off after this week closes.</label></div><button class="primary">Save weekly draft</button></form></section>`;
+    body += `<section class="card"><h2 id="pay-extras">${w ? "Edit weekly draft" : "Prepare a weekly draft"}</h2><p class="muted">For a one-time Tip or Bonus, select the category in an empty pay line and enter the date, amount and a reason the photographer can see. Leave the reference blank to generate one.</p><p class="muted">Reconcile pay lines to the final HDPhotoHub assignments and verify that the photographer did the work. Confirmed rates fill when available. Other blank rates stay under review. Do not confuse an empty schedule with confirmed no work.</p>${!moreRows ? `<p><a href="${esc(link(week,id)+"&expanded=1"+(source ? "&source=1" : "")+"#manual-pay-entry")}">Show more rows before editing</a></p>` : ""}<form method="post" action="${PATH}">${fields}${hidden("action","save")}${Array.from({length:count},(_,i)=>lineFields(lines[i],i,rateCardsEnabled)).join("")}<div class="checks"><label><input type="checkbox" name="noWork" value="yes"${w?.noWork?" checked":""}> Explicitly confirm no eligible work. Leave every pay line blank.</label><label><input type="checkbox" name="reconciled" value="yes"> I reconciled this week against final assignments and confirmed the work and rates.</label><label><input type="checkbox" name="ready" value="yes"> Release for photographer sign-off after this week closes.</label></div><button class="primary">Save weekly draft</button></form></section>`;
   }
   return body + "</details>";
 }
@@ -327,7 +333,7 @@ function bonusEditor(people:{id:string;name:string}[],selected:string|undefined,
 function renderRateView(content: string, status = 200, editing = false) {
   return renderStudioPayPage("Rate Cards", content, status, false, editing, true, {ownerTools:true,rateCards:true});
 }
-function rateEditor(people: {id:string;name:string}[], selection: {id:string; cards:RateCard[]; legacyRates:RateAmounts}|null, today: string, canWrite: boolean, saved: boolean, editing: boolean, bonusEnabled = false) {
+function rateEditor(people: {id:string;name:string}[], selection: {id:string; cards:RateCard[]; legacyRates:RateAmounts}|null, today: string, canWrite: boolean, saved: boolean, editing: boolean, reviewWeek?: string, bonusEnabled = false) {
   const id=selection?.id, cards=selection?.cards??[];
   const current=cards.find(c=>c.effectiveOn<=today), latest=cards[0];
   const effectiveRates=current?.rates??selection?.legacyRates??{};
@@ -361,7 +367,7 @@ function rateEditor(people: {id:string;name:string}[], selection: {id:string; ca
     ${id?`${saved?'<p class="notice" role="status">Rate card saved. No approved week or payment was changed.</p>':""}
       ${!canWrite?'<p class="notice">Rate Cards are read-only during setup.</p>':""}
       ${upcoming.length&&!editing?`<p class="notice">Next scheduled: ${esc(tierNames[upcoming.at(-1)!.tier])} · ${esc(dateLabel(upcoming.at(-1)!.effectiveOn))}. Current rates still apply until then.</p>`:""}
-      ${editing&&canWrite?edit:read}${!editing&&bonusEnabled?`<section class="card rate-body"><h2>Quarterly Bonus</h2><p class="muted">Manage future targets, percentages and caps. Review the bonus separately at quarter-end.</p><p><a href="${esc(bonusPath(id))}">Manage quarterly bonus</a></p></section>`:""}${history}`:""}`;
+      ${editing&&canWrite?edit:read}${!editing&&bonusEnabled?`<section class="card rate-body"><h2>Quarterly Bonus</h2><p class="muted">Manage future targets, percentages and caps. Review the bonus separately at quarter-end.</p><p><a href="${esc(bonusPath(id))}">Manage quarterly bonus</a></p></section>`:""}${!editing&&reviewWeek?`<section class="card rate-body"><h2>Tips &amp; bonuses</h2><p class="muted">One-time amounts belong to the pay week, not the rate card. They do not repeat or change assignment rates.</p>${canWrite?`<p><a href="${esc(link(reviewWeek,id)+"&extras=1#pay-extras")}">Add a tip or bonus in weekly review</a></p>`:""}</section>`:""}${history}`:""}`;
 }
 
 export async function handleStudioPay(request: Request, {
@@ -477,7 +483,7 @@ export async function handleStudioPay(request: Request, {
       if (!("cards" in data)) return statusView(503,week,selected.id);
       if (exportPdf) return await downloadRateCard(selected.name,data,today,revision===null?undefined:Number(revision))
         ?? renderRateView(`<section class="card"><p>No saved rates are available for that download.</p><a href="${esc(ratePath(selected.id))}">Back to Rate Cards</a></section>`,404);
-      return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing,bonusEnabled),200,editing);
+      return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing,week,bonusEnabled),200,editing);
     }
     if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
     if (activation && activation > current) return renderStudioPayPage("Team Pay Review",`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight,200,false,false,false,navigation);
@@ -502,7 +508,7 @@ export async function handleStudioPay(request: Request, {
     }
     const saved = url.searchParams.get("saved");
     const notice = saved==="approved" && w?.status==="approved" ? "This signed revision is approved. No payment was issued." : saved==="draft" && w?.status==="draft" ? "Draft saved. No payment was issued." : "";
-    const detailHtml = detailView(w,owner.name,week,canWrite,idOk,url.searchParams.get("expanded")==="1",revision===null ? undefined : Number(revision),notice,source,rateCardsEnabled);
+    const detailHtml = detailView(w,owner.name,week,canWrite,idOk,url.searchParams.get("expanded")==="1",revision===null ? undefined : Number(revision),notice,source,rateCardsEnabled,url.searchParams.get("extras")==="1");
     return renderStudioPayPage("Team Pay Review",nav+detailHtml,200,false,canWrite && detailHtml.includes(`<form method="post" action="${PATH}">`),false,navigation);
   } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,week,idOk,preflight); }
 }
