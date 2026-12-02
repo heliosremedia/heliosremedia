@@ -54,7 +54,17 @@ try {
     await page.getByText('Portal menu',{exact:true}).click();
    }
    const nav=page.getByRole('navigation',{name:'Studio destinations'});
+   const preview=nav.locator('details.studio-pay-preview');
+   const trigger=preview.locator('summary');
+   assert.equal(await preview.evaluate(el=>el.open),false);
+   assert.deepEqual(await nav.getByRole('link').allTextContents(),['Team Pay Review','Rate Cards','Production Standards','Uploader']);
+   await trigger.focus();
+   await page.keyboard.press('Enter');
+   assert.equal(await preview.evaluate(el=>el.open),true);
    assert.deepEqual(await nav.getByRole('link').allTextContents(),['Team Pay Review','Rate Cards','View as Photographer','My Pay Training (Sample)','Production Standards','Uploader']);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await trigger.click();
+   assert.equal(await preview.evaluate(el=>el.open),false);
    assert.equal(await page.locator('main').getByRole('link',{name:'View as Photographer'}).count(),0);
    const origin=page.url();
    const [popup]=await Promise.all([page.waitForEvent('popup'),nav.getByRole('link',{name:'Production Standards'}).click()]);

@@ -238,3 +238,44 @@ test("Team Pay tools move into the owner sidebar and Production Standards opens 
   assert.doesNotMatch(await exact(admin),/aria-label="Team Pay tools"/);
   assert.doesNotMatch(await exact(owner,false),/<span>Rate Cards<\/span>/);
 });
+
+
+test("manual pay and source reference are grouped, closed by default, and stay open after requesting more rows", async()=>{
+  const draft = {...existing,status:"draft" as const};
+  const opts = {readActor:async()=>owner,clock,writesEnabled:true,bridge:(async (_a,q)=>{
+    if(q.action==="list") return {enrolled:[{id:memberId,name:"Austin"}],weeks:[draft]};
+    if(q.action==="sources") return {source:{state:"ready",visits:[]}};
+    return {week:draft};
+  }) as Bridge};
+  const plain = await (await handleStudioPay(get(),opts)).text();
+  assert.match(plain,/<details class="card pay-manual" id="manual-pay-entry"><summary>Manual pay entry/);
+  assert.ok(plain.indexOf('id="manual-pay-entry"') < plain.indexOf('id="assigned-visits"'));
+  assert.match(plain,/expanded=1#manual-pay-entry/);
+  assert.match(plain,/name="line_5_label"/);
+  assert.doesNotMatch(plain,/name="line_39_label"/);
+  const expanded = await (await handleStudioPay(get(target+"&expanded=1"),opts)).text();
+  assert.match(expanded,/id="manual-pay-entry" open><summary>Manual pay entry/);
+  assert.match(expanded,/name="line_39_label"/);
+  const sources = await (await handleStudioPay(get(target+"&source=1"),opts)).text();
+  assert.match(sources,/id="manual-pay-entry" open><summary>Manual pay entry/);
+  assert.match(sources,/No matching scheduled assignments/);
+  const submitted = await (await handleStudioPay(get(),{...opts,bridge})).text();
+  assert.match(submitted,/Approve signed revision[\s\S]+id="manual-pay-entry"><summary>Assignment reference/);
+  assert.doesNotMatch(submitted,/Save weekly draft/);
+});
+
+test("both Studio menus keep Rate Cards visible and group preview and training in a closed disclosure", async()=>{
+  const opts={readActor:async()=>owner,bridge,clock,rateCardsEnabled:true};
+  const html = await (await handleStudioPay(get(),opts)).text();
+  const menus = Array.from(html.matchAll(/<nav aria-label="Studio destinations">([\s\S]*?)<\/nav>/g),m=>m[1]);
+  assert.equal(menus.length,2);
+  for(const nav of menus){
+    const disclosure=nav.match(/<details class="studio-pay-preview"><summary>Preview &amp; training[\s\S]*?<\/details>/);
+    assert.ok(disclosure);
+    assert.match(disclosure[0],/View as Photographer[\s\S]+My Pay Training \(Sample\)/);
+    assert.match(nav.split(disclosure[0])[0],/Rate Cards/);
+    assert.match(nav.split(disclosure[0])[1],/Production Standards[\s\S]+Uploader/);
+  }
+  const adminHtml = await (await handleStudioPay(get(),{...opts,readActor:async()=>admin})).text();
+  assert.doesNotMatch(adminHtml,/<details class="studio-pay-preview">/);
+});
