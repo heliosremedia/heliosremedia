@@ -337,3 +337,52 @@ test("only production can preflight upcoming booking weeks, bounded to the next 
   }
   assert.equal(calls,1);
 });
+
+test("pay suggestion projection uses parent-linked tasks of both photographers but exports only the selected photographer's references",async()=>{
+  const aa=local(weekStart,'10:00:00');
+  const mockOrder=order(9,[
+    task(1,otherStaff,null,{type:'package',productId:261091}),
+    task(2,otherStaff,aa,{parentTaskId:1,productId:261096}),
+    task(3,hubStaffId,aa,{parentTaskId:1,productId:261099,taskStatus:"done"}),
+    task(4,hubStaffId,aa,{parentTaskId:1,productId:261098}),
+    task(5,hubStaffId,aa,{productId:264345,taskStatus:"done"}),
+    task(6,hubStaffId,aa,{productId:261094,taskStatus:'cancelled'}),
+  ]);
+  const io=mock(()=>answer([mockOrder]));
+  const projected=await readHubPayWeek({...options(io.fetcher),payOwnerStaffId:otherStaff});
+  assert.equal(projected.state,'ready');
+  assert.equal(projected.visits.length,1);
+  assert.deepEqual(projected.visits[0]?.taskIds,[3,4,5]);
+  assert.deepEqual(projected.visits[0]?.paySuggestions,{suggestions:[
+    {kind:'split_video',taskId:3,relatedTaskIds:[3]},{kind:'real_twilight',taskId:5,relatedTaskIds:[5]}],review:[]});
+  const regular=await readHubPayWeek(options(io.fetcher));
+  assert.equal(Object.hasOwn(regular.visits[0]!,'paySuggestions'),false);
+  assert.ok(privateFields.every(value=>!JSON.stringify(projected).includes(value)));
+});
+
+
+test("an omitted or malformed parent ID is not proven standalone work",async()=>{
+  const optionsData=mock(()=>answer([order(9,[
+    task(1,hubStaffId,local(weekStart),{productId:264345,parentTaskId:"bad-parent"}),
+    task(2,hubStaffId,local(weekStart),{productId:261098,parentTaskId:undefined}),
+  ])]));
+  const result=await readHubPayWeek({...options(optionsData.fetcher),payOwnerStaffId:otherStaff});
+  assert.deepEqual(result.visits[0]?.paySuggestions,{suggestions:[],review:['unknown_package']});
+});
+
+
+test("past appointments with unfinished assigned capture require review, not automatic pay",async()=>{
+  const aa=local(weekStart,'10:00:00');
+  const orderRecord=order(42,[
+    task(1,hubStaffId,null,{type:'package',productId:261091}),
+    task(2,hubStaffId,aa,{parentTaskId:1,productId:261096,taskStatus:'undone'}),
+    task(3,hubStaffId,aa,{parentTaskId:1,productId:261099,taskStatus:'done'}),
+    task(4,hubStaffId,aa,{productId:264345,taskStatus:'undone'}),
+  ]);
+  const io=mock(()=>answer([orderRecord]));
+  const result=await readHubPayWeek({...options(io.fetcher),payOwnerStaffId:otherStaff});
+  assert.equal(result.state,'ready');
+  assert.equal(result.visits.length,1);
+  assert.deepEqual(result.visits[0]?.paySuggestions,{suggestions:[],review:['incomplete_capture']});
+  assert.equal((await readHubPayWeek(options(io.fetcher))).visits.length,1);
+});
