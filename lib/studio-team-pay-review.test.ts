@@ -279,3 +279,28 @@ test("both Studio menus keep Rate Cards visible and group preview and training i
   const adminHtml = await (await handleStudioPay(get(),{...opts,readActor:async()=>admin})).text();
   assert.doesNotMatch(adminHtml,/<details class="studio-pay-preview">/);
 });
+
+
+test("owner can navigate to a separate Quarterly Bonus plan from Rate Cards",async()=>{
+ const calls:unknown[]=[];
+ const opts={clock,readActor:async()=>owner,writesEnabled:true,rateCardsEnabled:true,bonusEnabled:true,bridge:(async(a,q)=>{
+  if(q.action==="photographer-preview-members")return {photographers:[{id:memberId,name:"Fixture photographer"}]};
+  if(q.action==="rate-cards")return {cards:[],legacyRates:{}};
+  if(q.action.startsWith("quarter-bonus")){calls.push(q);return {bonus:null};}
+  return bridge(a,q);
+ }) as Bridge};
+ const path="/admin/team-pay?view=bonus&memberId="+memberId+"&quarter=2027-01-01";
+ assert.match(await (await handleStudioPay(get("/admin/team-pay?view=rates&memberId="+memberId),opts)).text(),/Manage quarterly bonus/);
+ assert.equal((await handleStudioPay(get(path),{...opts,readActor:async()=>admin})).status,403);
+ assert.equal((await handleStudioPay(get(path),{...opts,readActor:async()=>null})).headers.get("location"),"/login?next="+encodeURIComponent(path));
+ const edit=await handleStudioPay(get(path),opts);
+ assert.equal(edit.status,200);
+ assert.equal(edit.headers.get("referrer-policy"),"same-origin");
+ assert.match(await edit.text(),/Save quarter settings/);
+ const submit={quarter:"2027-01-01",expectedRevision:"0",tier:"3",target:"3000.00",percent:"10.00",cap:"500.00"};
+ assert.equal((await handleStudioPay(form("quarter-bonus-save",submit),opts)).status,303);
+ assert.deepEqual(calls.at(-1),{action:"quarter-bonus-save",memberId,quarter:"2027-01-01",expectedRevision:0,tier:3,targetCents:300000,rateBps:1000,capCents:50000});
+ assert.equal((await handleStudioPay(form("quarter-bonus-save",{...submit,percent:"101"}),opts)).status,422);
+ assert.equal((await handleStudioPay(form("quarter-bonus-approve",{quarter:"2026-07-01",sourceKey:"a".repeat(32)}),opts)).status,422);
+ assert.equal((await handleStudioPay(form("quarter-bonus-approve",{quarter:"2026-07-01",sourceKey:"a".repeat(32),confirmQuarterBonus:"yes"}),opts)).status,303);
+});

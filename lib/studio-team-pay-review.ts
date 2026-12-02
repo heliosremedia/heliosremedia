@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { STUDIO_VERSION, STUDIO_VERSION_HREF } from "./version.ts";
 import {appearanceControl,appearanceScript,appearanceCsp,appearanceCss} from "./team-pay-appearance.ts";
-import { canReadPay, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeError, type Actor, type Bridge, type PayKind, type PayLine, type ReviewQueue, type Week, type PaySource, type RateCard, type RateAmounts, type RateKind, type PayPreflightChecks } from "./studio-team-pay-bridge.ts";
+import { canReadPay, parsePayPreflightChecks, parsePaySinkResult, TeamPayBridgeError, type Actor, type Bridge, type PayKind, type PayLine, type ReviewQueue, type Week, type PaySource, type RateCard, type RateAmounts, type RateKind, type PayPreflightChecks, type QuarterBonus, validQuarterBonusDate } from "./studio-team-pay-bridge.ts";
 
 const PATH = "/admin/team-pay";
 const PREFLIGHT_PATH = PATH + "/preflight";
@@ -307,10 +307,27 @@ async function downloadRateCard(name:string, data:{cards:RateCard[];legacyRates:
   const stamp=card?`${card.effectiveOn}-r${card.revision}`:`Existing-Rates-${today}`;
   return new Response(new Uint8Array(pdf),{headers:{...headers,"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="Helios-Rate-Card-${slug}-${stamp}.pdf"`}});
 }
+const bonusPath=(id:string|undefined,quarter?:string)=>PATH+"?"+new URLSearchParams({view:"bonus",...(id?{memberId:id}:{}),...(quarter?{quarter}:{})});
+const quarterStart=(now:Date,offset=0)=>{
+ const f=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver",year:"numeric",month:"2-digit"}).formatToParts(now).map(p=>[p.type,p.value]));
+ return new Date(Date.UTC(Number(f.year),Math.floor((Number(f.month)-1)/3)*3+offset*3,1)).toISOString().slice(0,10);
+};
+const quarterLabel=(date:string)=>date.slice(0,4)+" Q"+(Math.floor((Number(date.slice(5,7))-1)/3)+1);
+function bonusEditor(people:{id:string;name:string}[],selected:string|undefined,quarter:string,quarters:string[],b:QuarterBonus|null,canWrite:boolean,locked:boolean){
+ const option=(value:string,label:string,active:boolean)=>`<option value="${esc(value)}"${active?" selected":""}>${esc(label)}</option>`;
+ const picker=`<section class="card"><form method="get" action="${PATH}">${hidden("view","bonus")}<div class="line-grid"><label>Photographer<select name="memberId" required>${option("","Choose a photographer",!selected)}${people.map(p=>option(p.id,p.name,p.id===selected)).join("")}</select></label><label>Quarter<select name="quarter">${quarters.map(q=>option(q,quarterLabel(q),q===quarter)).join("")}</select></label></div><p class="actions"><button class="primary">View quarter</button></p></form></section>`;
+ if(!selected)return picker;
+ const basic=hidden("memberId",selected)+hidden("quarter",quarter)+hidden("expectedRevision",b?.revision??0);
+ const summary=b?`<section class="card"><h2>${esc(quarterLabel(quarter))} · Tier ${b.tier}</h2><p>${money(b.eligibleCents)} approved shoot pay · ${money(b.targetCents)} target. ${(b.rateBps/100).toFixed(2)}% on the amount above target, capped at ${money(b.capCents)}.</p><p><strong>${b.approved?"Approved bonus":"Estimated bonus"}: ${money(b.bonusCents)}</strong></p><p class="muted">${b.approved?"Approved separately from weekly pay. Approval does not issue payment.":b.pendingCount?`${b.pendingCount} pay items still need weekly approval or review.`:"Approval opens after the final weekly period closes."}</p></section>`:`<section class="card"><p>No bonus plan for this photographer and quarter.</p></section>`;
+ const field=(name:string,label:string,value:string)=>`<label>${label}<input name="${name}" type="text" required maxlength="8" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value="${value}"></label>`;
+ const manage=!locked&&canWrite?`<section class="card"><h2>Bonus settings</h2><p class="muted">Settings lock when the quarter starts. The tier must match the Rate Card effective at the start.</p><form method="post" action="${PATH}">${basic}${hidden("action","quarter-bonus-save")}<div class="line-grid"><label>Tier<select name="tier" required>${option("","Choose a tier",!b)}${option("2","Tier 2",b?.tier===2)}${option("3","Tier 3",b?.tier===3)}</select></label>${field("target","Quarterly target ($)",b?(b.targetCents/100).toFixed(2):"")}${field("percent","Bonus above target (%)",b?(b.rateBps/100).toFixed(2):"")}${field("cap","Maximum bonus ($)",b?(b.capCents/100).toFixed(2):"")}</div><p class="actions"><button class="primary">Save quarter settings</button></p></form></section>`:"";
+ const approve=canWrite&&b?.canApprove&&!b.approved?`<section class="card"><h2>Approve quarter-end bonus</h2><form method="post" action="${PATH}">${basic}${hidden("sourceKey",b.sourceKey)}${hidden("action","quarter-bonus-approve")}<p><label><input type="checkbox" name="confirmQuarterBonus" value="yes" required> I checked the final shoot pay and this exact bonus. Approval does not issue payment.</label></p><p class="actions"><button class="primary">Approve bonus</button></p></form></section>`:"";
+ return `<p class="actions"><a href="${esc(ratePath(selected))}">Back to Rate Cards</a></p>`+picker+summary+manage+approve;
+}
 function renderRateView(content: string, status = 200, editing = false) {
   return renderStudioPayPage("Rate Cards", content, status, false, editing, true, {ownerTools:true,rateCards:true});
 }
-function rateEditor(people: {id:string;name:string}[], selection: {id:string; cards:RateCard[]; legacyRates:RateAmounts}|null, today: string, canWrite: boolean, saved: boolean, editing: boolean) {
+function rateEditor(people: {id:string;name:string}[], selection: {id:string; cards:RateCard[]; legacyRates:RateAmounts}|null, today: string, canWrite: boolean, saved: boolean, editing: boolean, bonusEnabled = false) {
   const id=selection?.id, cards=selection?.cards??[];
   const current=cards.find(c=>c.effectiveOn<=today), latest=cards[0];
   const effectiveRates=current?.rates??selection?.legacyRates??{};
@@ -344,12 +361,12 @@ function rateEditor(people: {id:string;name:string}[], selection: {id:string; ca
     ${id?`${saved?'<p class="notice" role="status">Rate card saved. No approved week or payment was changed.</p>':""}
       ${!canWrite?'<p class="notice">Rate Cards are read-only during setup.</p>':""}
       ${upcoming.length&&!editing?`<p class="notice">Next scheduled: ${esc(tierNames[upcoming.at(-1)!.tier])} · ${esc(dateLabel(upcoming.at(-1)!.effectiveOn))}. Current rates still apply until then.</p>`:""}
-      ${editing&&canWrite?edit:read}${history}`:""}`;
+      ${editing&&canWrite?edit:read}${!editing&&bonusEnabled?`<section class="card rate-body"><h2>Quarterly Bonus</h2><p class="muted">Manage future targets, percentages and caps. Review the bonus separately at quarter-end.</p><p><a href="${esc(bonusPath(id))}">Manage quarterly bonus</a></p></section>`:""}${history}`:""}`;
 }
 
 export async function handleStudioPay(request: Request, {
-  readActor, bridge, clock = () => new Date(), writesEnabled = false, activationWeek, rateCardsEnabled = false,
-}: {readActor: () => Promise<Actor|null>; bridge: Bridge; clock?: () => Date; writesEnabled?: boolean; activationWeek?: string; rateCardsEnabled?: boolean}) {
+  readActor, bridge, clock = () => new Date(), writesEnabled = false, activationWeek, rateCardsEnabled = false, bonusEnabled = process.env.TEAM_PAY_QUARTER_BONUS_ENABLED==="true",
+}: {readActor: () => Promise<Actor|null>; bridge: Bridge; clock?: () => Date; writesEnabled?: boolean; activationWeek?: string; rateCardsEnabled?: boolean; bonusEnabled?:boolean}) {
   const url = new URL(request.url);
   const current = currentMonday(clock());
   const prior = addDays(current,-7);
@@ -361,8 +378,10 @@ export async function handleStudioPay(request: Request, {
   const idOk = memberId(id) ? id ?? undefined : undefined;
   const revision = url.searchParams.get("revision");
   const viewRates = url.searchParams.get("view")==="rates";
+  const viewBonus=url.searchParams.get("view")==="bonus";
+  const rawQuarter=url.searchParams.get("quarter");
   const showSources = url.searchParams.get("source") === "1";
-  const todayPath = viewRates ? ratePath(idOk,url.searchParams.get("edit")==="1") : link(week,idOk, idOk && revisionId(revision) ? Number(revision) : undefined) + (idOk && showSources ? "&source=1" : "");
+  const todayPath = viewBonus ? bonusPath(idOk,validQuarterBonusDate(rawQuarter)?rawQuarter:undefined) : viewRates ? ratePath(idOk,url.searchParams.get("edit")==="1") : link(week,idOk, idOk && revisionId(revision) ? Number(revision) : undefined) + (idOk && showSources ? "&source=1" : "");
   let preflight = "";
   try {
     const actor = await readActor();
@@ -383,6 +402,22 @@ export async function handleStudioPay(request: Request, {
       if (!target || !memberId(target) || !revisionId(expected)) return statusView(422,week);
       const action = form.get("action");
       try {
+        if (action==="quarter-bonus-save"||action==="quarter-bonus-approve"){
+          if(!bonusEnabled||!rateCardsEnabled) return statusView(403,week,target);
+          const q=form.get("quarter");
+          if(!validQuarterBonusDate(q)) return statusView(422,week,target);
+          const shared={memberId:target,quarter:q,expectedRevision:Number(expected)};
+          if(action==="quarter-bonus-save"){
+            const tier=Number(form.get("tier")),targetCents=cents(form.get("target")??""),rateBps=cents(form.get("percent")??""),capCents=cents(form.get("cap")??"");
+            if((tier!==2&&tier!==3)||!targetCents||!rateBps||rateBps>10000||!capCents)return statusView(422,week,target);
+            await bridge(actor,{action,...shared,tier,targetCents,rateBps,capCents});
+          }else{
+            const sourceKey=form.get("sourceKey");
+            if(form.get("confirmQuarterBonus")!=="yes"||!sourceKey||!/^[a-f0-9]{32}$/.test(sourceKey))return statusView(422,week,target);
+            await bridge(actor,{action,...shared,sourceKey});
+          }
+          return redirect(bonusPath(target,q));
+        }
         if (action === "save-rate-card") {
           if (!rateCardsEnabled || form.get("confirmRateCard") !== "yes" || !day(form.get("effectiveOn")) || !["1","2","3"].includes(form.get("tier")??"")) return statusView(422,week,target);
           const rates: RateAmounts={};
@@ -409,6 +444,21 @@ export async function handleStudioPay(request: Request, {
       } catch (error) { return statusView(error instanceof TeamPayBridgeError ? error.status : 503,monday(start)?start:week,target); }
     }
     if (request.method !== "GET") return new Response(null,{status:405, headers:{...headers,Allow:"GET, HEAD, POST"}});
+    if(viewBonus){
+      if(!bonusEnabled||!rateCardsEnabled||actor.role!=="OWNER")return statusView(403,week);
+      const currentQuarter=quarterStart(clock());
+      const choices=Array.from({length:13},(_,i)=>quarterStart(clock(),i-8));
+      const quarter=rawQuarter??(quarterStart(clock(),1));
+      if((id!==null&&!idOk)||!validQuarterBonusDate(quarter)||!choices.includes(quarter))return statusView(422,week);
+      const roster=await bridge(actor,{action:"photographer-preview-members"});
+      if(!("photographers" in roster))return statusView(503,week,idOk);
+      const selected=idOk??(roster.photographers.length===1?roster.photographers[0].id:undefined);
+      if(selected&&!roster.photographers.some(p=>p.id===selected))return statusView(404,week);
+      const result=selected?await bridge(actor,{action:"quarter-bonus",memberId:selected,quarter}):{bonus:null};
+      if(!("bonus" in result))return statusView(503,week,idOk);
+      const html=bonusEditor(roster.photographers,selected,quarter,choices,result.bonus,canWrite,quarter<=currentQuarter);
+      return renderStudioPayPage("Quarterly Bonus",html,200,false,html.includes('method="post"'),false,navigation);
+    }
     if (viewRates) {
       if (!rateCardsEnabled || actor.role!=="OWNER") return statusView(403,week);
       if (id !== null && !idOk) return statusView(422,week);
@@ -427,7 +477,7 @@ export async function handleStudioPay(request: Request, {
       if (!("cards" in data)) return statusView(503,week,selected.id);
       if (exportPdf) return await downloadRateCard(selected.name,data,today,revision===null?undefined:Number(revision))
         ?? renderRateView(`<section class="card"><p>No saved rates are available for that download.</p><a href="${esc(ratePath(selected.id))}">Back to Rate Cards</a></section>`,404);
-      return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing),200,editing);
+      return renderRateView(rateEditor(roster.photographers,{...data,id:selected.id},today,canWrite,url.searchParams.get("saved")==="rate-card",editing,bonusEnabled),200,editing);
     }
     if ((rawWeek !== null && rawWeek !== week) || (id !== null && !idOk) || (revision !== null && (!idOk || !revisionId(revision) || Number(revision) === 0))) return statusView(422,week,idOk);
     if (activation && activation > current) return renderStudioPayPage("Team Pay Review",`<section class="card"><p>My Pay opens the week of ${esc(dateLabel(activation))}. This view is read-only until then.</p></section>`+preflight,200,false,false,false,navigation);
