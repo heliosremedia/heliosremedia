@@ -3,9 +3,9 @@ import { createHmac } from "node:crypto";
 export const UPLOADER_PAY_BRIDGE = "https://helios-upload-portal.vercel.app/team-portal/internal/v1";
 
 export type Actor = { userId: string; role: string; email: string };
-export type PayKind = "basic" | "pro" | "luxe" | "photos_only" | "video_only" | "drone_only" | "zillow_3d" | "real_twilight" | "split_photo" | "split_video" | "miscellaneous";
+export type PayKind = "basic" | "pro" | "luxe" | "photos_only" | "video_only" | "drone_only" | "zillow_3d" | "real_twilight" | "split_photo" | "split_video" | "miscellaneous" | "tip" | "bonus";
 export type PayLine = { date: string; label: string; address?: string; cents: number | null; kind: PayKind; serviceRef: string; reason?: string };
-export type RateKind = PayKind;
+export type RateKind = Exclude<PayKind, "tip" | "bonus">;
 export type RateAmounts = Partial<Record<RateKind, number>>;
 export type RateCard = { revision: number; tier: 1 | 2 | 3; effectiveOn: string; rates: RateAmounts };
 const rateKinds = new Set(["basic","pro","luxe","photos_only","video_only","split_photo","split_video","drone_only","zillow_3d","real_twilight","miscellaneous"]);

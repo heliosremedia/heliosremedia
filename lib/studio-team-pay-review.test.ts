@@ -280,6 +280,38 @@ test("both Studio menus keep Rate Cards visible and group preview and training i
   assert.doesNotMatch(adminHtml,/<details class="studio-pay-preview">/);
 });
 
+test("one-time tip and bonus are manual weekly entries, not rate card fields", async()=>{
+ const writes:unknown[]=[];
+ const opts={clock,readActor:async()=>owner,writesEnabled:true,rateCardsEnabled:true,bridge:(async(a,q)=>{
+  if(q.action==="rate-cards") return {cards:[],legacyRates:{}};
+  if(q.action==="photographer-preview-members") return {photographers:[{id:memberId,name:"Fixture photographer"}]};
+  if(q.action==="save") writes.push(q);
+  if(q.action==="get") return {week:{...existing,status:"draft"}};
+  return bridge(a,q);
+ }) as Bridge};
+ const rates=await (await handleStudioPay(get("/admin/team-pay?view=rates&memberId="+memberId),opts)).text();
+ assert.match(rates,/Tips &amp; bonuses/);
+ assert.match(rates,/extras=1#pay-extras/);
+ const edit=await (await handleStudioPay(get("/admin/team-pay?view=rates&memberId="+memberId+"&edit=1"),opts)).text();
+ assert.doesNotMatch(edit,/name="rate_(tip|bonus)"/);
+ const body=await (await handleStudioPay(get(target+"&extras=1"),opts)).text();
+ assert.match(body,/id="manual-pay-entry" open/);
+ assert.match(body,/<option value="tip">Tip/);
+ assert.match(body,/<option value="bonus">Bonus/);
+ const lines={
+  line_0_date:"2026-11-17",line_0_kind:"tip",line_0_amount:"30.25",line_0_reason:"Client gratuity",
+  line_1_date:"2026-11-18",line_1_kind:"bonus",line_1_amount:"125.00",line_1_reason:"Training coverage",
+ };
+ for(const invalid of [{line_0_amount:"0"},{line_0_amount:""},{line_0_reason:""},{line_0_serviceRef:"123:456"},{line_0_date:"2026-11-24"}]){
+  assert.equal((await handleStudioPay(form("save",{...lines,...invalid}),opts)).status,422);
+ }
+ assert.equal(writes.length,0);
+ assert.equal((await handleStudioPay(form("save",{...lines,reconciled:"yes",ready:"yes"}),opts)).status,303);
+ const save=writes[0] as {lines:{kind:string;label:string;cents:number;serviceRef:string}[]};
+ assert.deepEqual(save.lines.map(l=>[l.kind,l.label,l.cents]),[["tip","Tip",3025],["bonus","Bonus",12500]]);
+ assert.equal(new Set(save.lines.map(l=>l.serviceRef)).size,2);
+ assert.ok(save.lines.every(l=>/^manual:extra-/.test(l.serviceRef)));
+});
 
 test("owner can navigate to a separate Quarterly Bonus plan from Rate Cards",async()=>{
  const calls:unknown[]=[];
