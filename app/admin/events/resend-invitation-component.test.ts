@@ -43,10 +43,10 @@ test("closed events, uncertain original and global operations disable resend wit
  const ui=mount();await ui.settle();ui.button("Resend invite").props.onClick();await ui.settle();ui.disable();await ui.settle();ui.button("Confirm resend").props.onClick();await ui.settle();assert.equal(ui.calls.length,0);
 });
 
-test("compact resend is immediately left of status and confirmation stays full width",async()=>{
+test("resend keeps a full-width confirmation and a phone-sized second-row target",async()=>{
  const ui=mount();await ui.settle();assert.equal(ui.root().props.className,"contents");
- const trigger=ui.button("Resend invite");assert.match(trigger.props.className,/col-start-2 row-start-1/);assert.match(trigger.props.className,/px-2 py-1 text-\[11px\]/);assert.match(trigger.props.className,/whitespace-nowrap/);
- trigger.props.onClick();await ui.settle();assert.equal(ui.calls.length,0);const confirmation=ui.nodes().find((n:any)=>n.props?.role==="group");assert.match(confirmation.props.className,/col-span-3/);assert.match(ui.button("Confirm resend").props.className,/px-3 py-2/);
+ const trigger=ui.button("Resend invite");assert.match(trigger.props.className,/col-start-1 row-start-2 min-h-11/);assert.match(trigger.props.className,/sm:col-start-2 sm:row-start-1/);assert.match(trigger.props.className,/\bwhitespace-nowrap\b/);
+ trigger.props.onClick();await ui.settle();assert.equal(ui.calls.length,0);const confirmation=ui.nodes().find((n:any)=>n.props?.role==="group");assert.match(confirmation.props.className,/^col-span-2 .*sm:col-span-3/);assert.match(ui.button("Confirm resend").props.className,/min-h-11/);
  const studio=readFileSync(new URL("./EventStudio.tsx",import.meta.url),"utf8");const row=studio.slice(studio.indexOf('<ul className="mt-4 divide-y'),studio.indexOf('</ul>',studio.indexOf('<ul className="mt-4 divide-y')));
- assert.match(row,/grid-cols-\[minmax\(0,1fr\)_auto_auto\]/);assert(row.indexOf('<ResendInvitation')<row.indexOf('col-start-3 row-start-1'));assert.match(row,/col-start-1 row-start-1 min-w-0/);
+ assert.match(row,/grid-cols-\[minmax\(0,1fr\)_auto\]/);assert.match(row,/sm:grid-cols-\[minmax\(0,1fr\)_auto_auto\]/);assert(row.indexOf('<ResendInvitation')<row.indexOf('col-start-2 row-start-1'));assert.match(row,/col-start-1 row-start-1 min-w-0/);
 });
