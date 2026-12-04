@@ -15,6 +15,7 @@ type AdminSidebarProps = {
   role: AdminRole;
   initialFavorites: string[];
   canOpenProductionStandards: boolean;
+  canOpenEditorialLab?: boolean;
 };
 
 type NavigationItem = {
@@ -459,6 +460,7 @@ export default function AdminSidebar({
   role,
   initialFavorites,
   canOpenProductionStandards,
+  canOpenEditorialLab,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const drawerClose = useRef<HTMLButtonElement>(null);
@@ -823,6 +825,18 @@ export default function AdminSidebar({
                 <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </a>
+          )}
+          {canOpenEditorialLab && (
+            <Link
+              href="/admin/editorial-lab"
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="mt-2 flex min-h-11 items-center rounded-xl border border-white/[0.08] px-4 text-[0.62rem] uppercase tracking-[0.16em] text-white/55 transition hover:border-white/20 hover:text-white"
+            >
+              Editorial Lab
+            </Link>
           )}
           <Link href={STUDIO_VERSION_HREF} onClick={onClose} aria-label={`Studio release notes, version ${STUDIO_VERSION}`} className="mt-2 flex min-h-11 items-center px-4 text-xs text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--helios-orange)]">
             Release notes · {STUDIO_VERSION}
