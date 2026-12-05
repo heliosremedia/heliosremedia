@@ -37,7 +37,8 @@ export type DashboardPayResult = { dashboardPay: {
   partial: boolean;
 } };
 export type WorkRequest =
-  | { action: "owner-dashboard-production" | "owner-dashboard-pay" }
+  | { action: "owner-dashboard-production" }
+  | { action: "owner-dashboard-pay" }
   | { action: "list"; weekStart: string }
   | { action: "rate-cards"; memberId: string }
   | { action:"quarter-bonus"; memberId:string; quarter:string }
