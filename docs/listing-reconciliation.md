@@ -4,7 +4,7 @@ Open **Operations → Listing Reconciliation** as the owner of the designated wo
 
 ## Preview and read-only monitoring
 
-- `LISTING_RECONCILIATION_WORKSPACE_ID` enables the Studio entry for that workspace's owner.
+- Production binds the owner page and scheduled jobs to the existing Helios workspace, `helios-default-workspace`. Set `LISTING_RECONCILIATION_WORKSPACE_ID` when using a local or Preview workspace.
 - `LISTING_RECONCILIATION_INVENTORY_PATH` accepts a private NDJSON inventory with a companion `.timestamp` file. `LISTING_RECONCILIATION_SNAPSHOT_DIR` points to a private directory of timestamped captures for comparing consecutive runs.
 - Run `node --experimental-strip-types scripts/capture-listing-inventory.mts` after configuring the private snapshot directory, `HDPH_V3_TOKEN` and `HDPH_SUMMARY_BRAND_ID` for a brand-scoped account. The command follows the provider's offsets across all seven filters and saves a capture only after the scan completes. The queue compares captures by site ID and surfaces new, changed and missing observations. A missing site stays a monitoring signal.
 - The daily Vercel trigger checks `LISTING_RECONCILIATION_CADENCE`. Leave it empty to pause scans. Accepted values are `weekly` (Monday), `biweekly` (alternate Mondays anchored December 7, 2026), and `monthly` (first of the month). Periods use America/Denver. Match `HDPH_SUMMARY_WORKSPACE_ID` to the reconciliation workspace and configure the existing brand and v3 token variables. A successful run saves one private database snapshot for the period. A failed capture leaves the previous snapshot available and can be retried at the next trigger.

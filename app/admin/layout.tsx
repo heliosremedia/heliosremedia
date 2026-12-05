@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import AdminShell from "./components/AdminShell";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getSiteSettings } from "@/lib/site-settings";
-import { canOpenListingReconciliation } from "@/lib/listing-reconciliation/server";
+import { canOpenListingReconciliation } from "@/lib/listing-reconciliation/workspace";
 import { designatedPayrollRole } from "@/lib/studio-team-pay-recipients";
 
 export const metadata: Metadata = {

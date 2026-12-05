@@ -275,3 +275,20 @@ test("a failed public search stays eligible for retry during the same inventory 
   const retried = choosePublicResearchSites([failedSite, completedSite], checked, new Set(), capturedAt, 2);
   assert.deepEqual(retried.map(site => site.siteId), [failedSite.siteId]);
 });
+
+test("production access follows the existing Helios owner workspace even without a separate environment setting", async () => {
+  const { canOpenListingReconciliation, listingReconciliationWorkspaceId } = await import("./listing-reconciliation/workspace.ts");
+  const owner = { role: "OWNER", workspaceId: "helios-default-workspace" };
+  const production = { VERCEL_ENV: "production" };
+  assert.equal(listingReconciliationWorkspaceId(production), owner.workspaceId);
+  assert.equal(canOpenListingReconciliation(owner, production), true);
+  const misconfigured = { ...production, LISTING_RECONCILIATION_WORKSPACE_ID: "other-workspace" };
+  assert.equal(canOpenListingReconciliation(owner, misconfigured), true);
+  assert.equal(canOpenListingReconciliation({ ...owner, role: "ADMIN" }, production), false);
+  assert.equal(canOpenListingReconciliation({ ...owner, workspaceId: "other-workspace" }, misconfigured), false);
+  assert.equal(canOpenListingReconciliation({ ...owner, workspaceId: null }, {}), false);
+  assert.equal(canOpenListingReconciliation(owner, { VERCEL_ENV: "preview" }), false);
+  assert.equal(canOpenListingReconciliation({ ...owner, workspaceId: "fixture" }, {
+    VERCEL_ENV: "preview", LISTING_RECONCILIATION_WORKSPACE_ID: " fixture ",
+  }), true);
+});

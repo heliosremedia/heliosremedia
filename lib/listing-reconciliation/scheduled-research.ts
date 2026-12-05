@@ -4,12 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { inventoryChanges, type Inventory } from "./inventory";
 import { inventoryCadence, inventoryPeriod } from "./schedule";
 import { choosePublicResearchSites, completedPublicResearchChecks, listingPropertyKey, publicSearchAction, searchPublicListingPages } from "./public-search";
+import { listingReconciliationWorkspaceId } from "./workspace";
 
 const actor = { actorId: "system:listing-public-search", actorEmail: "system@helios.invalid" };
 
 export async function runScheduledResearch(now = new Date()) {
   const cadence = inventoryCadence();
-  const workspaceId = process.env.LISTING_RECONCILIATION_WORKSPACE_ID;
+  const workspaceId = listingReconciliationWorkspaceId();
   if (process.env.LISTING_RECONCILIATION_PUBLIC_SEARCH_ENABLED !== "true" || !workspaceId || !cadence) return { status: "paused" } as const;
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   const limit = Number(process.env.LISTING_RECONCILIATION_PUBLIC_SEARCH_LIMIT);

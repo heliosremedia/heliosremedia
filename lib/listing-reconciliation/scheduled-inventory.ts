@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { captureHdPhotoHubInventory } from "./hub-read";
 import type { Inventory } from "./inventory";
 import { inventoryCadence, inventoryPeriod, runInventoryAudit, type Cadence } from "./schedule";
+import { listingReconciliationWorkspaceId } from "./workspace";
 
 export function inventoryConnection(workspaceId: string) {
   const token = process.env.HDPH_V3_TOKEN?.trim();
@@ -15,7 +16,7 @@ export function inventoryConnection(workspaceId: string) {
 
 export async function runScheduledInventory(now = new Date()) {
   const cadence = inventoryCadence();
-  const workspaceId = process.env.LISTING_RECONCILIATION_WORKSPACE_ID;
+  const workspaceId = listingReconciliationWorkspaceId();
   if (!cadence || !workspaceId) return { status: "paused" } as const;
   const connection = inventoryConnection(workspaceId);
   if (!connection) return { status: "source-unavailable" } as const;
