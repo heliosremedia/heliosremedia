@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Change, LogEntry } from "@/lib/listing-reconciliation/batch";
 import { dispositions, type Disposition, type Review } from "@/lib/listing-reconciliation/review";
@@ -16,15 +16,23 @@ const formatTime = (date: string) => new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium", timeStyle: "short", timeZone: "America/Denver",
 }).format(new Date(date));
 
-export default function ReviewQueue({ rows, rehearsal, log, research, newSites, changedSites, manual, publicSearchEnabled }: {
+export default function ReviewQueue({ rows, rehearsal, log, research, newSites, changedSites, manual, captureStatus, manualRun, publicSearchConnected }: {
   rows: Review[]; rehearsal: boolean; log: Audit[]; research: boolean; newSites: number[]; changedSites: number[];
-  manual?: { findings: Record<number, ManualFinding>; checked: number; total: number };
-  publicSearchEnabled: boolean;
+  manual?: { findings: Record<number, ManualFinding>; checked: number; unavailable: number; total: number };
+  captureStatus: "idle" | "running" | "failed";
+  manualRun: boolean;
+  publicSearchConnected: boolean;
 }) {
   const router = useRouter();
   const [researchSite, setResearchSite] = useState<Site | null>(null);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<Disposition | "All" | "Status differences" | "Needs more evidence">(manual ? "Status differences" : "All");
+  const [status, setStatus] = useState<Disposition | "All" | "Status differences" | "Needs more evidence">(() => {
+    if (!manual) return "All";
+    const findings = Object.values(manual.findings);
+    return findings.length && !findings.some(finding => finding.ready) ? "Needs more evidence" : "Status differences";
+  });
+  const [startingAudit, setStartingAudit] = useState(false);
+  const [auditMessage, setAuditMessage] = useState("");
   const [clipboard, setClipboard] = useState<{ siteId: number; copied: boolean } | null>(null);
   const [changesOnly, setChangesOnly] = useState(false);
   const [page, setPage] = useState(0);
@@ -32,6 +40,27 @@ export default function ReviewQueue({ rows, rehearsal, log, research, newSites, 
   const [dryRun, setDryRun] = useState<DryRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const pendingResearch = Boolean(manual && manualRun && publicSearchConnected && manual.checked + manual.unavailable < manual.total);
+  useEffect(() => {
+    if (!startingAudit && captureStatus !== "running" && !pendingResearch) return;
+    const timer = window.setInterval(() => router.refresh(), 20_000);
+    return () => window.clearInterval(timer);
+  }, [startingAudit, captureStatus, pendingResearch, router]);
+
+  async function startAudit() {
+    setStartingAudit(true);
+    setAuditMessage("Reading HDPhotoHub inventory…");
+    try {
+      const response = await fetch("/api/admin/listing-reconciliation/run", { method: "POST" });
+      const result = await response.json();
+      setAuditMessage(response.ok ? result.message : result.error ?? "The audit could not start.");
+    } catch {
+      setAuditMessage("Studio could not confirm the request. Check the audit progress before retrying.");
+    } finally {
+      setStartingAudit(false);
+      router.refresh();
+    }
+  }
   const keyword = search.trim().toLowerCase();
   const changes = new Set([...newSites, ...changedSites]);
   const findings = manual?.findings ?? {};
@@ -105,10 +134,18 @@ export default function ReviewQueue({ rows, rehearsal, log, research, newSites, 
           }} />
         </label>
       </div>
-      {manual && <p>
-        {manual.checked} of {manual.total} Live sites searched for this inventory.
-        {!publicSearchEnabled && " Scheduled public research is paused."}
-      </p>}
+      {manual && <div className={styles.dryRun}>
+        <div className={styles.batch}>
+          <button type="button" className={styles.primary} disabled={startingAudit || captureStatus === "running" || pendingResearch}
+            onClick={() => void startAudit()}>Run reconciliation</button>
+          <span role="status">{auditMessage || (captureStatus === "running" ? "Reading HDPhotoHub inventory…" :
+            captureStatus === "failed" ? "The last inventory check could not finish." :
+              pendingResearch ? "Public listing research in progress." : null)}</span>
+        </div>
+        <p>{manual.checked} of {manual.total} Live sites searched for this inventory.
+          {manual.unavailable > 0 && ` ${manual.unavailable} unavailable.`}
+          {manualRun && !publicSearchConnected && " Public listing research needs an OpenAI connection."}</p>
+      </div>}
       <div className={styles.filters} aria-label="Review outcome">
         {manual && <>
           <button type="button" aria-pressed={status === "Status differences"} onClick={() => { setStatus("Status differences"); setPage(0); }}>
