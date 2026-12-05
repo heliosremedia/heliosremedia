@@ -1,0 +1,38 @@
+import type { Attention, OwnerDashboard, ScheduleVisit } from "./owner-dashboard-core.ts";
+
+const now=new Date("2026-12-07T17:15:00.000Z");
+const visit=(order:number,minute:number,property:string,staffIds:number[],uncovered=false,cancelled=false,date="2026-12-07"):ScheduleVisit=>({
+  id:`${order}:${date}:${minute}`,date,minute,property,staffIds,uncovered,cancelled,href:`/admin/shoots/${order}?date=${date}`,
+});
+const item=(id:string,area:Attention["area"],priority:Attention["priority"],title:string,detail:string,action:string,href:string):Attention=>({
+  id,area,priority,title,detail,action,href,at:now.toISOString(),
+});
+
+export function ownerDashboardFixture(scenario:string):OwnerDashboard {
+  const blank:OwnerDashboard={
+    now,staff:{1:"Avery Lane",2:"Morgan Diaz"},schedule:{state:"ready",value:[]},
+    production:{state:"ready",value:[]},pay:{state:"ready",value:[]},website:{state:"ready",value:[]},
+    leads:{state:"ready",value:[]},content:{state:"ready",value:[]},
+  };
+  if(scenario==="quiet")return blank;
+  if(scenario==="unavailable")return {...blank,
+    schedule:{state:"unavailable",note:"Team Shoots could not be verified. Refresh to check again."},
+    production:{state:"not-connected",note:"Uploader reporting is not connected for this workspace."},
+    website:{state:"stale",note:"The last website check is stale.",value:[]},
+  };
+  return {...blank,schedule:{state:"ready",value:[
+    visit(102,480,"128 Juniper Grove",[1]),visit(103,660,"450 Alpine Court",[],true),
+    visit(104,750,"82 South Willow Road",[1,2]),visit(104,930,"82 South Willow Road",[2]),
+    visit(101,825,"36 Meadow View",[2],false,true),visit(105,570,"210 Birch Terrace",[1],false,false,"2026-12-08"),
+  ]},production:{state:"partial",note:"Final QC and client delivery are not verified here.",value:[
+    item("production:208","Production",1,"Editor handoff needs attention","57 Silverleaf Lane · Morgan Diaz · Confirm the editor notification.","Review shoot","/admin/production-status/208"),
+  ]},pay:{state:"ready",value:[
+    item("pay:sample","Team Pay",2,"Avery Lane submitted a week","Week of November 30 · Owner review required","Open pay review","/admin/team-pay?week=2026-11-30&memberId=sample"),
+  ]},website:{state:"ready",value:[
+    item("booking","Website",0,"Online booking is paused","Public booking is set to paused.","Review booking settings","/admin/settings"),
+  ]},leads:{state:"partial",note:"Verified workspace inquiries only.",value:[
+    item("inquiry:sample","Leads",1,"Reply to Casey Quinn","64 Summit Way · Unassigned","Open inquiry","/admin/inquiries?inquiry=sample"),
+  ]},content:{state:"ready",value:[
+    item("newsletter:sample","Content",1,"Newsletter draft couldn’t be generated","December market update","Open edition","/admin/newsletter-studio/editions/sample"),
+  ]}};
+}
