@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import AdminShell from "./components/AdminShell";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getSiteSettings } from "@/lib/site-settings";
+import { canOpenListingReconciliation } from "@/lib/listing-reconciliation/workspace";
 import { designatedPayrollRole } from "@/lib/studio-team-pay-recipients";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default async function AdminLayout({
       businessName={settings.businessName || "Your business"}
       initialNavigationFavorites={session.navigationFavorites}
       canOpenProductionStandards={canOpenProductionStandards}
+      canOpenListingReconciliation={canOpenListingReconciliation(session)}
     >
       {children}
     </AdminShell>

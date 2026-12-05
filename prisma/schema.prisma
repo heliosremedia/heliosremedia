@@ -1661,6 +1661,8 @@ model Workspace {
   serviceCosts              StudioServiceCosts?
   monthlySummarySettings    MonthlySummarySettings?
   monthlyMediaSummaries      MonthlyMediaSummary[]
+  listingReconciliationAudit ListingReconciliationAudit[]
+  listingInventoryRuns       ListingInventoryRun[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3754,3 +3756,34 @@ model ProjectCopyPackage {
   @@index([workspaceId])
 }
 
+
+model ListingReconciliationAudit {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  actorId     String
+  actorEmail  String
+  action      String
+  summary     String
+  metadata    Json
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+
+model ListingInventoryRun {
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  period      String
+  cadence     String
+  status      String
+  lease       String
+  startedAt   DateTime
+  expiresAt   DateTime
+  finishedAt  DateTime?
+  snapshot    Json?
+
+  @@id([workspaceId, period])
+  @@index([workspaceId, status, period])
+}

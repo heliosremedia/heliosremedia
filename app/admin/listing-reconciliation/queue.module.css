@@ -1,0 +1,72 @@
+.workspace {
+  --line: var(--studio-appearance-border, #34343a);
+  --panel: var(--studio-appearance-surface, #131317);
+  --quiet: var(--studio-appearance-muted, #a5a5ad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.heading, .toolbar, .batch, .pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+
+.heading, .toolbar { justify-content: space-between; }
+.heading { margin-bottom: .5rem; }
+.heading h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: -.035em; }
+.workspace h2 { font-size: 1.05rem; font-weight: 650; }
+.workspace h3 { font-weight: 650; }
+.workspace p, .workspace small { color: var(--quiet); }
+.workspace small { display: block; font-size: .76rem; line-height: 1.45; margin-top: .35rem; }
+.workspace p { font-size: .875rem; margin-top: .25rem; }
+.summary, .queue, .note { border: 1px solid var(--line); background: var(--panel); border-radius: .85rem; }
+.summary, .note { padding: 1rem 1.15rem; }
+.note strong { font-weight: 650; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .75rem; margin-top: 1rem; }
+.metrics > div { border-inline-start: 1px solid var(--line); padding-inline-start: .7rem; }
+.metrics dt { color: var(--quiet); font-size: .77rem; }
+.metrics dd { font-size: 1.55rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.views { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.views a { color: var(--quiet); padding: .55rem .2rem; font-size: .9rem; }
+.views a[aria-current] { color: inherit; border-bottom: 2px solid currentColor; font-weight: 650; }
+.toolbar, .filters, .batch, .pagination { padding: .75rem 1rem; }
+.dryRun { margin: 0 1rem .75rem; border: 1px solid var(--line); border-radius: .6rem; padding: .9rem; }
+.dryRun ul { margin: .5rem 0; padding-inline-start: 1.25rem; list-style: disc; }
+.dryRun .batch { padding: .5rem 0 0; }
+.filters { display: flex; flex-wrap: wrap; gap: .4rem; border-bottom: 1px solid var(--line); padding-top: 0; }
+.workspace button, .toolbar input { border: 1px solid var(--line); border-radius: .45rem; padding: .45rem .65rem; font-size: .82rem; }
+.toolbar input { width: min(18rem, 100%); }
+.filters span { color: var(--quiet); margin-left: .22rem; font-variant-numeric: tabular-nums; }
+.workspace button[aria-pressed="true"] { border-color: currentColor; }
+.workspace button:disabled { opacity: .45; }
+.primary { font-weight: 650; }
+.tableRegion { overflow-x: auto; }
+.workspace table { width: 100%; min-width: 59rem; border-collapse: collapse; text-align: left; font-size: .83rem; }
+.workspace th, .workspace td { padding: .75rem; vertical-align: top; border-bottom: 1px solid var(--line); }
+.workspace thead th { color: var(--quiet); font-weight: 650; font-size: .75rem; }
+.workspace tbody th { min-width: 11rem; width: 18%; text-align: left; font-weight: 600; }
+.workspace tbody td:last-child { width: 23%; }
+.workspace details ul { margin: .5rem .25rem; font-size: .75rem; font-weight: 400; }
+.workspace summary { cursor: pointer; }
+.state, .outcome { border-radius: .4rem; padding: .2rem .45rem; display: inline-block; border: 1px solid var(--line); font-size: .74rem; font-weight: 650; }
+.outcome[data-kind="Conflict"] { border-color: #b4772d; }
+.outcome[data-kind="Verified mismatch"] { border-color: #5685bc; }
+.pagination { justify-content: flex-end; font-size: .8rem; }
+.empty { padding: 1rem; }
+.log { margin-top: .35rem; font-size: .85rem; }
+.log li { padding: .45rem 0; border-top: 1px solid var(--line); }
+
+.researchLinks, .researchForm { display: flex; flex-wrap: wrap; gap: .75rem; margin: .5rem 0; }
+.researchLinks a, .dryRun li a { text-decoration: underline; text-underline-offset: .18em; }
+.researchForm { align-items: end; }
+.researchForm label { display: grid; gap: .2rem; font-size: .82rem; }
+.researchForm label.researchMatch { display: flex; align-items: center; gap: .4rem; }
+.researchForm input:not([type="checkbox"]), .researchForm select {
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  padding: .35rem .5rem;
+  min-width: 0;
+}
