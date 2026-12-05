@@ -45,3 +45,18 @@
 @media (max-width: 639px) {
   .studio-appearance-menu { position: fixed; top: calc(100% + .5rem); left: auto; right: 1rem; }
 }
+
+/* The desktop Actions cells are sticky and need an opaque surface in both modes.
+   The legacy light palette matches bg-[#111], not its lg: responsive variant. */
+@media (min-width: 64rem) {
+  .admin-form-scope[data-studio-appearance="day"] table[aria-label="Portfolio projects"] td[aria-label="Actions"] {
+    background-color: var(--studio-appearance-surface);
+    box-shadow: -10px 0 18px rgb(0 0 0 / .08);
+  }
+  @media (prefers-color-scheme: light) {
+    .admin-form-scope[data-studio-appearance="system"] table[aria-label="Portfolio projects"] td[aria-label="Actions"] {
+      background-color: var(--studio-appearance-surface);
+      box-shadow: -10px 0 18px rgb(0 0 0 / .08);
+    }
+  }
+}
