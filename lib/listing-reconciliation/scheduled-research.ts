@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { inventoryChanges, type Inventory } from "./inventory";
 import { inventoryCadence, inventoryPeriod } from "./schedule";
-import { choosePublicResearchSites, listingPropertyKey, publicSearchAction, searchPublicListingPages } from "./public-search";
+import { choosePublicResearchSites, completedPublicResearchChecks, listingPropertyKey, publicSearchAction, searchPublicListingPages } from "./public-search";
 
 const actor = { actorId: "system:listing-public-search", actorEmail: "system@helios.invalid" };
 
@@ -26,10 +26,7 @@ export async function runScheduledResearch(now = new Date()) {
     where: { workspaceId, action: publicSearchAction, createdAt: { gte: new Date(now.getTime() - 90 * 86_400_000) } },
     orderBy: { createdAt: "asc" }, select: { metadata: true, createdAt: true },
   });
-  const checked = new Map(recent.flatMap(record => {
-    const metadata = record.metadata as { property?: string };
-    return metadata.property ? [[metadata.property, record.createdAt.toISOString()] as const] : [];
-  }));
+  const checked = completedPublicResearchChecks(recent);
   const sites = choosePublicResearchSites(latest.sites, checked, changed, latest.capturedAt, limit);
   if (!sites.length) return { status: "caught-up" } as const;
 

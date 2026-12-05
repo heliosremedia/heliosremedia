@@ -261,3 +261,17 @@ test("scheduled research prioritizes changed sites, then rotates earlier checks 
   assert.equal(due.length, 2);
   assert.ok(due.every(site => site.siteId !== 2));
 });
+
+test("a failed public search stays eligible for retry during the same inventory period", async () => {
+  const { choosePublicResearchSites, completedPublicResearchChecks, listingPropertyKey } =
+    await import("./listing-reconciliation/public-search.ts");
+  const failedSite = fixtureReviews.find(row => row.site.siteId === 1)!.site;
+  const completedSite = fixtureReviews.find(row => row.site.siteId === 2)!.site;
+  const capturedAt = "2026-12-05T15:00:00Z";
+  const checked = completedPublicResearchChecks([
+    { metadata: { property: listingPropertyKey(failedSite), status: "failed" }, createdAt: new Date("2026-12-05T16:00:00Z") },
+    { metadata: { property: listingPropertyKey(completedSite), status: "completed" }, createdAt: new Date("2026-12-05T16:00:00Z") },
+  ]);
+  const retried = choosePublicResearchSites([failedSite, completedSite], checked, new Set(), capturedAt, 2);
+  assert.deepEqual(retried.map(site => site.siteId), [failedSite.siteId]);
+});

@@ -50,6 +50,17 @@ export async function searchPublicListingPages(site: Site, apiKey: string, model
   return parseSearchLeads(body.output);
 }
 
+export function completedPublicResearchChecks(records: Array<{ metadata: unknown; createdAt: Date }>) {
+  const checked = new Map<string, string>();
+  for (const { metadata, createdAt } of records) {
+    const record = metadata as { property?: unknown; status?: unknown } | null;
+    if (record?.status !== "completed" || typeof record.property !== "string") continue;
+    const checkedAt = createdAt.toISOString();
+    if (checkedAt > (checked.get(record.property) ?? "")) checked.set(record.property, checkedAt);
+  }
+  return checked;
+}
+
 export function choosePublicResearchSites(sites: Site[], checked: Map<string, string>, changed: Set<number>, since: string, limit: number) {
   return sites.filter(site => ["Live", "Pending", "Sold", "Offline"].some(status => status === site.status) &&
     site.address.trim() && site.zip && /^\d{5}(?:-\d{4})?$/.test(site.zip) && (checked.get(listingPropertyKey(site)) ?? "") < since)
