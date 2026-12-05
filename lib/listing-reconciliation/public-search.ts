@@ -6,6 +6,7 @@ export type SearchLead = { url: string; source: string; title: string };
 export const publicSearchAction = "LISTING_PUBLIC_SEARCH";
 export const publicObservationAction = "LISTING_PUBLIC_OBSERVATION";
 export const publicAuditVersion = 2;
+export const publicSearchAttempts = 3;
 export const listingPropertyKey = (site: Site) => JSON.stringify([site.siteId, site.address, site.zip]);
 
 type ResponseItem = {
@@ -94,6 +95,20 @@ export function completedPublicResearchChecks(records: Array<{ metadata: unknown
     if (checkedAt > (checked.get(record.property) ?? "")) checked.set(record.property, checkedAt);
   }
   return checked;
+}
+
+export function failedPublicChecks(records: Array<{ metadata: unknown }>) {
+  const attempts = new Map<string, number>();
+  for (const { metadata } of records) {
+    const result = metadata as { property?: unknown; status?: unknown; version?: number } | null;
+    if (result?.status !== "failed" || result.version !== publicAuditVersion || typeof result.property !== "string") continue;
+    attempts.set(result.property, (attempts.get(result.property) ?? 0) + 1);
+  }
+  return attempts;
+}
+
+export function isSearchableLiveSite(site: Site) {
+  return site.status === "Live" && Boolean(site.address.trim() && site.zip && /^\d{5}(?:-\d{4})?$/.test(site.zip));
 }
 
 export function choosePublicResearchSites(sites: Site[], checked: Map<string, string>, changed: Set<number>, since: string, limit: number) {

@@ -6,11 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { fixtureMonitoring, fixtureReviews } from "./fixture";
 import { inventoryChanges, reconcileInventory, type HubRow, type Inventory } from "./inventory";
 import { reviewSite } from "./review";
-import { inventoryConnection } from "./scheduled-inventory";
-import { inventoryCadence, inventoryPeriod } from "./schedule";
 import { canOpenListingReconciliation } from "./workspace";
 import { assessManualFinding, type ManualFinding, type PublicObservation } from "./public-evidence";
-import { listingPropertyKey, publicAuditVersion, publicObservationAction, publicSearchAction } from "./public-search";
+import { failedPublicChecks, isSearchableLiveSite, listingPropertyKey, publicAuditVersion, publicObservationAction, publicSearchAction, publicSearchAttempts } from "./public-search";
 import type { Site } from "./inventory";
 
 export const reconciliationPath = "/admin/listing-reconciliation";
@@ -42,7 +40,7 @@ export async function getReconciliationQueue(workspaceId: string, mode: "invento
   try {
     const completed = await prisma.listingInventoryRun.findMany({
       where: { workspaceId, status: "COMPLETED" }, orderBy: { period: "desc" }, take: 2,
-      select: { snapshot: true },
+      select: { snapshot: true, period: true, cadence: true },
     });
     const saved = completed.flatMap(run => {
       if (!run.snapshot) return [];
@@ -54,7 +52,8 @@ export async function getReconciliationQueue(workspaceId: string, mode: "invento
       const prior = saved[1] ?? (path ? await loadSnapshot(path).catch(() => null) : null);
       const changes = prior && Date.parse(prior.capturedAt) < Date.parse(latest.capturedAt) ?
         { ...inventoryChanges(prior, latest), relisted: [] } : null;
-      return { rows: latest.sites.map(site => reviewSite(site)), capturedAt: latest.capturedAt, changes };
+      return { rows: latest.sites.map(site => reviewSite(site)), capturedAt: latest.capturedAt, changes,
+        run: { period: completed[0].period, manual: completed[0].cadence === "manual" } };
     }
     if (!path && !directory) return { rows: [], capturedAt: null, changes: null };
     let snapshot: Inventory;
@@ -89,10 +88,10 @@ export async function recentRehearsals(workspaceId: string) {
   return events.map(event => ({ ...event, createdAt: event.createdAt.toISOString() }));
 }
 
-export async function getManualReview(workspaceId: string, sites: Site[], capturedAt: string | null) {
+export async function getManualReview(workspaceId: string, sites: Site[], capturedAt: string | null, period?: string) {
   const live = sites.filter(site => site.status === "Live");
   const findings: Record<number, ManualFinding> = {};
-  if (!capturedAt || !live.length) return { findings, checked: 0, total: live.length };
+  if (!capturedAt || !live.length) return { findings, checked: 0, unavailable: 0, total: live.length };
   const results = await prisma.listingReconciliationAudit.findMany({
     where: { workspaceId, action: { in: [publicSearchAction, publicObservationAction] }, createdAt: { gte: new Date(capturedAt) } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -100,7 +99,12 @@ export async function getManualReview(workspaceId: string, sites: Site[], captur
   });
   const checked = new Map<string, PublicObservation[]>();
   const reviewed = new Map<string, PublicObservation[]>();
-  for (const { action, metadata } of results) {
+  const relevant = results.filter(({ action, metadata }) => {
+    const result = metadata as { period?: string } | null;
+    return action === publicSearchAction && (period ? result?.period === period : !result?.period);
+  });
+  const attempts = failedPublicChecks(relevant);
+  for (const { action, metadata } of [...results.filter(record => record.action === publicObservationAction), ...relevant]) {
     const result = metadata as { property?: string; status?: string; version?: number; observations?: PublicObservation[]; observation?: PublicObservation } | null;
     if (!result?.property) continue;
     if (action === publicObservationAction && result.observation) {
@@ -113,30 +117,22 @@ export async function getManualReview(workspaceId: string, sites: Site[], captur
     }
   }
   let audited = 0;
+  let unavailable = 0;
   for (const site of live) {
     const key = listingPropertyKey(site);
     if (checked.has(key)) audited++;
+    else if (!isSearchableLiveSite(site) || (attempts.get(key) ?? 0) >= publicSearchAttempts) unavailable++;
     const finding = assessManualFinding([...(checked.get(key) ?? []), ...(reviewed.get(key) ?? [])]);
     if (finding) findings[site.siteId] = finding;
   }
-  return { findings, checked: audited, total: live.length };
+  return { findings, checked: audited, unavailable, total: live.length };
 }
 
-
-export async function inventoryScheduleStatus(workspaceId: string) {
-  const cadence = inventoryCadence();
-  if (!cadence) return "Scheduled Hub inventory checks are paused.";
-  if (!inventoryConnection(workspaceId)) return "Scheduled Hub inventory checks are waiting for the account connection.";
-  const period = inventoryPeriod(new Date(), cadence);
-  const run = await prisma.listingInventoryRun.findUnique({
-    where: { workspaceId_period: { workspaceId, period } },
-    select: { status: true, expiresAt: true },
+export async function manualCaptureStatus(workspaceId: string) {
+  const last = await prisma.listingInventoryRun.findFirst({
+    where: { workspaceId, cadence: "manual" }, orderBy: { period: "desc" }, select: { status: true, expiresAt: true },
   });
-  const cadenceLabel = { weekly: "Weekly", biweekly: "Every other week", monthly: "Monthly" }[cadence];
-  if (run?.status === "COMPLETED") return `${cadenceLabel} Hub inventory check completed for the period starting ${period}.`;
-  if (run?.status === "FAILED" || (run?.expiresAt && run.expiresAt <= new Date())) {
-    return "The scheduled Hub check did not finish. The queue shows the last completed inventory.";
-  }
-  return run?.status === "RUNNING" ? "Scheduled Hub inventory check in progress." :
-    `${cadenceLabel} Hub inventory checks are enabled. The current period is awaiting a capture.`;
+  if (last?.status === "RUNNING" && last.expiresAt > new Date()) return "running" as const;
+  if (last?.status === "FAILED" || last?.status === "RUNNING") return "failed" as const;
+  return "idle" as const;
 }
