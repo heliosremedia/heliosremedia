@@ -9,6 +9,9 @@ import { reviewSite } from "./review";
 import { inventoryConnection } from "./scheduled-inventory";
 import { inventoryCadence, inventoryPeriod } from "./schedule";
 import { canOpenListingReconciliation } from "./workspace";
+import { assessManualFinding, type ManualFinding, type PublicObservation } from "./public-evidence";
+import { listingPropertyKey, publicAuditVersion, publicObservationAction, publicSearchAction } from "./public-search";
+import type { Site } from "./inventory";
 
 export const reconciliationPath = "/admin/listing-reconciliation";
 
@@ -84,6 +87,39 @@ export async function recentRehearsals(workspaceId: string) {
     select: { id: true, summary: true, actorEmail: true, createdAt: true },
   });
   return events.map(event => ({ ...event, createdAt: event.createdAt.toISOString() }));
+}
+
+export async function getManualReview(workspaceId: string, sites: Site[], capturedAt: string | null) {
+  const live = sites.filter(site => site.status === "Live");
+  const findings: Record<number, ManualFinding> = {};
+  if (!capturedAt || !live.length) return { findings, checked: 0, total: live.length };
+  const results = await prisma.listingReconciliationAudit.findMany({
+    where: { workspaceId, action: { in: [publicSearchAction, publicObservationAction] }, createdAt: { gte: new Date(capturedAt) } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { action: true, metadata: true },
+  });
+  const checked = new Map<string, PublicObservation[]>();
+  const reviewed = new Map<string, PublicObservation[]>();
+  for (const { action, metadata } of results) {
+    const result = metadata as { property?: string; status?: string; version?: number; observations?: PublicObservation[]; observation?: PublicObservation } | null;
+    if (!result?.property) continue;
+    if (action === publicObservationAction && result.observation) {
+      const observations = reviewed.get(result.property) ?? [];
+      observations.push(result.observation);
+      reviewed.set(result.property, observations);
+    } else if (action === publicSearchAction && result.status === "completed" && result.version === publicAuditVersion &&
+        Array.isArray(result.observations) && !checked.has(result.property)) {
+      checked.set(result.property, result.observations);
+    }
+  }
+  let audited = 0;
+  for (const site of live) {
+    const key = listingPropertyKey(site);
+    if (checked.has(key)) audited++;
+    const finding = assessManualFinding([...(checked.get(key) ?? []), ...(reviewed.get(key) ?? [])]);
+    if (finding) findings[site.siteId] = finding;
+  }
+  return { findings, checked: audited, total: live.length };
 }
 
 

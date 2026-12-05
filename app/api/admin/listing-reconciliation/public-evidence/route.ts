@@ -2,9 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { getReconciliationOwner, getReconciliationQueue, isReconciliationOrigin } from "@/lib/listing-reconciliation/server";
 import { parsePublicObservation, publicEvidenceSummary, type PublicObservation } from "@/lib/listing-reconciliation/public-evidence";
 
-import { listingPropertyKey, publicSearchAction, type SearchLead } from "@/lib/listing-reconciliation/public-search";
+import { listingPropertyKey, publicObservationAction, publicSearchAction, type SearchLead } from "@/lib/listing-reconciliation/public-search";
 
-const action = "LISTING_PUBLIC_OBSERVATION";
+const action = publicObservationAction;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 async function siteContext(siteId: number) {

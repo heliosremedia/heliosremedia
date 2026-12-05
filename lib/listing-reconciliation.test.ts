@@ -222,11 +222,14 @@ test("public evidence holds conflicts and counts shared feeds once without propo
   assert.equal(reviewSite(closedCase.site).proposed, null);
 });
 
-test("automatic research uses cited allowlisted links and never returns status decisions", async () => {
+test("automatic research reports dated evidence grounded in allowlisted search URLs", async () => {
   const { parseSearchLeads, searchPublicListingPages } = await import("./listing-reconciliation/public-search.ts");
   const output = [
-    { type: "web_search_call", status: "completed" },
-    { type: "message", content: [{ annotations: [
+    { type: "web_search_call", status: "completed", action: { sources: [{ url: "https://www.coldwellbanker.com/fixture" }] } },
+    { type: "message", content: [{ type: "output_text", text: JSON.stringify({ observations: [
+      ...["https://www.redfin.com/fixture", "https://www.coldwellbanker.com/fixture", "https://www.redfin.com/ungrounded"].map(url =>
+        ({ url, status: "Sold", eventDate: "2026-10-23", listingId: "FIXTURE", origin: "", exactProperty: true })),
+    ] }), annotations: [
       { type: "url_citation", url: "https://www.redfin.com/fixture?tracking=1", title: "Fixture A" },
       { type: "url_citation", url: "https://www.redfin.com/fixture#facts", title: "Fixture A" },
       { type: "url_citation", url: "https://www.realtor.com/fixture" },
@@ -248,7 +251,24 @@ test("automatic research uses cited allowlisted links and never returns status d
     assert.deepEqual(JSON.parse(body.input), { address: closedCase.site.address, zip: closedCase.site.zip });
     return Response.json({ status: "completed", output });
   });
-  assert.deepEqual(searched, links);
+  assert.deepEqual(searched.observations.map(observation => observation.source), ["redfin.com", "coldwellbanker.com"]);
+  assert.ok(searched.leads.some(lead => lead.source === "realtor.com"));
+});
+
+test("manual status differences use dated agreement and hold shared feeds, removals and relists", async () => {
+  const { assessManualFinding } = await import("./listing-reconciliation/public-evidence.ts");
+  const redfin = { url: "https://www.redfin.com/fixture", source: "redfin.com", status: "Sold" as const,
+    eventDate: "2026-10-23", listingId: "FIXTURE", origin: "Board A" };
+  const realtor = { ...redfin, url: "https://www.realtor.com/fixture", source: "realtor.com", origin: "" };
+  assert.equal(assessManualFinding([redfin, realtor])?.target, "Sold");
+  assert.equal(assessManualFinding([redfin, realtor])?.ready, true);
+  assert.equal(assessManualFinding([redfin])?.ready, false);
+  assert.equal(assessManualFinding([redfin, { ...realtor, origin: "Board A" }])?.ready, false);
+  for (const status of ["Active", "Pending", "Removed"] as const) {
+    assert.equal(assessManualFinding([redfin, realtor, { ...redfin, status, eventDate: "2026-11-01" }])?.ready, false);
+  }
+  assert.equal(assessManualFinding([{ ...redfin, status: "Removed" }]), null);
+  assert.equal(assessManualFinding([redfin, realtor].map(row => ({ ...row, status: "Withdrawn" })))?.target, "Offline");
 });
 
 test("scheduled research prioritizes changed sites, then rotates earlier checks within the budget", async () => {
