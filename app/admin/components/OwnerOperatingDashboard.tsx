@@ -40,12 +40,13 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
   const {today, upcoming, changes, next, day}=scheduleForDay(data.schedule,data.now);
   const items=attentionQueue(data);
   const ready=data.schedule.state==="ready";
-  const needsVerification=[data.schedule,data.production,data.pay,data.website,data.leads,data.content].some(source=>source.state!=="ready");
   const groups=Map.groupBy(upcoming,visit=>visit.date);
   const sources={
     "Team Shoots":data.schedule,"Production / Uploader":data.production,"Team Pay":data.pay,
     "Website and booking":data.website,"Inquiries":data.leads,"Content approvals":data.content,
+    ...(data.studioAlerts && {"Studio alerts": data.studioAlerts}),
   };
+  const needsVerification=Object.values(sources).some(source=>source.state!=="ready");
   return <div className={styles.root}>
     <header className={styles.header}>
       <div><p className={styles.label}>{displayDay.format(data.now)} · Mountain Time</p><h1>Owner dashboard</h1></div>

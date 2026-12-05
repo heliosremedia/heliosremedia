@@ -1,5 +1,6 @@
 import OwnerOperatingDashboard from "./components/OwnerOperatingDashboard";
 import { getOwnerDashboard } from "@/lib/owner-dashboard";
+import { ownerStudioAlerts } from "@/lib/owner-dashboard-core";
 import Link from "next/link";
 import DashboardOrganizer from "./components/DashboardOrganizer";
 import DashboardRefresh from "./components/DashboardRefresh";
@@ -290,7 +291,10 @@ export default async function AdminPage({
   ];
 
   return <div className="space-y-7 pb-10">
-    {ownerDashboard ? <OwnerOperatingDashboard data={ownerDashboard} /> : <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
+    {ownerDashboard ? <OwnerOperatingDashboard data={{
+      ...ownerDashboard,
+      studioAlerts: ownerStudioAlerts(operations.available, operations.data.attention),
+    }} /> : <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow text-[var(--helios-orange)]">{fmt(dashboard.generatedAt)}</p>
         <h1 className="mt-3 text-3xl font-light text-white sm:text-4xl">Dashboard</h1>

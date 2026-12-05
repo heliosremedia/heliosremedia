@@ -1,3 +1,5 @@
+import type { DashboardAttention } from "./dashboard-core.ts";
+
 export const OWNER_DASHBOARD_TIME_ZONE = "America/Denver";
 
 export type Source<T> =
@@ -35,7 +37,29 @@ export type OwnerDashboard = {
   website: Source<Attention[]>;
   leads: Source<Attention[]>;
   content: Source<Attention[]>;
+  studioAlerts?: Source<Attention[]>;
 };
+
+export function ownerStudioAlerts(available: boolean, attention: DashboardAttention[]): Source<Attention[]> {
+  if (!available) return { state: "unavailable", note: "Studio could not check email, social, and featured portfolio alerts." };
+
+  const alerts = attention.filter(item =>
+    ["Email", "Social", "Social analytics", "Portfolio"].includes(item.type)
+  );
+  return {
+    state: "ready",
+    value: alerts.map(item => ({
+      id: item.id,
+      area: "Content",
+      priority: item.severity === "critical" ? 1 : item.severity === "attention" ? 2 : 3,
+      title: item.type,
+      detail: item.message,
+      action: item.action,
+      href: item.href,
+      at: item.date.toISOString(),
+    })),
+  };
+}
 
 const localDateTime = new Intl.DateTimeFormat("en-US", {
   timeZone: OWNER_DASHBOARD_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
@@ -79,8 +103,8 @@ export function attentionQueue(data: OwnerDashboard) {
         action: "Open appointment", href: visit.href,
         at: `${visit.date}T${String(Math.floor(visit.minute / 60)).padStart(2, "0")}:${String(visit.minute % 60).padStart(2, "0")}`,
       })) : [];
-  const items = [data.production, data.pay, data.website, data.leads, data.content]
-    .flatMap(source => source.state === "ready" || source.state === "partial" ? source.value : []);
+  const items = [data.production, data.pay, data.website, data.leads, data.content, data.studioAlerts]
+    .flatMap(source => source?.state === "ready" || source?.state === "partial" ? source.value : []);
   return [...new Map([...coverage, ...items].toSorted((a, b) => a.priority - b.priority || a.at.localeCompare(b.at))
     .map(item => [item.id, item] as const).reverse()).values()].reverse();
 }

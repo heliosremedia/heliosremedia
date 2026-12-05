@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {attentionQueue,mountainTime,scheduleForDay} from "./owner-dashboard-core.ts";
+import {attentionQueue,mountainTime,ownerStudioAlerts,scheduleForDay} from "./owner-dashboard-core.ts";
 import {ownerDashboardFixture} from "./owner-dashboard-fixtures.ts";
 import {readHubOwnerSchedule} from "./team-pay-schedule-reader.ts";
 
@@ -28,6 +28,22 @@ test("quiet and failed sources retain distinct states; stale incidents do not be
   assert.equal(scheduleForDay(failed.schedule,failed.now).next,undefined);
   assert.equal(attentionQueue(failed).length,0);
   assert.deepEqual(mountainTime(new Date("2026-12-08T06:55:00Z")),{day:"2026-12-07",minute:1435});
+});
+
+test("the owner queue retains Studio email and social alerts without duplicating newsletter jobs",()=>{
+  const data=ownerDashboardFixture("quiet");
+  const alert={severity:"critical" as const,message:"Review sample",date:data.now,href:"/admin/email-studio",action:"Review"};
+  const studioAlerts=ownerStudioAlerts(true,[
+    {...alert,id:"email:1",type:"Email"},
+    {...alert,id:"social:1",type:"Social",severity:"attention",href:"/admin/social-studio/campaigns/1"},
+    {...alert,id:"job:1",type:"Scheduled job"},
+  ]);
+  const queue=attentionQueue({...data,studioAlerts});
+  assert.deepEqual(queue.map(({id,priority,href})=>[id,priority,href]),[
+    ["email:1",1,"/admin/email-studio"],
+    ["social:1",2,"/admin/social-studio/campaigns/1"],
+  ]);
+  assert.equal(ownerStudioAlerts(false,[]).state,"unavailable");
 });
 
 test("appointment reader uses shoot dates, verifies brand, and retains current coverage and cancellation evidence",async()=>{
