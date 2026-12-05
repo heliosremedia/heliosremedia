@@ -8,13 +8,9 @@ import { inventoryChanges, reconcileInventory, type HubRow, type Inventory } fro
 import { reviewSite } from "./review";
 import { inventoryConnection } from "./scheduled-inventory";
 import { inventoryCadence, inventoryPeriod } from "./schedule";
+import { canOpenListingReconciliation } from "./workspace";
 
 export const reconciliationPath = "/admin/listing-reconciliation";
-
-export function canOpenListingReconciliation(session: { role: string; workspaceId: string | null }) {
-  return session.role === "OWNER" && Boolean(process.env.LISTING_RECONCILIATION_WORKSPACE_ID) &&
-    session.workspaceId === process.env.LISTING_RECONCILIATION_WORKSPACE_ID;
-}
 
 export async function getReconciliationOwner() {
   const session = await getAdminSession();
