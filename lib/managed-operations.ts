@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const studioProduction="https://www.heliosrealestatemedia.com";
 const uploaderProduction="https://helios-upload-portal.vercel.app";
+const studioQualification="https://heliosremedia-ops-qualification.vercel.app";
+const uploaderQualification="https://helios-upload-portal-ops-qualification.vercel.app";
 export const operationsIntegrationPath="/team-portal/managed-operations";
 export const operationsCode=/^[A-Za-z0-9_-]{43}$/;
 export const identityId=/^[A-Za-z0-9_-]{1,100}$/;
@@ -18,7 +20,11 @@ export function managedOperationsConfig(env=process.env) {
   if(env.VERCEL_ENV==="production")return {secret,workspace,studio:studioProduction,uploader:uploaderProduction};
   if(env.VERCEL_ENV!=="preview"||env.STUDIO_MANAGED_OPERATIONS_ISOLATED_PREVIEW!=="true")return null;
   const studio=env.STUDIO_MANAGED_OPERATIONS_STUDIO_ORIGIN,uploader=env.STUDIO_MANAGED_OPERATIONS_UPLOADER_ORIGIN;
-  if(!studio||!uploader||!/^https:\/\/heliosremedia-[a-z0-9-]+-helios-real-estate-media\.vercel\.app$/.test(studio)
+  if(!studio||!uploader)return null;
+  if(studio===studioQualification&&uploader===uploaderQualification
+    && /^heliosremedia-ops-qualification-[a-z0-9]+(?:-helios-real-estate-media)?\.vercel\.app$/.test(env.VERCEL_URL??""))
+    return {secret,workspace,studio,uploader,protectedPeer:env.STUDIO_MANAGED_OPERATIONS_FIXTURE_PEER_TOKEN};
+  if(!/^https:\/\/heliosremedia-[a-z0-9-]+-helios-real-estate-media\.vercel\.app$/.test(studio)
     ||!/^https:\/\/helios-upload-portal-[a-z0-9-]+-helios-real-estate-media\.vercel\.app$/.test(uploader)
     ||![env.VERCEL_URL,env.VERCEL_BRANCH_URL].includes(new URL(studio).host))return null;
   return {secret,workspace,studio,uploader};
@@ -72,7 +78,8 @@ export async function managedOperationsRequest(actor:StudioActor,action:Operatio
     const response=await fetch(config.uploader+operationsIntegrationPath+"/service",{
       method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000),
       headers:{"content-type":"application/json","x-helios-ops-time":timestamp,
-        "x-helios-ops-signature":signature(config.secret,"studio-to-uploader",timestamp,body)},body,
+        "x-helios-ops-signature":signature(config.secret,"studio-to-uploader",timestamp,body),
+        ...(config.protectedPeer?{"x-vercel-protection-bypass":config.protectedPeer}:{})},body,
     });
     if(!response.ok)return null;
     return await response.json();
