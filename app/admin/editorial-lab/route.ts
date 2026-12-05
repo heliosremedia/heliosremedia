@@ -1,0 +1,15 @@
+import { requireAdminSession } from "@/lib/auth/session";
+import { approvedEditorialLab, editorialLabConfig } from "@/lib/editorial-lab";
+
+const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+
+export async function GET() {
+  const config = editorialLabConfig(process.env);
+  if (!config) return new Response("Not found", { status: 404, headers });
+  const session = await requireAdminSession();
+  if (session.role !== "OWNER" || session.workspaceId !== config.workspace) return new Response("Not found", { status: 404, headers });
+
+  const approved = await approvedEditorialLab(session, process.env);
+  if (!approved) return new Response("Editorial Lab is awaiting a current approved recipe.", { status: 503, headers });
+  return new Response(null, { status: 303, headers: { ...headers, Location: approved.href } });
+}
