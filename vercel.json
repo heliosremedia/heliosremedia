@@ -29,6 +29,14 @@
       "schedule": "0 16 * * *"
     },
     {
+      "path": "/api/cron/listing-reconciliation",
+      "schedule": "30 16 * * *"
+    },
+    {
+      "path": "/api/cron/listing-public-research",
+      "schedule": "45 */2 * * *"
+    },
+    {
       "path": "/api/cron/events",
       "schedule": "*/5 * * * *"
     }
