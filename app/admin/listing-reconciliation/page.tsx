@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { baseline } from "@/lib/listing-reconciliation/inventory";
-import { getReconciliationOwner, getReconciliationQueue, inventoryScheduleStatus, recentRehearsals, reconciliationPath } from "@/lib/listing-reconciliation/server";
+import { getManualReview, getReconciliationOwner, getReconciliationQueue, inventoryScheduleStatus, recentRehearsals, reconciliationPath } from "@/lib/listing-reconciliation/server";
 import ReviewQueue from "./ReviewQueue";
 import styles from "./queue.module.css";
 
@@ -18,19 +18,20 @@ export default async function ListingReconciliationPage({ searchParams }: {
     mode === "inventory" ? inventoryScheduleStatus(owner.workspaceId) : null,
   ]);
   const { rows, capturedAt, changes } = queue;
+  const manual = mode === "inventory" ? await getManualReview(owner.workspaceId, rows.map(row => row.site), capturedAt) : undefined;
   return (
     <div className={styles.workspace}>
       <header className={styles.heading}>
         <div>
           <h1>Listing Reconciliation</h1>
-          <p>Review HDPhotoHub site status against dated listing evidence.</p>
+          <p>Review status differences and copy site IDs to update manually in HDPhotoHub.</p>
         </div>
         <span className={styles.state}>Provider writes off</span>
       </header>
       <section className={styles.summary} aria-labelledby="baseline">
         <div>
           <h2 id="baseline">December 5, 2026 Hub baseline</h2>
-          <p>Inventory counts from HDPhotoHub. MLS verification is pending.</p>
+          <p>Inventory counts from HDPhotoHub.</p>
         </div>
         <dl className={styles.metrics}>
           <div><dt>Inventoried</dt><dd>{baseline.total}</dd></div>
@@ -55,6 +56,7 @@ export default async function ListingReconciliationPage({ searchParams }: {
         </>}
       </div>
       <ReviewQueue key={mode} research={mode === "inventory"} rows={rows}
+        manual={manual} publicSearchEnabled={process.env.LISTING_RECONCILIATION_PUBLIC_SEARCH_ENABLED === "true"}
         newSites={changes?.newSites ?? []} changedSites={changes?.changedSites ?? []} rehearsal={mode === "fixtures" && rehearsalEnabled} log={log} />
     </div>
   );

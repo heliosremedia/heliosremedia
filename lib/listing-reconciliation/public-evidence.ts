@@ -51,3 +51,35 @@ export function publicEvidenceSummary(observations: PublicObservation[]) {
   return origins.size < 2 ? "Public signal saved. Independent corroboration is unconfirmed." :
     `${origins.size} recorded source origins agree on ${reference.status}. Owner review required.`;
 }
+
+const manualTargets = { Pending: "Pending", Sold: "Sold", Withdrawn: "Offline", Expired: "Offline" } as const;
+type CandidateStatus = keyof typeof manualTargets;
+export type ManualFinding = {
+  target: typeof manualTargets[CandidateStatus];
+  event: PublicObservation;
+  sources: PublicObservation[];
+  ready: boolean;
+  reason: string;
+};
+
+export function assessManualFinding(observations: PublicObservation[]): ManualFinding | null {
+  const events = observations.filter((row): row is PublicObservation & { status: CandidateStatus; eventDate: string } =>
+    Object.hasOwn(manualTargets, row.status) && Boolean(row.eventDate));
+  const event = events.sort((a, b) => b.eventDate.localeCompare(a.eventDate))[0];
+  if (!event) return null;
+  const sameEvent = events.filter(row => row.status === event.status && row.eventDate === event.eventDate);
+  const sources = [...new Map(sameEvent.map(row => [row.source, row])).values()];
+  const listingIds = new Set(sameEvent.map(row => row.listingId.toLowerCase()).filter(Boolean));
+  const target = manualTargets[event.status];
+  const hold = (reason: string) => ({ target, event, sources, reason, ready: false });
+  if (listingIds.size > 1 || observations.some(row =>
+    row.status !== event.status && (row.eventDate === null || row.eventDate >= event.eventDate))) {
+    return hold("Conflicting or newer listing signal. Check the latest listing.");
+  }
+  if (sources.length < 2) return hold("Only one public site reported the dated event.");
+  const origins = new Set(sources.map(row => row.origin.toLowerCase()).filter(Boolean));
+  if (origins.size === 1 && sources.every(row => row.origin)) return hold("The public pages credit the same upstream source.");
+  return { target, event, sources, ready: true,
+    reason: origins.size >= 2 ? "Multiple reported source origins. Review the current listing before updating HDPhotoHub." :
+      "Public sites agree. Independent source origins are unconfirmed." };
+}

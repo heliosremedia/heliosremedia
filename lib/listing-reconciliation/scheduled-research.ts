@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { inventoryChanges, type Inventory } from "./inventory";
 import { inventoryCadence, inventoryPeriod } from "./schedule";
-import { choosePublicResearchSites, completedPublicResearchChecks, listingPropertyKey, publicSearchAction, searchPublicListingPages } from "./public-search";
+import { choosePublicResearchSites, completedPublicResearchChecks, listingPropertyKey, publicAuditVersion, publicSearchAction, searchPublicListingPages } from "./public-search";
 import { listingReconciliationWorkspaceId } from "./workspace";
 
 const actor = { actorId: "system:listing-public-search", actorEmail: "system@helios.invalid" };
@@ -27,7 +27,7 @@ export async function runScheduledResearch(now = new Date()) {
     where: { workspaceId, action: publicSearchAction, createdAt: { gte: new Date(now.getTime() - 90 * 86_400_000) } },
     orderBy: { createdAt: "asc" }, select: { metadata: true, createdAt: true },
   });
-  const checked = completedPublicResearchChecks(recent);
+  const checked = completedPublicResearchChecks(recent, publicAuditVersion);
   const sites = choosePublicResearchSites(latest.sites, checked, changed, latest.capturedAt, limit);
   if (!sites.length) return { status: "caught-up" } as const;
 
@@ -42,12 +42,13 @@ export async function runScheduledResearch(now = new Date()) {
 
   const model = process.env.LISTING_RECONCILIATION_PUBLIC_SEARCH_MODEL?.trim() || "gpt-5-mini";
   const outcomes = await Promise.all(sites.map(async site => {
-    const leads = await searchPublicListingPages(site, apiKey, model).catch(() => null);
+    const result = await searchPublicListingPages(site, apiKey, model).catch(() => null);
     await prisma.listingReconciliationAudit.create({
-      data: { ...actor, workspaceId, action: publicSearchAction, summary: "Searched for public listing pages.",
-        metadata: { property: listingPropertyKey(site), leads, status: leads ? "completed" : "failed" } },
+      data: { ...actor, workspaceId, action: publicSearchAction, summary: "Checked public listing status.",
+        metadata: { property: listingPropertyKey(site), version: publicAuditVersion, status: result ? "completed" : "failed",
+          leads: result?.leads ?? [], observations: result?.observations ?? [] } },
     });
-    return Boolean(leads);
+    return Boolean(result);
   }));
   const failed = outcomes.filter(success => !success).length;
   return { status: failed ? "incomplete" : "completed", searched: sites.length, failed } as const;

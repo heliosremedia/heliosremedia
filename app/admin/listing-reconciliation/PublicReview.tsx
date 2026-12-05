@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import type { Site } from "@/lib/listing-reconciliation/inventory";
 import { publicStatuses, type PublicObservation } from "@/lib/listing-reconciliation/public-evidence";
 import { publicListingDomains, type SearchLead } from "@/lib/listing-reconciliation/public-search";
@@ -11,6 +12,7 @@ const endpoint = "/api/admin/listing-reconciliation/public-evidence";
 const sourceLabels = ["Redfin", "Coldwell Banker", "Realtor.com"];
 
 export default function PublicReview({ site, onClose }: { site: Site; onClose: () => void }) {
+  const router = useRouter();
   const [review, setReview] = useState<{
     summary: string; observations: Finding[];
     search: { checkedAt: string; status: string; leads: SearchLead[] } | null;
@@ -46,6 +48,7 @@ export default function PublicReview({ site, onClose }: { site: Site; onClose: (
       if (!response.ok) throw new Error((await response.json()).error);
       form.reset();
       setRefresh(value => value + 1);
+      router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save observation.");
     } finally {

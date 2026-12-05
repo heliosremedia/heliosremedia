@@ -11,6 +11,7 @@ assert.ok(/^(localhost|127\.0\.0\.1)$/.test(new URL(url).hostname), "Use a local
 const app = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 try {
   const owner = await app.newPage({ viewport: { width: 1440, height: 1050 } });
+  await owner.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
   const guestApi = await owner.request.post(url + api, { data: { action: "dry-run", ids: [1] } });
   assert.equal(guestApi.status(), 401);
   await owner.goto(url + route);
@@ -29,6 +30,8 @@ try {
   await owner.getByText("602 Reconciliation Test Ln", { exact: true }).waitFor();
   const sold = owner.getByRole("row").filter({ hasText: "601 Reconciliation Test St" });
   assert.match(await sold.innerText(), /Pending[\s\S]+Closed[\s\S]+2026-10-27[\s\S]+FIXTURE-CLOSED[\s\S]+Pending → Sold/);
+  await sold.getByRole("button", { name: "Copy site ID 9100061" }).click();
+  assert.equal(await owner.evaluate(() => navigator.clipboard.readText()), "9100061");
   const hold = owner.getByRole("row").filter({ hasText: "602 Reconciliation Test Ln" });
   assert.match(await hold.innerText(), /Conflict[\s\S]+later removal/);
   assert.equal(await hold.getByRole("checkbox").count(), 0);
