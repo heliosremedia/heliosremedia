@@ -22,8 +22,9 @@ export default function OperationsAccess({accounts, studioNames, result}:{
           return <li key={account.member_id} className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div><p className="font-medium">{account.name}</p><p className="text-sm text-white/65">{linked?linked+" · ":""}{status[account.state]}</p>
               {account.studio_id&&!linked&&<p className="text-sm">Linked Studio account is unavailable.</p>}</div>
-            {(account.state==="pending"||account.state==="active"||account.state==="revoked"&&linked)&&<form method="post" action="/api/portal-access/operations" className="flex flex-wrap gap-2">
+            {account.studio_id&&<form method="post" action="/api/portal-access/operations" className="flex flex-wrap gap-2">
               <input type="hidden" name="member" value={account.member_id}/>
+              <input type="hidden" name="studioId" value={account.studio_id}/>
               {(account.state==="pending"||account.state==="revoked")&&linked&&<button name="action" value="grant" className="admin-btn-primary">{account.state==="revoked"?"Restore Operations":"Grant Operations"}</button>}
               {account.state==="pending"&&<button name="action" value="cancel" className="admin-btn-secondary">Decline link</button>}
               {account.state==="active"&&<button name="action" value="revoke" className="admin-btn-secondary">Revoke Operations</button>}

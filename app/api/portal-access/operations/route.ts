@@ -1,7 +1,7 @@
 import { getAdminSession } from "@/lib/auth/session";
 import { recordAuditEvent } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
-import { boundedRequestText, managedOperationsAccounts, managedOperationsConfig, managedOperationsRequest,
+import { boundedRequestText, identityId, managedOperationsConfig, managedOperationsRequest,
   operationsCode, operationsIntegrationPath, portalMemberId } from "@/lib/managed-operations";
 
 const headers={"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex"};
@@ -38,16 +38,16 @@ export async function POST(request:Request) {
   }
   if(actor.role!=="OWNER"||!(action==="grant"||action==="revoke"||action==="cancel"))return reply("Owner access is required.",403);
   const member=form.get("member");
-  if(!member||!portalMemberId.test(member))return reply("Choose a verified Operations account.",400);
+  const studioId=form.get("studioId");
+  if(!member||!portalMemberId.test(member)||!studioId||!identityId.test(studioId))
+    return reply("Choose a verified Operations account.",400);
   if(action==="grant") {
-    const accounts=await managedOperationsAccounts(actor);
-    const link=accounts?.find(item=>item.member_id===member&&(item.state==="pending"||item.state==="revoked"));
-    const studio=link?.studio_id&&await prisma.adminUser.findFirst({
-      where:{id:link.studio_id,workspaceId:actor.workspaceId,active:true,state:"ACTIVE"},select:{id:true},
+    const studio=await prisma.adminUser.findFirst({
+      where:{id:studioId,workspaceId:actor.workspaceId,active:true,state:"ACTIVE"},select:{id:true},
     });
     if(!studio)return redirect("/admin/users?operations=error");
   }
-  const response=await managedOperationsRequest(actor,action,{member});
+  const response=await managedOperationsRequest(actor,action,{member,studioId});
   if(response?.ok!==true)return redirect("/admin/users?operations=error");
   await recordAuditEvent({
     actorId:actor.userId,action:`OPERATIONS_${action.toUpperCase()}`,entityType:"PortalAccess",

@@ -6,10 +6,11 @@ In the isolated environment, the Operations user starts the link in Production O
 
 ## Release gate
 
-1. Both deployments must be addressed by their exact, isolated Vercel Preview origins. Use the same dedicated managed-Operations signing secret and workspace ID on both services. Leave the production flags off.
+1. Use exact, isolated Vercel Preview origins with test-only access. The Vercel-provided branch URL can be pinned before rebuilding. Confirm both signed service calls reach the intended protected preview and the browser keeps the two application cookies separate. Use the same dedicated managed-Operations signing secret and synthetic workspace ID on both services. Leave the production flags off.
 2. Provision disposable isolated databases with the current schemas. Apply the Uploader receiver migration there before using the feature. Seed a Studio owner, a Studio viewer paired with an Operations-only account, and an unentitled viewer. Keep e-mail, payroll and uploads disabled for the exercise.
 3. Run the browser grant/revoke workflow through the actual protected deployments and verify unauthenticated, cross-role and previously issued sessions are denied. Check the separate owner recovery route. Keep the staging browser credentials outside Git.
-4. Only after owner approval, onboard one verified pilot account. Confirm they can complete the sign-in before expanding to anyone else. Keep the legacy account policy for unmigrated staff. Disabling the feature stops managed access, and it does not automatically unlock migrated native credentials.
+4. Review the linked Studio and Uploader identities with the owner and obtain approval for the named pilot before cutover. Confirm the existing native login works before the grant. Grant access from Studio, check the user's Studio sign-in, and verify the old native password and sessions are denied for that account. Keep native sign-in for unmigrated staff.
+5. For containment, revoke the exact managed link from Studio. The independent owner login stays available and revocation leaves native access disabled. If the approved recovery is to return that pilot to native sign-in, an operator runs the Uploader rollback script against the verified Uploader database with the two approved IDs. The script requires an already-revoked link, an active Operations account, and its existing password hash. It removes the managed link and invalidates old sessions before restoring fresh native sign-in. Leave the additive tables in place. Do not roll Uploader back to a build that predates the native-session fence while any managed account remains migrated.
 
 ## Qualification checkpoint
 

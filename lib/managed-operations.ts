@@ -20,7 +20,7 @@ export function managedOperationsConfig(env=process.env) {
   const studio=env.STUDIO_MANAGED_OPERATIONS_STUDIO_ORIGIN,uploader=env.STUDIO_MANAGED_OPERATIONS_UPLOADER_ORIGIN;
   if(!studio||!uploader||!/^https:\/\/heliosremedia-[a-z0-9-]+-helios-real-estate-media\.vercel\.app$/.test(studio)
     ||!/^https:\/\/helios-upload-portal-[a-z0-9-]+-helios-real-estate-media\.vercel\.app$/.test(uploader)
-    ||env.VERCEL_URL!==new URL(studio).host)return null;
+    ||![env.VERCEL_URL,env.VERCEL_BRANCH_URL].includes(new URL(studio).host))return null;
   return {secret,workspace,studio,uploader};
 }
 
@@ -62,11 +62,11 @@ export async function boundedRequestText(request:Request,limit:number) {
   finally{reader.releaseLock();}
 }
 
-export async function managedOperationsRequest(actor:StudioActor,action:OperationsAction, options:{member?:string;proof?:string}={}) {
+export async function managedOperationsRequest(actor:StudioActor,action:OperationsAction, options:{member?:string;proof?:string;studioId?:string}={}) {
   const config=managedOperationsConfig();
   if(!config||actor.workspaceId!==config.workspace)return null;
   const body=JSON.stringify({action,actor:{id:actor.userId,role:actor.role,version:actor.sessionVersion},
-    member:options.member??null,proof:options.proof??null,workspace:config.workspace});
+    member:options.member??null,proof:options.proof??null,studioId:options.studioId??null,workspace:config.workspace});
   const timestamp=String(Math.floor(Date.now()/1000));
   try {
     const response=await fetch(config.uploader+operationsIntegrationPath+"/service",{
