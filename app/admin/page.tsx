@@ -174,8 +174,10 @@ export default async function AdminPage({
     {
       id: "action-required" as const,
       title: "Action Required",
-      summary: operations.data.attention.length ? `${operations.data.attention.length} items need review` : "All clear",
-      content: operations.data.attention.length
+      summary: !operations.available ? "Status unavailable" : operations.data.attention.length ? `${operations.data.attention.length} items need review` : "All clear",
+      content: !operations.available
+        ? <p className="rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4 text-sm text-amber-100/80">Studio could not check items that need attention. Refresh to try again.</p>
+        : operations.data.attention.length
         ? <div className="grid gap-3 lg:grid-cols-2">{operations.data.attention.map(item =>
           <Link key={item.id} href={item.href} className="rounded-xl border border-white/[.08] bg-white/[.025] p-4">
             <p className="text-[.56rem] uppercase tracking-[.14em] text-[var(--helios-orange)]">{item.type} · {fmt(item.date, true)}</p>
@@ -190,15 +192,17 @@ export default async function AdminPage({
     {
       id: "todays-operations" as const,
       title: "Today & Upcoming",
-      summary: `${operations.data.upcoming.length} verified items in the next 14 days`,
-      content: operations.available && operations.data.upcoming.length
+      summary: operations.available ? `${operations.data.upcoming.length} Studio items in the next 14 days` : "Schedule unavailable",
+      content: !operations.available
+        ? <p className="rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4 text-sm text-amber-100/80">Studio could not load the upcoming schedule. Refresh to try again.</p>
+        : operations.data.upcoming.length
         ? <div className="divide-y divide-white/[.07]">{operations.data.upcoming.slice(0, 10).map(item =>
           <Link key={item.id} href={item.href} className="grid grid-cols-[5.5rem_1fr_auto] gap-3 py-3 text-sm">
             <span className="text-white/30">{fmt(item.date, true)}</span>
             <span><span className="block text-white/65">{item.title}</span><span className="mt-1 block text-xs text-white/25">{item.type}</span></span>
             <span className="text-xs text-white/35">{item.state}</span>
           </Link>)}</div>
-        : <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-white/35">No verified work is scheduled in the next 14 days.</p>,
+        : <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-white/35">No Studio items are scheduled for the next 14 days. Shoot schedules and Team Pay are not included here.</p>,
     },
     {
       id: "performance-snapshot" as const,
@@ -268,6 +272,8 @@ export default async function AdminPage({
         {canOperate ? <>
           <Link href="/admin/projects/new" className="admin-btn-primary">Create Project</Link>
           <Link href="/admin/inquiries" className="admin-btn-secondary">Review Inquiries</Link>
+          <Link href="/admin/production-console" className="admin-btn-secondary">Upload Portal</Link>
+          <Link href="/admin/team-pay" className="admin-btn-secondary">Team Pay Review</Link>
           <Link href="/admin/newsletter-studio" className="admin-btn-secondary">Newsletter Studio</Link>
           <Link href="/admin/blog" className="admin-btn-secondary">Blog Studio</Link>
           <Link href="/admin/email-studio" className="admin-btn-secondary">Email Studio</Link>
