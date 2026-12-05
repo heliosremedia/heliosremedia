@@ -15,6 +15,7 @@ type AdminSidebarProps = {
   role: AdminRole;
   initialFavorites: string[];
   canOpenProductionStandards: boolean;
+  canOpenListingReconciliation?: boolean;
 };
 
 type NavigationItem = {
@@ -31,7 +32,14 @@ type NavigationGroup = {
 
 const PRODUCTION_STANDARDS = "/admin/production-standards";
 
+const LISTING_RECONCILIATION = "/admin/listing-reconciliation";
+
 const navigation: NavigationItem[] = [
+  {
+    label: "Listing Reconciliation",
+    href: LISTING_RECONCILIATION,
+    icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  },
   {
     label: "Production Standards",
     href: PRODUCTION_STANDARDS,
@@ -324,7 +332,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    hrefs: ["/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
+    hrefs: ["/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
   },
   {
     id: "website-content",
@@ -459,6 +467,7 @@ export default function AdminSidebar({
   role,
   initialFavorites,
   canOpenProductionStandards,
+  canOpenListingReconciliation = false,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const drawerClose = useRef<HTMLButtonElement>(null);
@@ -497,6 +506,7 @@ export default function AdminSidebar({
   } | null>(null);
   const visibleNavigation = navigation.filter(
     (item) => item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
+      item.href === LISTING_RECONCILIATION ? role === "OWNER" && canOpenListingReconciliation :
       item.href === "/admin/service-costs" ? role === "OWNER" :
       !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/team-pay", "/admin/feedback"].includes(item.href) ||
       role === "OWNER" ||
