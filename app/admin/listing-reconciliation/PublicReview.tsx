@@ -3,14 +3,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Site } from "@/lib/listing-reconciliation/inventory";
 import { publicStatuses, type PublicObservation } from "@/lib/listing-reconciliation/public-evidence";
+import { publicListingDomains, type SearchLead } from "@/lib/listing-reconciliation/public-search";
 import styles from "./queue.module.css";
 
 type Finding = PublicObservation & { id: string; checkedAt: string };
 const endpoint = "/api/admin/listing-reconciliation/public-evidence";
-const domains = [["Redfin", "redfin.com"], ["Coldwell Banker", "coldwellbanker.com"], ["Realtor.com", "realtor.com"]];
+const sourceLabels = ["Redfin", "Coldwell Banker", "Realtor.com"];
 
 export default function PublicReview({ site, onClose }: { site: Site; onClose: () => void }) {
-  const [review, setReview] = useState<{ summary: string; observations: Finding[] }>();
+  const [review, setReview] = useState<{
+    summary: string; observations: Finding[];
+    search: { checkedAt: string; status: string; leads: SearchLead[] } | null;
+  }>();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -55,9 +59,15 @@ export default function PublicReview({ site, onClose }: { site: Site; onClose: (
       <button type="button" onClick={onClose}>Close review</button>
     </div>
     <p>Check the exact address, unit and ZIP, then look for a newer listing. Record the original source when a page credits a feed. A removed page alone is insufficient to recommend Offline.</p>
-    <div className={styles.researchLinks}>{domains.map(([name, domain]) => <a key={domain}
+    <div className={styles.researchLinks}>{publicListingDomains.map((domain, index) => <a key={domain}
       href={`https://www.google.com/search?q=${encodeURIComponent(`site:${domain} "${search}"`)}`}
-      target="_blank" rel="noopener noreferrer">{name}</a>)}</div>
+      target="_blank" rel="noopener noreferrer">{sourceLabels[index]}</a>)}</div>
+    {review?.search && <div>
+      <h4>Scheduled search · {review.search.checkedAt.slice(0, 10)}</h4>
+      {review.search.leads.length ? <ul>{review.search.leads.map(lead => <li key={lead.url}>
+        <a href={lead.url} target="_blank" rel="noopener noreferrer">{lead.title || lead.source}</a> · {lead.source}
+      </li>)}</ul> : <p>{review.search.status === "failed" ? "Public search was unavailable." : "No source links were found."}</p>}
+    </div>}
     <p role="status">{review?.summary ?? "Loading public observations…"}</p>
     {review?.observations.length ? <ul>{review.observations.map(row => <li key={row.id}>
       <a href={row.url} target="_blank" rel="noopener noreferrer">{row.source}</a> · {row.status} · {row.eventDate ?? "Event date unknown"}

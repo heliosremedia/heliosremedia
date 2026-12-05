@@ -221,3 +221,43 @@ test("public evidence holds conflicts and counts shared feeds once without propo
   assert.match(publicEvidenceSummary([{ ...redfin, status: "Removed" }]), /Review the listing history/);
   assert.equal(reviewSite(closedCase.site).proposed, null);
 });
+
+test("automatic research uses cited allowlisted links and never returns status decisions", async () => {
+  const { parseSearchLeads, searchPublicListingPages } = await import("./listing-reconciliation/public-search.ts");
+  const output = [
+    { type: "web_search_call", status: "completed" },
+    { type: "message", content: [{ annotations: [
+      { type: "url_citation", url: "https://www.redfin.com/fixture?tracking=1", title: "Fixture A" },
+      { type: "url_citation", url: "https://www.redfin.com/fixture#facts", title: "Fixture A" },
+      { type: "url_citation", url: "https://www.realtor.com/fixture" },
+      { type: "url_citation", url: "https://redfin.com.example.invalid/fixture" },
+      { type: "url_citation", url: "http://www.redfin.com/fixture" },
+    ] }] },
+  ];
+  const links = parseSearchLeads(output);
+  assert.deepEqual(links, [
+    { url: "https://www.redfin.com/fixture", source: "redfin.com", title: "Fixture A" },
+    { url: "https://www.realtor.com/fixture", source: "realtor.com", title: "realtor.com" },
+  ]);
+  assert.throws(() => parseSearchLeads(output.slice(1)), /did not complete/);
+  const searched = await searchPublicListingPages(closedCase.site, "fixture-key", "fixture-model", async (url, request) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    const body = JSON.parse(String(request?.body));
+    assert.equal(body.store, false);
+    assert.equal(body.max_tool_calls, 3);
+    assert.deepEqual(JSON.parse(body.input), { address: closedCase.site.address, zip: closedCase.site.zip });
+    return Response.json({ status: "completed", output });
+  });
+  assert.deepEqual(searched, links);
+});
+
+test("scheduled research prioritizes changed sites, then rotates earlier checks within the budget", async () => {
+  const { choosePublicResearchSites, listingPropertyKey } = await import("./listing-reconciliation/public-search.ts");
+  const candidates = fixtureReviews.map(row => row.site);
+  const changed = new Set([2]);
+  const alreadyChecked = new Map([[listingPropertyKey(candidates.find(site => site.siteId === 2)!), at]]);
+  assert.equal(choosePublicResearchSites(candidates, new Map(), changed, at, 2)[0].siteId, 2);
+  const due = choosePublicResearchSites(candidates, alreadyChecked, changed, at, 2);
+  assert.equal(due.length, 2);
+  assert.ok(due.every(site => site.siteId !== 2));
+});

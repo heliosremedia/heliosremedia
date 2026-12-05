@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { getReconciliationOwner, getReconciliationQueue, isReconciliationOrigin } from "@/lib/listing-reconciliation/server";
 import { parsePublicObservation, publicEvidenceSummary, type PublicObservation } from "@/lib/listing-reconciliation/public-evidence";
 
+import { listingPropertyKey, publicSearchAction, type SearchLead } from "@/lib/listing-reconciliation/public-search";
+
 const action = "LISTING_PUBLIC_OBSERVATION";
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
@@ -12,23 +14,38 @@ async function siteContext(siteId: number) {
   const queue = await getReconciliationQueue(owner.workspaceId, "inventory");
   const site = queue.rows.find(row => row.site.siteId === siteId)?.site;
   if (!site) return { error: json({ error: "The site is unavailable in the current inventory." }, 404) };
-  const property = JSON.stringify([siteId, site.address, site.zip]);
+  const property = listingPropertyKey(site);
   return { owner: { ...owner, workspaceId: owner.workspaceId }, site, property };
 }
 
 export async function GET(request: Request) {
   const context = await siteContext(Number(new URL(request.url).searchParams.get("siteId")));
   if (context.error) return context.error;
-  const records = await prisma.listingReconciliationAudit.findMany({
-    where: { workspaceId: context.owner.workspaceId, action, metadata: { path: ["property"], equals: context.property } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, metadata: true, createdAt: true },
-  });
+  const where = { workspaceId: context.owner.workspaceId,
+    metadata: { path: ["property"], equals: context.property } };
+  const [records, latestSearch] = await Promise.all([
+    prisma.listingReconciliationAudit.findMany({
+      where: { ...where, action },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, metadata: true, createdAt: true },
+    }),
+    prisma.listingReconciliationAudit.findFirst({
+      where: { ...where, action: publicSearchAction },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { metadata: true, createdAt: true },
+    }),
+  ]);
   const observations = records.map(record => ({
     ...(record.metadata as unknown as { observation: PublicObservation }).observation,
     id: record.id, checkedAt: record.createdAt.toISOString(),
   }));
-  return json({ observations, summary: publicEvidenceSummary(observations) });
+  const search = latestSearch?.metadata as { leads?: SearchLead[] | null; status?: string } | undefined;
+  return json({
+    observations, summary: publicEvidenceSummary(observations),
+    search: latestSearch && search ? {
+      checkedAt: latestSearch.createdAt.toISOString(), status: search.status, leads: search.leads ?? [],
+    } : null,
+  });
 }
 
 export async function POST(request: Request) {
