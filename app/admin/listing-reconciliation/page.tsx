@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { baseline } from "@/lib/listing-reconciliation/inventory";
-import { getManualReview, getReconciliationOwner, getReconciliationQueue, inventoryScheduleStatus, recentRehearsals, reconciliationPath } from "@/lib/listing-reconciliation/server";
+import { getManualReview, getReconciliationOwner, getReconciliationQueue, manualCaptureStatus, recentRehearsals, reconciliationPath } from "@/lib/listing-reconciliation/server";
 import ReviewQueue from "./ReviewQueue";
 import styles from "./queue.module.css";
 
@@ -12,13 +12,14 @@ export default async function ListingReconciliationPage({ searchParams }: {
   if (!owner?.workspaceId) notFound();
   const mode = (await searchParams).view === "fixtures" ? "fixtures" : "inventory";
   const rehearsalEnabled = process.env.LISTING_RECONCILIATION_REHEARSAL === "true";
-  const [queue, log, schedule] = await Promise.all([
+  const [queue, log, captureStatus] = await Promise.all([
     getReconciliationQueue(owner.workspaceId, mode),
     mode === "fixtures" && rehearsalEnabled ? recentRehearsals(owner.workspaceId) : [],
-    mode === "inventory" ? inventoryScheduleStatus(owner.workspaceId) : null,
+    mode === "inventory" ? manualCaptureStatus(owner.workspaceId) : "idle" as const,
   ]);
   const { rows, capturedAt, changes } = queue;
-  const manual = mode === "inventory" ? await getManualReview(owner.workspaceId, rows.map(row => row.site), capturedAt) : undefined;
+  const manual = mode === "inventory" ? await getManualReview(owner.workspaceId, rows.map(row => row.site), capturedAt,
+    queue.run?.manual ? queue.run.period : undefined) : undefined;
   return (
     <div className={styles.workspace}>
       <header className={styles.heading}>
@@ -47,7 +48,6 @@ export default async function ListingReconciliationPage({ searchParams }: {
           <strong>{capturedAt ? `${rows.length} sites across seven Hub filters` : "Hub inventory unavailable"}</strong>
           <p>{capturedAt ? `Captured ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Denver" }).format(new Date(capturedAt))} MT. ` : ""}
             Public listing evidence is for owner review.</p>
-          <p>{schedule}</p>
           {changes && <p>{changes.newSites.length} new · {changes.changedSites.length} changed · {changes.missingSites.length} missing since the previous capture.</p>}
         </> : <>
           <strong>Fixture rehearsal</strong>
@@ -56,7 +56,8 @@ export default async function ListingReconciliationPage({ searchParams }: {
         </>}
       </div>
       <ReviewQueue key={mode} research={mode === "inventory"} rows={rows}
-        manual={manual} publicSearchEnabled={process.env.LISTING_RECONCILIATION_PUBLIC_SEARCH_ENABLED === "true"}
+        manual={manual} captureStatus={captureStatus} manualRun={queue.run?.manual ?? false}
+        publicSearchConnected={Boolean(process.env.OPENAI_API_KEY?.trim())}
         newSites={changes?.newSites ?? []} changedSites={changes?.changedSites ?? []} rehearsal={mode === "fixtures" && rehearsalEnabled} log={log} />
     </div>
   );

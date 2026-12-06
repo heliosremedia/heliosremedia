@@ -4,8 +4,7 @@ import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { captureHdPhotoHubInventory } from "./hub-read";
 import type { Inventory } from "./inventory";
-import { inventoryCadence, inventoryPeriod, runInventoryAudit, type Cadence } from "./schedule";
-import { listingReconciliationWorkspaceId } from "./workspace";
+import { runInventoryAudit } from "./schedule";
 
 export function inventoryConnection(workspaceId: string) {
   const token = process.env.HDPH_V3_TOKEN?.trim();
@@ -14,18 +13,14 @@ export function inventoryConnection(workspaceId: string) {
   return { token, brandId };
 }
 
-export async function runScheduledInventory(now = new Date()) {
-  const cadence = inventoryCadence();
-  const workspaceId = listingReconciliationWorkspaceId();
-  if (!cadence || !workspaceId) return { status: "paused" } as const;
+export function runManualInventory(workspaceId: string, now = new Date(), fetcher: typeof fetch = fetch) {
   const connection = inventoryConnection(workspaceId);
-  if (!connection) return { status: "source-unavailable" } as const;
-  return captureInventoryPeriod(workspaceId, cadence, now,
-    () => captureHdPhotoHubInventory(connection.token, connection.brandId, fetch, AbortSignal.timeout(240_000)));
+  if (!connection) return Promise.resolve({ status: "source-unavailable" } as const);
+  return captureManualInventory(workspaceId, now.toISOString(),
+    () => captureHdPhotoHubInventory(connection.token, connection.brandId, fetcher, AbortSignal.timeout(240_000)));
 }
 
-export function captureInventoryPeriod(workspaceId: string, cadence: Cadence, now: Date, capture: () => Promise<Inventory>) {
-  const period = inventoryPeriod(now, cadence);
+function captureManualInventory(workspaceId: string, period: string, capture: () => Promise<Inventory>) {
   const identity = { workspaceId, period };
   return runInventoryAudit({
     period,
@@ -33,16 +28,19 @@ export function captureInventoryPeriod(workspaceId: string, cadence: Cadence, no
       const lease = randomUUID();
       const startedAt = new Date();
       const expiresAt = new Date(startedAt.getTime() + 6 * 60_000);
-      const data = { cadence, lease, startedAt, expiresAt, status: "RUNNING" };
-      const created = await prisma.listingInventoryRun.createMany({
-        data: { ...identity, ...data }, skipDuplicates: true,
+      const created = await prisma.$transaction(async transaction => {
+        // Serialize only the claim. The Hub requests run after the lock is released.
+        await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"listing-manual:" + workspaceId}))::text`;
+        const running = await transaction.listingInventoryRun.findFirst({
+          where: { workspaceId, cadence: "manual", status: "RUNNING", expiresAt: { gt: startedAt } },
+          select: { period: true },
+        });
+        if (running) return { count: 0 };
+        return transaction.listingInventoryRun.createMany({
+          data: { ...identity, cadence: "manual", lease, startedAt, expiresAt, status: "RUNNING" }, skipDuplicates: true,
+        });
       });
-      if (created.count) return lease;
-      const retried = await prisma.listingInventoryRun.updateMany({
-        where: { ...identity, OR: [{ status: "FAILED" }, { status: "RUNNING", expiresAt: { lt: startedAt } }] },
-        data: { ...data, finishedAt: null },
-      });
-      return retried.count ? lease : null;
+      return created.count ? lease : null;
     },
     capture,
     async finish(lease, inventory) {
