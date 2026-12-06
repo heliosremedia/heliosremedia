@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {attentionQueue,mountainTime,ownerStudioAlerts,scheduleForDay} from "./owner-dashboard-core.ts";
+import {ownerDashboardFixture} from "./owner-dashboard-fixtures.ts";
+import {readHubOwnerSchedule} from "./team-pay-schedule-reader.ts";
+
+test("busy day separates cancellations and split visits, with business urgency and exact links",()=>{
+  const data=ownerDashboardFixture("busy");
+  const plan=scheduleForDay(data.schedule,data.now);
+  assert.equal(plan.today.length,4);
+  assert.equal(plan.next?.property,"450 Alpine Court");
+  assert.deepEqual(plan.today.filter(visit=>visit.property==="82 South Willow Road").map(visit=>visit.minute),[750,930]);
+  assert.equal(plan.changes[0].property,"36 Meadow View");
+  assert.equal(plan.upcoming.length,1);
+  const items=attentionQueue(data);
+  assert.equal(items[0].area,"Shoots");
+  assert.equal(new URL(items[0].href,"https://studio.example").pathname,"/admin/shoots/103");
+  assert(items.some(item=>item.href==="/admin/team-pay?week=2026-11-30&memberId=sample"));
+  assert(items.some(item=>item.href==="/admin/inquiries?inquiry=sample"));
+  assert.equal(items.filter(item=>item.id==="booking").length,1);
+});
+
+test("quiet and failed sources retain distinct states; stale incidents do not become active tasks",()=>{
+  const quiet=ownerDashboardFixture("quiet");
+  const failed=ownerDashboardFixture("unavailable");
+  assert.equal(quiet.schedule.state,"ready");
+  assert.equal(failed.schedule.state,"unavailable");
+  assert.equal(scheduleForDay(failed.schedule,failed.now).next,undefined);
+  assert.equal(attentionQueue(failed).length,0);
+  assert.deepEqual(mountainTime(new Date("2026-12-08T06:55:00Z")),{day:"2026-12-07",minute:1435});
+});
+
+test("the owner queue retains Studio email and social alerts without duplicating newsletter jobs",()=>{
+  const data=ownerDashboardFixture("quiet");
+  const alert={severity:"critical" as const,message:"Review sample",date:data.now,href:"/admin/email-studio",action:"Review"};
+  const studioAlerts=ownerStudioAlerts(true,[
+    {...alert,id:"email:1",type:"Email"},
+    {...alert,id:"social:1",type:"Social",severity:"attention",href:"/admin/social-studio/campaigns/1"},
+    {...alert,id:"job:1",type:"Scheduled job"},
+  ]);
+  const queue=attentionQueue({...data,studioAlerts});
+  assert.deepEqual(queue.map(({id,priority,href})=>[id,priority,href]),[
+    ["email:1",1,"/admin/email-studio"],
+    ["social:1",2,"/admin/social-studio/campaigns/1"],
+  ]);
+  assert.equal(ownerStudioAlerts(false,[]).state,"unavailable");
+});
+
+test("appointment reader uses shoot dates, verifies brand, and retains current coverage and cancellation evidence",async()=>{
+  const tasks=[
+    {taskId:2,taskStatus:"undone",shoot:"2026-12-07T08:15:00",teamMemberId:null},
+    {taskId:3,taskStatus:"cancelled",shoot:"2026-12-07T07:15:00",teamMemberId:54},
+    {taskId:4,taskStatus:"undone",shoot:"2026-12-07T10:15:00",teamMemberId:54},
+    {taskId:5,taskStatus:"done",shoot:"2026-12-07T10:15:00",teamMemberId:58},
+    {taskId:6,taskStatus:"undone",shoot:null,teamMemberId:null},
+  ];
+  const result=await readHubOwnerSchedule({token:"synthetic",brandId:12,from:"2026-12-07",through:"2026-12-13",
+    fetcher:async(_,init)=>{
+      const query=JSON.parse(String(init?.body));
+      assert.equal(query.shootDateFrom,"2026-12-07");
+      assert(!("users" in query));
+      return Response.json({data:[
+        {brandId:13,orderId:21,status:"incomplete",tasks},
+        {brandId:12,orderId:22,status:"incomplete",orderDate:"2020-01-01",location:{address:"Sample home"},tasks},
+      ]});
+    }});
+  assert.equal(result.state,"ready");
+  assert.equal(result.visits.length,3);
+  assert(result.visits.some(visit=>visit.uncovered&&visit.minute===495));
+  assert(result.visits.some(visit=>visit.cancelled));
+  assert.deepEqual(result.visits.find(visit=>visit.minute===615)?.staffIds,[54,58]);
+  assert(result.visits.every(visit=>visit.href==="/admin/shoots/22?date=2026-12-07"));
+});
+
+test("failed source throws and ambiguous task data is partial",async()=>{
+  const options={token:"synthetic",brandId:12,from:"2026-12-07",through:"2026-12-13"};
+  await assert.rejects(()=>readHubOwnerSchedule({...options,fetcher:async()=>new Response(null,{status:503})}));
+  const partial=await readHubOwnerSchedule({...options,fetcher:async()=>Response.json({data:[{
+    brandId:12,orderId:22,status:"incomplete",tasks:[{taskId:2,taskStatus:"undone",shoot:"2026-12-07",teamMemberId:null}],
+  }]})});
+  assert.deepEqual(partial,{state:"partial",visits:[]});
+});

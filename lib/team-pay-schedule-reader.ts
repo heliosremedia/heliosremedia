@@ -153,3 +153,59 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
  }catch{}
  return unavailable;
 }
+
+/** Brand-scoped appointment search for the Studio owner. A shoot task is the source, not the order timestamp. */
+export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch}:{
+  token:string; brandId:number; from:string; through:string; fetcher?:typeof fetch;
+}):Promise<{state:"ready"|"partial";visits:import("./owner-dashboard-core.ts").ScheduleVisit[]}> {
+ const visits=new Map<string,import("./owner-dashboard-core.ts").ScheduleVisit>();
+ const deadline=AbortSignal.timeout(9_000);
+ const orders=new Set<number>(), tasks=new Set<number>();
+ let offset=0, partial=false;
+ for(let page=0;page<MAX_PAGES;page++){
+  const response=await fetcher(ENDPOINT,{method:"POST",redirect:"error",cache:"no-store",signal:deadline,credentials:"omit",
+   headers:{"Content-Type":"application/json","Accept":"application/json","hd-token":token},
+   body:JSON.stringify({shootDateFrom:from,shootDateTo:through,offset,quantity:PAGE,sort:"orderdate"})});
+  const data=row(await replyJSON(response));
+  if(!data||!Array.isArray(data.data)||data.data.length>PAGE)throw Error("Schedule could not be verified");
+  for(const raw of data.data){
+   const order=row(raw);
+   if(!order||!positiveId(order.brandId)){partial=true;continue;}
+   if(positiveId(order.brandId)!==brandId)continue;
+   const orderId=positiveId(order.orderId);
+   if(!["incomplete","complete","cancelled"].includes(String(order.status))){partial=true;continue;}
+   if(!orderId||orders.has(orderId)||!Array.isArray(order.tasks)||order.tasks.length>MAX_TASKS){partial=true;continue;}
+   orders.add(orderId);
+   const location=row(order.location);
+   const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ")||`Appointment #${orderId}`;
+   for(const rawTask of order.tasks){
+    const task=row(rawTask);
+    if(!task){partial=true;continue;}
+    if(task.shoot==null||task.taskStatus==="system")continue;
+    const taskId=positiveId(task.taskId);
+    if(!taskId||tasks.has(taskId)||!["done","undone","cancelled"].includes(String(task.taskStatus))){partial=true;continue;}
+    tasks.add(taskId);
+    let appointment;
+    try{appointment=parseLocal(task.shoot,{from,through});}catch{partial=true;continue;}
+    if(!appointment)continue;
+    const staffId=positiveId(task.teamMemberId), cancelled=order.status==="cancelled"||task.taskStatus==="cancelled";
+    const uncovered=!cancelled&&task.taskStatus==="undone"&&(task.teamMemberId===null||task.teamMemberId===0||task.teamMemberId==="0");
+    if(!staffId&&!uncovered&&!cancelled)partial=true;
+    const id=`${orderId}:${appointment.date}:${appointment.minute}:${appointment.second}:${cancelled?"cancelled":"scheduled"}`;
+    const visit=visits.get(id);
+    if(visit){
+     if(staffId&&!visit.staffIds.includes(staffId))visit.staffIds.push(staffId);
+     visit.uncovered||=uncovered;
+    }else{
+     visits.set(id,{id,date:appointment.date,minute:appointment.minute,property,staffIds:staffId?[staffId]:[],uncovered,cancelled,
+      href:`/admin/shoots/${orderId}?date=${appointment.date}`});
+    }
+   }
+  }
+  if(data.nextOffset==null)return {state:partial||data.data.length===PAGE?"partial":"ready",visits:[...visits.values()]};
+  const next=positiveId(data.nextOffset);
+  if(next!==offset+data.data.length||!data.data.length)throw Error("Schedule pagination could not be verified");
+  offset=next;
+ }
+ return {state:"partial",visits:[...visits.values()]};
+}

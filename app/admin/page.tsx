@@ -1,3 +1,6 @@
+import OwnerOperatingDashboard from "./components/OwnerOperatingDashboard";
+import { getOwnerDashboard } from "@/lib/owner-dashboard";
+import { ownerStudioAlerts } from "@/lib/owner-dashboard-core";
 import Link from "next/link";
 import DashboardOrganizer from "./components/DashboardOrganizer";
 import DashboardRefresh from "./components/DashboardRefresh";
@@ -82,13 +85,14 @@ export default async function AdminPage({
   const session = await requireAdminSession();
   const requested = Number((await searchParams).range);
   const days = [7, 30, 90].includes(requested) ? requested : 30;
-  const [dashboard, monitor, user] = await Promise.all([
+  const [dashboard, monitor, user, ownerDashboard] = await Promise.all([
     getDashboardData(session.workspaceId, days),
     getPublicMonitorSummary(),
     prisma.adminUser.findFirst({
       where: { id: session.userId, workspaceId: session.workspaceId },
       select: { dashboardPreferences: true },
     }),
+    session.role === "OWNER" ? getOwnerDashboard(session.workspaceId) : null,
   ]);
   const { operations, communications, content, relationships, website, activity } = dashboard;
   const canOperate = ["OWNER", "ADMIN"].includes(session.role);
@@ -287,14 +291,17 @@ export default async function AdminPage({
   ];
 
   return <div className="space-y-7 pb-10">
-    <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
+    {ownerDashboard ? <OwnerOperatingDashboard data={{
+      ...ownerDashboard,
+      studioAlerts: ownerStudioAlerts(operations.available, operations.data.attention),
+    }} /> : <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow text-[var(--helios-orange)]">{fmt(dashboard.generatedAt)}</p>
         <h1 className="mt-3 text-3xl font-light text-white sm:text-4xl">Dashboard</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/40">A clear view of studio priorities, upcoming work, portfolio activity, publishing, and platform health.</p>
       </div>
       <p className="text-xs text-white/30">{session.role} · Verified {fmt(dashboard.generatedAt, true)}</p>
-    </header>
-    <DashboardOrganizer initialPreferences={normalizeDashboardPreferences(user?.dashboardPreferences)} cards={cards} />
+    </header>}
+    <DashboardOrganizer initialPreferences={normalizeDashboardPreferences(user?.dashboardPreferences)} cards={ownerDashboard ? cards.filter(card => card.id !== "action-required" && card.id !== "todays-operations") : cards} />
   </div>;
 }
