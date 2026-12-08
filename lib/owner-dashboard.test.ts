@@ -124,3 +124,15 @@ test("assigned and unassigned lines on one booked visit do not make an uncovered
   assert.equal(result.visits.length,1);
   assert.equal(result.visits[0].uncovered,false);
 });
+
+test("production summary counts a site once across due tasks and handoff exceptions",async()=>{
+  const {productionWorkload}=await import("./owner-dashboard-core.ts");
+  const data=ownerDashboardFixture("busy");
+  const row=data.commitments.value![0];
+  const due={label:"Review",staffId:1,dueDay:"2026-12-07"};
+  data.commitments={state:"ready",value:[{...row,siteId:208,tasks:[due,due]},
+    {...row,id:"other-order",tasks:[{...due,dueDay:"2026-12-05"}]}, {...row,id:"later",tasks:[{...due,dueDay:"2026-12-08"}]}]};
+  assert.equal(productionWorkload(data,"2026-12-07"),2);
+  data.commitments={state:"stale",value:data.commitments.value};
+  assert.equal(productionWorkload(data,"2026-12-07"),1);
+});

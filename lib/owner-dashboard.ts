@@ -139,7 +139,7 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
           if(response.ok)media=mediaEvidence((await response.json()).data,visit.siteId,positiveId(process.env.HDPH_SUMMARY_BRAND_ID));
         } catch { /* Preserve order evidence when the site read fails. */ }
       }
-      return {id:visit.id,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
+      return {id:visit.id,siteId:visit.siteId,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
     }));
         const deadline=(row:Commitment)=>row.tasks.map(task=>task.dueDay).filter((day):day is string=>Boolean(day)).sort()[0]||"9999";
     rows.sort((a,b)=>deadline(a).localeCompare(deadline(b)));

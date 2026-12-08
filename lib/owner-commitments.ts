@@ -2,7 +2,7 @@ import {hdphEligiblePhoto, hdphRecord} from "./project-hdph-import.ts";
 import {daysFrom,mountainTime} from "./owner-dashboard-core.ts";
 
 export type OrderTask = {label:string; staffId:number; dueDay?:string};
-export type Commitment = {id:string;property:string;href:string;tasks:OrderTask[];media:string[]};
+export type Commitment = {id:string;siteId?:number;property:string;href:string;tasks:OrderTask[];media:string[]};
 
 export function openServices(tasks:unknown[]):OrderTask[] {
   return tasks.map(hdphRecord).filter(task=>task.type==="product" && task.taskStatus==="undone" &&

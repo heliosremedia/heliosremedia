@@ -1,13 +1,27 @@
 import {dueLabel} from "@/lib/owner-commitments";
 import Link from "next/link";
 import { type Attention, type OwnerDashboard, type ScheduleVisit, type Source,
-  daysFrom, attentionQueue, localClock, OWNER_DASHBOARD_TIME_ZONE, scheduleForDay } from "@/lib/owner-dashboard-core";
+  daysFrom, productionWorkload, attentionQueue, localClock, scheduleForDay } from "@/lib/owner-dashboard-core";
 import styles from "./owner-operating-dashboard.module.css";
 
-const displayDay = new Intl.DateTimeFormat("en-US", {weekday:"long",month:"long",day:"numeric",timeZone:OWNER_DASHBOARD_TIME_ZONE});
 const shortDay = new Intl.DateTimeFormat("en-US", {weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 const businessDate = (date:string) => shortDay.format(new Date(`${date}T12:00:00Z`));
 const priorities = ["Urgent", "Needs action", "Your review", "Coming up"] as const;
+
+function CountCard({label, count, sources, period, empty, href}:{
+  label:string;count:number;sources:Source<unknown>[];period:string;empty:string;href:string;
+}){
+  const complete=sources.every(source=>source.state==="ready");
+  const current=sources.some(source=>source.state==="ready" || source.state==="partial");
+  const value=complete ? String(count) : current && count>0 ? String(count)+"+" : "—";
+  const status=complete ? count===0?empty:"" : current?(count?"Partial coverage":"None verified · partial"):sources.some(s=>s.state==="stale")?"Last check stale":"Unavailable";
+  return <a className={styles.metric} href={href}>
+    <span className={styles.metricTitle}>{label}<span aria-hidden="true">↗</span></span>
+    <strong className={styles.metricNumber}>{value}</strong>
+    <span className={styles.metricPeriod}>{period}</span>
+    {status && <span className={styles.metricStatus}>{status}</span>}
+  </a>;
+}
 
 function Notes({sources}:{sources:Record<string,Source<unknown>>}) {
   const notes=Object.entries(sources).filter(([,source])=>source.state!=="ready");
@@ -49,21 +63,23 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
     "Inquiries":data.leads, "Commitments":data.commitments,
     ...(data.studioAlerts && {"Studio alerts": data.studioAlerts}),
   };
-  const needsVerification=[data.pay,data.schedule].some(source=>source.state!=="ready");
   return <div className={styles.root}>
-    <header className={styles.header}>
-      <div><p className={styles.label}>{displayDay.format(data.now)} · Mountain Time</p><h1>Owner dashboard</h1></div>
-      <p>Checked <time dateTime={data.now.toISOString()}>{new Intl.DateTimeFormat("en-US",{timeZone:OWNER_DASHBOARD_TIME_ZONE,hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(data.now)}</time></p>
-    </header>
+    <h1 className="sr-only">Owner dashboard</h1>
+    <nav className={styles.metrics} aria-label="Owner dashboard summaries">
+      <CountCard label="Today’s Shoots" count={today.length} sources={[data.schedule]} period={businessDate(day)+" · MT"} empty="No visits booked" href="#today-shoots"/>
+      <CountCard label="Production & Client Commitments" count={productionWorkload(data,day)} sources={[data.commitments,data.production]} period="Jobs due, overdue or held · today" empty="No jobs need action" href="#commitments"/>
+      <CountCard label="New Inquiries" count={data.leads.value?.length||0} sources={[data.leads]} period={"Awaiting reply · "+businessDate(day)} empty="Inbox clear" href="#inquiry-records"/>
+      <CountCard label="New Bookings" count={data.bookings.value?.length||0} sources={[data.bookings]} period={businessDate(monday)+" – "+businessDate(daysFrom(monday,6))+" MT"} empty="None booked this week" href="#booking-records"/>
+    </nav>
     <div className={styles.columns}>
       <section className={styles.panel} aria-labelledby="today-shoots">
-        <div className={styles.panelHeading}><h2 id="today-shoots">Today’s shoots</h2><span className={styles.tag}>{ready?`${today.length} scheduled`:today.length?`${today.length} verified`:"Check needed"}</span></div>
+        <div className={styles.panelHeading}><h2 id="today-shoots">Shoot schedule</h2><span className={styles.tag}>{ready?`${today.length} scheduled`:today.length?`${today.length} verified`:"Check needed"}</span></div>
         {next&&<div className={styles.nextVisit}>
           <p className={styles.label}>Next {next.date===day?"today":businessDate(next.date)}</p>
           <Link href={next.href}>{next.property}</Link>
           <p>{localClock(next.minute)} MT{next.staffIds.length?` · ${next.staffIds.map(id=>data.staff[id]||"Name unavailable").join(", ")}`:next.uncovered?" · No staff assigned":" · Assignment not verified"}</p>
         </div>}
-        {data.schedule.state!=="ready"&&<p className={styles.callout}>{data.schedule.note}</p>}
+        {!ready && <p className={styles.callout}>{data.schedule.state==="stale"?"Schedule is stale.":data.schedule.state==="partial"?"Partial schedule.":"Schedule unavailable."}</p>}
         {today.length>2?<><VisitRows visits={today.slice(0,1)} staff={data.staff}/><details><summary>All {today.length} visits today</summary><VisitRows visits={today} staff={data.staff}/></details></>:today.length?<VisitRows visits={today} staff={data.staff}/>:ready?<p className={styles.empty}>No shoots scheduled today.</p>:null}
         {changes.length>0&&<details className={styles.sourceNotes}><summary>Schedule changes ({changes.length})</summary>
           <ul className={styles.changes}>{changes.map(visit=><li key={visit.id}>
@@ -83,30 +99,29 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
           <p>Client notification unverified</p>
         </article>)}
         {data.commitments.value && data.commitments.value.length>2 && <details><summary>More client commitments</summary>{data.commitments.value.slice(2).map(row=><p key={row.id}><Link href={row.href}>{row.property}</Link> · {row.tasks.map(t=>t.label).join(", ")||"No verified open services"}</p>)}</details>}
-        <p className={styles.callout}>{data.commitments.note}</p>
-        {data.production.value?.length ? <><ActionRows items={data.production.value.slice(0,2)}/>{data.production.value.length>2 && <details><summary>More production exceptions</summary><ActionRows items={data.production.value.slice(2)}/></details>}</> : <p className={styles.empty}>{data.production.value?"No verified handoff exceptions.":data.production.note}</p>}
-        {data.production.value && <p className={styles.callout}>{data.production.note || "Due today or tomorrow and late handoffs cannot be verified without deadlines."}</p>}
+        {!data.commitments.value && <p className={styles.empty}>Commitment records unavailable.</p>}
+        {data.production.value?.length ? <><ActionRows items={data.production.value.slice(0,2)}/>{data.production.value.length>2 && <details><summary>More production exceptions</summary><ActionRows items={data.production.value.slice(2)}/></details>}</> : <p className={styles.empty}>{data.production.value?"No verified handoff exceptions.":"Handoff status unavailable."}</p>}
       </section>
     </div>
-    <section className={styles.panel} aria-labelledby="pipeline">
-      <div className={styles.panelHeading}><h2 id="pipeline">Inquiries &amp; bookings</h2></div>
-      <details><summary>{data.leads.value ? `${data.leads.value.length} verified new ${data.leads.value.length===1?"inquiry":"inquiries"} awaiting follow-up${data.leads.state==="partial"?" · partial coverage":""}` : "Inquiry count unavailable"} · as of {businessDate(day)}</summary>
-        <p className={styles.callout}>{data.leads.note}</p>{data.leads.value && <ActionRows items={data.leads.value}/>}
-      </details>
-      <details><summary>{data.bookings.value ? `${data.bookings.value.length} ${data.bookings.state==="partial"?"verified ":""}new ${data.bookings.value.length===1?"booking":"bookings"}` : "Booking count unavailable"} · {businessDate(monday)} – {businessDate(daysFrom(monday,6))} MT · week to date</summary>
-        <p className={styles.callout}>{data.bookings.note || "Orders created this week in the connected brand."}</p>
-        <ul>{data.bookings.value?.map(order=><li key={order.id}>{businessDate(order.day)} · <Link href={order.href||`/admin/bookings/${order.id}`}>{order.property}</Link></li>)}</ul>
-      </details>
-    </section>
-    <section className={styles.panel} aria-labelledby="owner-attention">
-      <div className={styles.panelHeading}><h2 id="owner-attention">Decisions for Jake</h2></div>
-      {items.length ? <details open={items.length===1} className={styles.decisions}>
+    <div className={styles.recordLists}>
+      <details><summary>Inquiry records</summary><div id="inquiry-records" tabIndex={-1}>
+        <h3>Inquiries awaiting reply</h3>
+        {data.leads.value?.length?<ActionRows items={data.leads.value}/>:<p>{data.leads.state==="ready"?"No new inquiries.":data.leads.state==="partial"?"No verified inquiries in the available records.":"Current inquiry count unavailable."}</p>}
+      </div></details>
+      <details><summary>Booking records</summary><div id="booking-records" tabIndex={-1}>
+        <h3>Bookings this week</h3>
+        {data.bookings.value?.length?<ul>{data.bookings.value.map(order=><li key={order.id}>{businessDate(order.day)} · <Link href={order.href||`/admin/bookings/${order.id}`}>{order.property}</Link></li>)}</ul>:<p>{data.bookings.state==="ready"?"No orders placed this week.":"No current total available."}</p>}
+      </div></details>
+    </div>
+    {items.length>0 && <section className={styles.decisionStrip} aria-labelledby="owner-attention">
+      <h2 id="owner-attention">Decisions for Jake</h2>
+      <details className={styles.decisions}>
         <summary>{items[0].title}{items.length>1 && ` · ${items.length-1} more`}</summary>
         <ul>{items.map(item=><li key={item.id}><div><strong>{item.title}</strong><p>{item.detail}</p></div>
           <Link href={item.href}>{item.action} →</Link></li>)}</ul>
-      </details> : <p className={styles.empty}>{needsVerification?"No decisions identified in the sources checked.":"No decisions pending."}</p>}
-      <Notes sources={sources}/>
-    </section>
+      </details>
+    </section>}
+    <Notes sources={sources}/>
   </div>;
 }
 

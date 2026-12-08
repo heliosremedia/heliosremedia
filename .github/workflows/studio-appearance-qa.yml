@@ -41,7 +41,7 @@ jobs:
           name: studio-appearance-screenshots
           path: .studio-appearance-qa/*.png
   owner-preview-protection:
-    if: github.head_ref == 'codex/owner-dashboard-v2'
+    if: github.head_ref == 'codex/owner-dashboard-cards'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

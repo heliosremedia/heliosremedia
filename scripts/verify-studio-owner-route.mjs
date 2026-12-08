@@ -34,14 +34,21 @@ try {
         catch { await trigger.click(); }
         await option.click();
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-        const summary=root.locator("summary").filter({hasText:/new inquir(?:y|ies) awaiting follow-up/}).first();
-        if(await summary.count()){
-          await summary.focus();
+        const cards=page.getByRole("navigation",{name:"Owner dashboard summaries"}).getByRole("link");
+        assert.equal(await cards.count(),4);
+        const expected={busy:["4","1+","1+","1"],return:["1","—","0","0"],quiet:["0","0","0","0"],unavailable:["—","—","—","—"]};
+        assert.deepEqual(await cards.locator("strong").allTextContents(),expected[scenario]);
+        if(scenario==="unavailable")assert((await cards.nth(2).innerText()).includes("Last check stale"));
+        if(scenario==="quiet")assert.equal(await page.getByRole("heading",{name:"Decisions for Jake"}).count(),0);
+        for(const card of await cards.all()){
+          const target=await card.getAttribute("href");
+          await card.focus();
           await page.keyboard.press("Enter");
-          assert(await summary.evaluate(s=>s.parentElement.open));
-          await page.keyboard.press("Enter");
+          await page.locator(target).waitFor({state:"visible"});
+          assert.equal(new URL(page.url()).hash,target);
         }
-        await page.getByRole("heading",{name:"Owner dashboard",exact:true}).scrollIntoViewIfNeeded();
+        await cards.first().scrollIntoViewIfNeeded();
+        await page.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});
         if(["busy","return"].includes(scenario))await page.screenshot({path:`.studio-appearance-qa/owner-${scenario}-${width}-${theme}.png`});
       }
       const links=await root.locator("a[href*='record=']").evaluateAll(nodes=>[...new Set(nodes.map(a=>a.href))]);

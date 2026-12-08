@@ -20,6 +20,7 @@ export function ownerDashboardFixture(scenario:string):OwnerDashboard {
     bookings:{state:"unavailable",note:"Booking history unavailable."},
     schedule:{state:"unavailable",note:"Team Shoots could not be verified. Refresh to check again."},
     production:{state:"not-connected",note:"Uploader reporting is not connected for this workspace."},
+    leads:{state:"stale",note:"Inquiry list last checked yesterday.",value:[]},
     website:{state:"stale",note:"The last website check is stale.",value:[]},
   };
   const released={id:"sample-delivery",property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
