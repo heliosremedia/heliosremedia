@@ -60,7 +60,7 @@
 .metric { min-width:0;display:grid;grid-template-rows:2.7em auto auto 1.2em;align-content:start;gap:.35rem;padding:clamp(.85rem,1.6vw,1.45rem);border:1px solid var(--dashboard-line);border-radius:.85rem;background:var(--dashboard-panel);color:inherit; }
 .metric:hover, .metric:focus-visible { border-color:var(--helios-orange); }
 .metricTitle { font-size:.94rem;font-weight:650;line-height:1.3;display:flex;justify-content:space-between;gap:.45rem; }
-.metricTitle span { font-weight:400;color:var(--dashboard-muted); }
+.chevron { width:.42rem;height:.42rem;flex:none;margin:.38em .12rem 0 0;border:solid var(--dashboard-muted);border-width:1px 1px 0 0;transform:rotate(45deg); }
 .metricNumber { font-size:clamp(2.1rem,3.4vw,3.4rem);line-height:1.05;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.045em; }
 .metricPeriod,.metricStatus { font-size:.8rem;color:var(--dashboard-muted);line-height:1.4; }
 .metricStatus { font-size:.75rem; }

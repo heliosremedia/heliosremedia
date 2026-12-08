@@ -16,7 +16,7 @@ function CountCard({label, count, sources, period, empty, href}:{
   const value=complete ? String(count) : current && count>0 ? String(count)+"+" : "—";
   const status=complete ? count===0?empty:"" : current?(count?"Partial coverage":"None verified · partial"):sources.some(s=>s.state==="stale")?"Last check stale":"Unavailable";
   return <a className={styles.metric} href={href}>
-    <span className={styles.metricTitle}>{label}<span aria-hidden="true">↗</span></span>
+    <span className={styles.metricTitle}>{label}<span className={styles.chevron} aria-hidden="true"/></span>
     <strong className={styles.metricNumber}>{value}</strong>
     <span className={styles.metricPeriod}>{period}</span>
     {status && <span className={styles.metricStatus}>{status}</span>}
