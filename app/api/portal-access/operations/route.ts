@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { boundedRequestText, identityId, managedOperationsConfig, managedOperationsRequest,
   operationsCode, operationsIntegrationPath, portalMemberId, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
 
+import { centralizedPortalAccessEnabled, portalPermission, portalPermissions } from "@/lib/portal-permissions";
+
 const headers={"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex"};
 const reply=(message:string,status:number)=>new Response(message,{status,headers});
 const redirect=(path:string)=>new Response(null,{status:303,headers:{...headers,Location:path}});
@@ -28,14 +30,17 @@ export async function POST(request:Request) {
     return redirect("/portal-access?result=linked");
   }
   if(action==="launch"){
+    const permission=form.has("permission")?portalPermission(form.get("permission")):"OPERATIONS";
+    if(!permission||(permission!=="OPERATIONS"&&!centralizedPortalAccessEnabled()))return reply("Unknown portal permission.",400);
     const grant=studioOnlyOperationsEnabled()?await prisma.studioPortalGrant.findUnique({
-      where:{userId_permission:{userId:actor.userId,permission:"OPERATIONS"}},select:{id:true},
+      where:{userId_permission:{userId:actor.userId,permission}},select:{id:true},
     }):null;
     const response=grant?await managedOperationsRequest(actor,"launch-studio",{proof:grant.id})
-      :await managedOperationsRequest(actor,action);
+      :permission==="OPERATIONS"?await managedOperationsRequest(actor,action):null;
     if(!response||typeof response.code!=="string"||!operationsCode.test(response.code))return redirect("/portal-access?result=denied");
     const target=config.uploader+operationsIntegrationPath+"/enter";
-    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Operations</title><main><h1>Open Operations</h1><form method="post" action="'+target+'"><input type="hidden" name="code" value="'+response.code+'"><button>Continue to Operations</button></form></main></html>',{
+    const label=permission==="OPERATIONS"?"Operations":portalPermissions[permission];
+    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open '+label+'</title><main><h1>Open '+label+'</h1><form method="post" action="'+target+'"><input type="hidden" name="code" value="'+response.code+'"><button>Continue to '+label+'</button></form></main></html>',{
       headers:{...headers,"Content-Type":"text/html; charset=utf-8","Referrer-Policy":"strict-origin",
         "Content-Security-Policy":`default-src 'none'; form-action ${config.uploader}; frame-ancestors 'none'; base-uri 'none'`},
     });
@@ -50,14 +55,27 @@ export async function POST(request:Request) {
       select:{id:true},
     });
     if(!subject)return redirect("/admin/users?studioOperations=error");
-    const access={userId:subject.id,permission:"OPERATIONS"} as const;
+    const permission=form.has("permission")?portalPermission(form.get("permission")):"OPERATIONS";
+    if(!permission||(permission!=="OPERATIONS"&&!centralizedPortalAccessEnabled()))return reply("Unknown portal permission.",400);
+    const access={userId:subject.id,permission};
     const granting=action==="grant-studio";
+    let memberId:string|null=null;
+    if(granting&&permission!=="OPERATIONS"){
+      memberId=form.get("member");
+      if(!memberId||!portalMemberId.test(memberId)||form.get("verified")!=="yes")return redirect("/admin/users?studioOperations=error");
+      const eligible=await managedOperationsRequest(actor,"portal-member",{member:memberId,proof:permission});
+      if(eligible?.ok!==true)return redirect("/admin/users?studioOperations=error");
+    }
     const change=granting
-      ?await prisma.studioPortalGrant.createMany({data:[access],skipDuplicates:true})
+      ?await prisma.studioPortalGrant.createMany({data:[{...access,memberId}],skipDuplicates:true})
       :await prisma.studioPortalGrant.deleteMany({where:access});
+    if(granting&&!change.count){
+      const existing=await prisma.studioPortalGrant.findUnique({where:{userId_permission:access},select:{memberId:true}});
+      if(!existing||existing.memberId!==memberId)return redirect("/admin/users?studioOperations=error");
+    }
     if(change.count)await recordAuditEvent({
-      actorId:actor.userId,action:granting?"STUDIO_PORTAL_OPERATIONS_GRANTED":"STUDIO_PORTAL_OPERATIONS_REVOKED",
-      entityType:"PortalAccess",entityId:subject.id,summary:granting?"Studio Operations access granted.":"Studio Operations access revoked.",
+      actorId:actor.userId,action:granting?"STUDIO_PORTAL_GRANTED":"STUDIO_PORTAL_REVOKED",
+      entityType:"PortalAccess",entityId:subject.id,summary:portalPermissions[permission]+(granting?" access granted.":" access revoked."),
     });
     return redirect("/admin/users?studioOperations=updated");
   }

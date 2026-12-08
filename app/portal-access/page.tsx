@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth/session";
 import { managedOperationsConfig, managedOperationsRequest, operationsIntegrationPath, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
 
+import { centralizedPortalAccessEnabled, portalPermissions } from "@/lib/portal-permissions";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic="force-dynamic";
@@ -20,10 +21,11 @@ export default async function PortalAccess({searchParams}:{searchParams:Promise<
   if(!actor)redirect("/login?next=/portal-access");
   if(actor.workspaceId!==config.workspace)notFound();
   const direct=studioOnlyOperationsEnabled();
-  const [{result}, grant]=await Promise.all([searchParams,direct?prisma.studioPortalGrant.findUnique({
-    where:{userId_permission:{userId:actor.userId,permission:"OPERATIONS"}},select:{id:true},
-  }):null]);
-  const mine=grant?{state:"active"}:await managedOperationsRequest(actor,"self");
+  const [{result}, grants]=await Promise.all([searchParams,direct?prisma.studioPortalGrant.findMany({
+    where:{userId:actor.userId,...(centralizedPortalAccessEnabled()?{}:{permission:"OPERATIONS"})},select:{permission:true},
+    orderBy:{permission:"asc"},
+  }):[]]);
+  const mine=grants.some(grant=>grant.permission==="OPERATIONS")?{state:"active"}:await managedOperationsRequest(actor,"self");
   const message=result==="linked"||result==="invalid"||result==="denied"?messages[result]:null;
   return <main className="admin-form-scope mx-auto max-w-xl space-y-5 px-5 py-12 text-white">
     <Link href="/admin">Back to Studio</Link>
@@ -47,5 +49,13 @@ export default async function PortalAccess({searchParams}:{searchParams:Promise<
           </form>
         </>}
     </section>
+    {grants.filter(grant=>grant.permission!=="OPERATIONS").map(grant=>
+      <section key={grant.permission} className="space-y-4 rounded-lg border border-white/15 p-5">
+        <h2 className="text-xl">{portalPermissions[grant.permission]}</h2>
+        <form action={submit} method="post">
+          <input type="hidden" name="permission" value={grant.permission}/>
+          <button className="admin-btn-primary" name="action" value="launch">Open {portalPermissions[grant.permission]}</button>
+        </form>
+      </section>)}
   </main>;
 }

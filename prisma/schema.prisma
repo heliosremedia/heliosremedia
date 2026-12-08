@@ -1542,6 +1542,9 @@ model CtaPlacement {
 
 enum PortalPermission {
   OPERATIONS
+  UPLOADER
+  TEAM_PORTAL
+  MY_PAY
 }
 
 model StudioPortalGrant {
@@ -1549,8 +1552,10 @@ model StudioPortalGrant {
   userId     String
   user       AdminUser        @relation(fields: [userId], references: [id], onDelete: Cascade)
   permission PortalPermission
+  memberId   String?
 
   @@unique([userId, permission])
+  @@unique([permission, memberId])
 }
 
 model AdminUser {

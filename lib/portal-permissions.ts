@@ -1,0 +1,14 @@
+export const portalPermissions = {
+  OPERATIONS: "Production Standards · Operations",
+  UPLOADER: "Uploader",
+  TEAM_PORTAL: "Team Portal",
+  MY_PAY: "My Pay",
+} as const;
+
+export type PortalPermission = keyof typeof portalPermissions;
+
+export function portalPermission(value: string | null): PortalPermission | undefined {
+  if (value && Object.hasOwn(portalPermissions, value)) return value as PortalPermission;
+}
+
+export const centralizedPortalAccessEnabled = () => process.env.STUDIO_CENTRAL_PORTAL_ACCESS_ENABLED === "true";

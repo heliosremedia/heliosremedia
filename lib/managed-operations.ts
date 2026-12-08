@@ -9,7 +9,7 @@ export const operationsIntegrationPath="/team-portal/managed-operations";
 export const operationsCode=/^[A-Za-z0-9_-]{43}$/;
 export const identityId=/^[A-Za-z0-9_-]{1,100}$/;
 export const portalMemberId=/^[a-f0-9-]{36}$/;
-export type OperationsAction="self"|"catalog"|"link"|"launch"|"launch-studio"|"grant"|"revoke"|"cancel";
+export type OperationsAction="self"|"catalog"|"link"|"launch"|"launch-studio"|"portal-members"|"portal-member"|"grant"|"revoke"|"cancel";
 export const studioOnlyOperationsEnabled = () => process.env.STUDIO_MANAGED_OPERATIONS_STUDIO_ONLY === "true";
 export type OperationsAccount={member_id:string;name:string;studio_id:string|null;state:"legacy"|"pending"|"active"|"revoked"};
 type StudioActor={userId:string;workspaceId:string;role:string;sessionVersion:number};
@@ -101,4 +101,14 @@ export async function managedOperationsAccounts(actor:StudioActor):Promise<Opera
     && typeof row.name==="string"&&row.name.length<=180&&states.has(row.state)
     && (row.studio_id===null||typeof row.studio_id==="string"&&identityId.test(row.studio_id))))return null;
   return items;
+}
+
+export type PortalMember = { id: string; name: string; email: string; canUseTeamPortal: boolean };
+
+export async function studioPortalMembers(actor: StudioActor): Promise<PortalMember[] | null> {
+  const result = await managedOperationsRequest(actor, "portal-members");
+  if (!result || !Array.isArray(result.members) || result.members.length > 500) return null;
+  return result.members.every((member: PortalMember) => member && portalMemberId.test(member.id) &&
+    typeof member.name === "string" && typeof member.email === "string" &&
+    typeof member.canUseTeamPortal === "boolean") ? result.members : null;
 }

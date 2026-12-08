@@ -1,5 +1,6 @@
-import OperationsAccess, { StudioOperationsAccess } from "./OperationsAccess";
-import { managedOperationsAccounts, managedOperationsConfig, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
+import OperationsAccess, { StudioOperationsAccess, WorkspacePortalAccess } from "./OperationsAccess";
+import { managedOperationsAccounts, managedOperationsConfig, studioOnlyOperationsEnabled, studioPortalMembers } from "@/lib/managed-operations";
+import { centralizedPortalAccessEnabled } from "@/lib/portal-permissions";
 import Link from "next/link";
 import { canManagePhotoVaContacts } from "@/lib/studio-photo-va-settings";
 import { prisma } from "@/lib/prisma";
@@ -14,7 +15,8 @@ export default async function UsersPage({searchParams}:{searchParams:Promise<{op
   const canManageWorkspace = session.role === "OWNER" || session.role === "ADMIN";
   const operationsEnabled=session.role==="OWNER"&&managedOperationsConfig()?.workspace===session.workspaceId;
   const studioOnly=operationsEnabled&&studioOnlyOperationsEnabled();
-  const [users, invitations, profile, removedAccounts, operations, grants, query] = await Promise.all([
+  const central=studioOnly&&centralizedPortalAccessEnabled();
+  const [users, invitations, profile, removedAccounts, operations, grants, members, query] = await Promise.all([
     prisma.adminUser.findMany({
       where: { workspaceId: session.workspaceId, state: { not: "REMOVED" } },
       orderBy: [{ active: "desc" }, { displayName: "asc" }],
@@ -36,9 +38,11 @@ export default async function UsersPage({searchParams}:{searchParams:Promise<{op
     }) : Promise.resolve([]),
     operationsEnabled?managedOperationsAccounts(session):null,
     studioOnly?prisma.studioPortalGrant.findMany({
-      where:{permission:"OPERATIONS",user:{workspaceId:session.workspaceId}},
-      select:{userId:true,user:{select:{displayName:true,email:true}}},
+      where:{...(central?{}:{permission:"OPERATIONS"}),user:{workspaceId:session.workspaceId}},
+      orderBy:[{permission:"asc"},{userId:"asc"}],
+      select:{userId:true,permission:true,memberId:true,user:{select:{displayName:true,email:true}}},
     }):[],
+    central?studioPortalMembers(session):null,
     searchParams,
   ]);
   const studioNames=Object.fromEntries(users.filter(user=>user.active).map(user=>[user.id,user.displayName]));
@@ -52,7 +56,9 @@ export default async function UsersPage({searchParams}:{searchParams:Promise<{op
     </section>
     {studioOnly&&<StudioOperationsAccess
       users={users.filter(user=>user.active&&user.state==="ACTIVE")}
-      grants={grants} result={query.studioOperations}/>}
+      grants={grants.filter(grant=>grant.permission==="OPERATIONS")} result={query.studioOperations}/>}
+    {central&&<WorkspacePortalAccess users={users.filter(user=>user.active&&user.state==="ACTIVE")}
+      grants={grants} members={members}/>}
     {operationsEnabled&&<OperationsAccess accounts={operations} studioNames={studioNames} result={query.operations}/>}
     <ProfileManager initialProfile={profile}/>
     {canManageWorkspace&&<UserManager initialUsers={users.map(item => ({ ...item, lastLoginAt: item.lastLoginAt?.toISOString() || null, createdAt: item.createdAt.toISOString() }))} invitations={invitations.map(item => ({ ...item, expiresAt: item.expiresAt.toISOString(), createdAt: item.createdAt.toISOString() }))} initialRemovedAccounts={removedAccounts.map(item => ({ ...item, accessRemovedAt: item.accessRemovedAt?.toISOString() ?? null }))} currentUserId={session.userId} currentRole={session.role}/>}

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { OperationsAccount } from "@/lib/managed-operations";
+import { portalPermissions, type PortalPermission } from "@/lib/portal-permissions";
+import type { OperationsAccount, PortalMember } from "@/lib/managed-operations";
 
 const status = {legacy:"Legacy sign-in",pending:"Pending approval",active:"Active through Studio",revoked:"Revoked"} as const;
 
@@ -74,4 +75,56 @@ export function StudioOperationsAccess({users,grants,result}:{
       </li>)}
     </ul>}
   </section>;
+}
+
+export function WorkspacePortalAccess({users,grants,members}:{
+  users:{id:string;displayName:string;email:string}[];
+  grants:{userId:string;permission:PortalPermission;memberId:string|null;user:{displayName:string;email:string}}[];
+  members:PortalMember[]|null;
+}) {
+  const path="/api/portal-access/operations";
+  return <div className="grid gap-5">
+    {(["UPLOADER","TEAM_PORTAL","MY_PAY"] as const).map(permission=>{
+      const current=grants.filter(grant=>grant.permission===permission);
+      const free=users.filter(user=>!current.some(grant=>grant.userId===user.id));
+      const eligible=members?.filter(member=>(permission==="UPLOADER"||member.canUseTeamPortal)
+        &&!current.some(grant=>grant.memberId===member.id));
+      const label=portalPermissions[permission];
+      return <section key={permission} aria-label={label} className="admin-form-scope space-y-4 rounded-xl border border-white/10 p-5">
+        <h2 className="text-xl font-semibold">{label} access</h2>
+        {permission==="MY_PAY"&&<p className="text-sm text-white/65">Grants access to the selected teammate’s own pay records.</p>}
+        {members===null&&<p role="status">The Uploader directory could not be verified.</p>}
+        {free.length>0&&eligible&&eligible.length>0&&<form method="post" action={path} aria-label={`Grant ${label}`} className="grid items-end gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <input type="hidden" name="permission" value={permission}/>
+          <label className="grid min-w-0 gap-2">Studio account
+            <select className="input w-full" name="studioId" required defaultValue="">
+              <option value="" disabled>Choose a Studio account</option>
+              {free.map(user=><option key={user.id} value={user.id}>{user.displayName} · {user.email}</option>)}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-2">Verified team record
+            <select className="input w-full" name="member" required defaultValue="">
+              <option value="" disabled>Choose the exact team record</option>
+              {eligible.map(member=><option key={member.id} value={member.id}>{member.name} · {member.email}</option>)}
+            </select>
+          </label>
+          <button name="action" value="grant-studio" className="admin-btn-primary">Grant {label}</button>
+          <label className="flex items-center gap-2 lg:col-span-3">
+            <input name="verified" type="checkbox" value="yes" required/> I verified these records belong to the same person.
+          </label>
+        </form>}
+        {current.length>0&&<ul className="divide-y divide-white/10">
+          {current.map(grant=><li key={grant.userId} className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <div><p className="font-medium">{grant.user.displayName}</p>
+              <p className="text-sm text-white/65">{grant.user.email} · {members?.find(member=>member.id===grant.memberId)?.name||"Assigned team record"}</p></div>
+            <form method="post" action={path}>
+              <input type="hidden" name="permission" value={permission}/>
+              <input type="hidden" name="studioId" value={grant.userId}/>
+              <button name="action" value="revoke-studio" className="admin-btn-secondary">Revoke {label}</button>
+            </form>
+          </li>)}
+        </ul>}
+      </section>;
+    })}
+  </div>;
 }
