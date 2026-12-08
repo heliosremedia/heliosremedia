@@ -94,7 +94,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
         <div className={styles.panelHeading}><h2 id="commitments">Production &amp; client commitments</h2></div>
         {data.commitments.value?.slice(0,2).map(record=><article key={record.id} className={styles.nextVisit}>
           <Link href={record.href}>{record.property}</Link>
-          <p>{record.media.join(" · ") || "Final media availability unverified"}</p>
+          <p className={record.media.length?styles.confirmed:undefined}>{record.media.join(" · ") || "Final media availability unverified"}</p>
           <ul>{record.tasks.map((task,i)=><li key={i}>{task.label} · Open · {dueLabel(task.dueDay,day)}{data.staff[task.staffId] && ` · ${data.staff[task.staffId]}`}</li>)}</ul>
           <p>Client notification unverified</p>
         </article>)}

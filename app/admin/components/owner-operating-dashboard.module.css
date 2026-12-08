@@ -30,7 +30,8 @@
 .actionLabel { display: flex; align-items: center; gap: .5rem; color: var(--dashboard-muted); font-size: .75rem; }
 .tag, .urgent, .warning { display: inline-block; width: fit-content; padding: .12rem .5rem; border: 1px solid var(--dashboard-line); border-radius: 2rem; font-size: .72rem; white-space: nowrap; }
 .urgent { color: var(--studio-error-ink); border-color: var(--studio-error-border); background: var(--studio-error-fill); }
-.warning { color: var(--studio-warning-ink); border-color: var(--studio-warning-border); background: var(--studio-warning-fill); }
+.warning { color: var(--studio-appearance-ink); border-color: var(--dashboard-line); }
+.nextVisit .confirmed { color: var(--studio-success-ink); }
 .empty, .callout { color: var(--dashboard-muted); font-size: .88rem; margin-block: .65rem; line-height: 1.6; }
 .sourceNotes { margin-top: .65rem; border-top: 1px solid var(--dashboard-line); padding-top: .5rem; }
 .sourceNotes summary { cursor: pointer; min-height: 2.75rem; padding-block: .62rem; font-weight: 620; }
