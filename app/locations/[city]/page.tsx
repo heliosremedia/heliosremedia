@@ -49,9 +49,17 @@ export default async function LocationLandingPage({
     notFound();
   }
 
+  const state = location.state?.trim();
+  const stateNames = state && /^(co|colorado)$/i.test(state) ? ["CO", "Colorado"] : [state || ""];
   const [localProject, settings, locations, featuredServices] = await Promise.all([
-    location.workspaceId ? prisma.project.findFirst({
-      where: { workspaceId: location.workspaceId, city: { equals: location.city, mode: "insensitive" }, status: "PUBLISHED", archivedAt: null },
+    location.workspaceId && state ? prisma.project.findFirst({
+      where: {
+        workspaceId: location.workspaceId,
+        city: { equals: location.city, mode: "insensitive" },
+        state: { in: stateNames, mode: "insensitive" },
+        status: "PUBLISHED",
+        archivedAt: null,
+      },
       orderBy: [{ displayOrder: "asc" }, { slug: "asc" }],
       select: { slug: true, title: true },
     }) : null,
