@@ -2,13 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import PortfolioAnalytics from "@/app/components/PortfolioAnalytics";
-import {
-  CompactFilterLink,
-  compactFilterGroupClass,
-  compactFilterItemClass,
-  compactFilterLeadClass,
-  compactFilterSectionClass,
-} from "@/app/components/CompactFilter";
+
 
 import Footer from "@/app/components/Footer";
 import ManagedCtaSection from "@/app/components/ManagedCtaSection";
@@ -355,41 +349,17 @@ export default async function PortfolioPage({
       </section>
       )}
 
-      {(portfolioSettings.photoEnabled || portfolioSettings.filmEnabled) ? <section className="container-shell border-b border-white/[0.08] py-8 sm:py-10"><p className="eyebrow text-[var(--helios-orange)]">Quick Browse</p><div className="mt-5 flex flex-wrap gap-x-8 gap-y-4">{portfolioSettings.photoEnabled ? <Link href="/portfolio/gallery" data-analytics-event="CTA_CLICK" data-analytics-channel="gallery" data-analytics-label={portfolioSettings.photoButtonLabel} className="inline-flex min-h-11 items-center border-b border-white/20 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-white/65 transition hover:border-[var(--helios-orange)] hover:text-white">{portfolioSettings.photoButtonLabel} →</Link> : null}{portfolioSettings.filmEnabled ? <Link href="/portfolio/films" data-analytics-event="CTA_CLICK" data-analytics-channel="video" data-analytics-label={portfolioSettings.filmButtonLabel} className="inline-flex min-h-11 items-center border-b border-white/20 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-white/65 transition hover:border-[var(--helios-orange)] hover:text-white">{portfolioSettings.filmButtonLabel} →</Link> : null}</div></section> : null}
-
-      <section id="portfolio-filters" className="container-shell scroll-mt-24 pb-5 pt-8 sm:pb-6 sm:pt-10">
-        <div className={compactFilterSectionClass}>
-          <p className="eyebrow text-left text-[var(--helios-orange)]">
-            Explore by media type
-          </p>
-
-          <div
-            className={compactFilterGroupClass}
-            aria-label="Filter portfolio"
-          >
-            <CompactFilterLink
-              href="/portfolio#selected-work"
-              active={!selectedService}
-              analyticsLabel="all-work"
-              className={compactFilterLeadClass}
-            >
-              All work
-            </CompactFilterLink>
-
-            {services.map((service) => (
-              <CompactFilterLink
-                key={service.id}
-                href={`/portfolio?service=${service.slug}#${service.slug}`}
-                active={selectedService?.id === service.id}
-                analyticsLabel={service.slug}
-                className={compactFilterItemClass}
-              >
-                {service.name}
-              </CompactFilterLink>
-            ))}
-          </div>
-        </div>
-      </section>
+      <details id="portfolio-filters" className="container-shell scroll-mt-24 py-5">
+        <summary className="w-fit cursor-pointer py-3 text-sm text-white/75">Browse portfolio</summary>
+        <nav aria-label="Browse portfolio" className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-4 text-sm">
+          <Link href="/portfolio#selected-work">All work</Link>
+          {portfolioSettings.photoEnabled && <Link href="/portfolio/gallery">{portfolioSettings.photoButtonLabel}</Link>}
+          {portfolioSettings.filmEnabled && <Link href="/portfolio/films">{portfolioSettings.filmButtonLabel}</Link>}
+          {services.map((service) => (
+            <Link key={service.id} aria-current={selectedService?.id === service.id ? "page" : undefined} href={`/portfolio?service=${service.slug}#${service.slug}`}>{service.name}</Link>
+          ))}
+        </nav>
+      </details>
 
       <section id={collectionAnchor} className="container-shell scroll-mt-28 pb-24 sm:pb-32">
         <div className="flex flex-col gap-3 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">

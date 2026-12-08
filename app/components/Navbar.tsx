@@ -216,9 +216,9 @@ export default function Navbar({ variant = "overlay" }: NavbarProps) {
 
             <motion.a
               href={bookingHref}
-              className={`flex min-h-14 items-center justify-center rounded-[3px] px-8 text-[11px] font-semibold uppercase tracking-[0.23em] text-white lg:px-9 ${pathname === "/" ? "border border-white/35 bg-black/20" : "bg-[var(--helios-orange)] shadow-[0_10px_30px_rgba(0,0,0,0.22)]"}`}
+              className={`flex min-h-14 items-center justify-center rounded-[3px] px-8 text-[11px] font-semibold uppercase tracking-[0.23em] text-white lg:px-9 ${pathname === "/" ? "bg-transparent" : "bg-[var(--helios-orange)] shadow-[0_10px_30px_rgba(0,0,0,0.22)]"}`}
               whileHover={
-                shouldReduceMotion
+                pathname === "/" || shouldReduceMotion
                   ? undefined
                   : {
                       y: -3,

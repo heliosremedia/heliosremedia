@@ -1,9 +1,7 @@
+import Image from "next/image";
+import Link from "next/link";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
-import HeliosStandard from "./components/HeliosStandard";
-import WorkCard from "./components/work/WorkCard";
-import WorkShowcase from "./components/work/WorkShowcase";
-import OurApproach from "./components/OurApproach";
 import TrustedBy from "./components/TrustedBy";
 import InTheirWords from "./components/InTheirWords";
 import PrimaryConversion from "./components/PrimaryConversion";
@@ -16,17 +14,6 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { buildPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
-function portfolioCollectionHref(destination: string | null, serviceSlug: string) {
-  const fallback = `/portfolio?service=${serviceSlug}`;
-  const href = destination || fallback;
-
-  if (href.startsWith("/portfolio?") && !href.includes("#")) {
-    return `${href}#${serviceSlug}`;
-  }
-
-  return href;
-}
-import { getHomepageCardVideo } from "@/lib/homepage-work-cards";
 import { getPublicWorkspaceId } from "@/lib/public-workspace";
 import { normalizeGoogleReviewDisplayMode, publicGoogleReviewWhere } from "@/lib/google-business-public";
 
@@ -46,7 +33,7 @@ export default async function Home() {
   const publicWorkspaceId = await getPublicWorkspaceId();
   const settings = await getSiteSettings();
   const googleReviewDisplayMode = normalizeGoogleReviewDisplayMode(settings.googleReviewDisplayMode);
-  const [testimonials, googleReviews, googleReviewAggregate, trustedLogos, homepageProjects, homepageWorkCards, homepageCta] = await Promise.all([
+  const [testimonials, googleReviews, googleReviewAggregate, trustedLogos, homepageProjects, homepageCta] = await Promise.all([
     prisma.testimonial.findMany({
       where: featuredTestimonialWhere,
       orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
@@ -69,21 +56,10 @@ export default async function Home() {
       select: { id: true, organizationName: true, logoUrl: true, logoAlt: true, websiteUrl: true, monochrome: true, displayColor: true, displayOpacity: true, displayScale: true },
     }),
     prisma.homepageProject.findMany({
-      where: { active: true, project: { status: "PUBLISHED", archivedAt: null, workspaceId: publicWorkspaceId } },
+      where: { active: true, project: { status: "PUBLISHED", archivedAt: null, workspaceId: publicWorkspaceId, heroMedia: { storageKey: { not: null }, visibility: "VISIBLE" } } },
       orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
       take: 1,
-      select: { titleOverride: true, project: { select: { title: true, slug: true, heroMedia: { select: { storageKey: true, altText: true } } } } },
-    }),
-    prisma.homepageWorkCard.findMany({
-      where: { active: true, service: { active: true } },
-      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
-      take: 5,
-      select: {
-        titleOverride: true, destinationOverride: true, imageUrl: true, imageAlt: true,
-        mediaMode: true, videoUrl: true,
-        service: { select: { name: true, slug: true } },
-        featuredMedia: { select: { sourceType: true, provider: true, storageKey: true, externalUrl: true, externalId: true, project: { select: { status: true } } } },
-      },
+      select: { titleOverride: true, project: { select: { title: true, slug: true, locationLabel: true, city: true, state: true, heroMedia: { select: { storageKey: true, altText: true, focalX: true, focalY: true } } } } },
     }),
     getCtaForSlot("HOME_PRIMARY"),
   ]);
@@ -94,50 +70,32 @@ export default async function Home() {
       href: `/portfolio/${item.project.slug}`,
       image: getPublicAssetUrl(item.project.heroMedia!.storageKey!),
       imageAlt: item.project.heroMedia?.altText || item.project.title,
-      size: "hero" as const,
+      location: item.project.locationLabel || [item.project.city, item.project.state].filter(Boolean).join(", "),
+      position: `${(item.project.heroMedia?.focalX ?? 0.5) * 100}% ${(item.project.heroMedia?.focalY ?? 0.5) * 100}%`,
     }))[0] ?? null;
-  const configuredWorkItems = homepageWorkCards
-    .filter((card) => !card.featuredMedia || card.featuredMedia.project.status === "PUBLISHED")
-    .map((card, index) => {
-      const video = getHomepageCardVideo(card);
-      return {
-        title: card.titleOverride || card.service.name,
-        href: portfolioCollectionHref(card.destinationOverride, card.service.slug),
-        image: card.imageUrl || video.thumbnailUrl || "/work/cards/cinematicfilms-workcard.jpg",
-        imageAlt: card.imageAlt || `${card.service.name} by Helios Real Estate Media`,
-        size: index === 0 ? ("hero" as const) : ("supporting" as const),
-        videoSrc: video.videoSrc,
-        embedSrc: video.embedSrc,
-      };
-    });
-
   return (
     <main>
       <Navbar />
-      <Hero settings={settings} scrollHref={featuredProject ? "#signature-project" : "#work"} />
+      <Hero settings={settings} hasSignature={Boolean(featuredProject)} />
       {featuredProject && (
-        <section id="signature-project" className="container-shell py-16 md:py-24">
-          <h2 className="eyebrow mb-5 text-[var(--helios-orange)]">{settings.featuredProjectEyebrow || "Featured Project"}</h2>
-          <WorkCard {...featuredProject} className="h-[clamp(24rem,56vw,42rem)] rounded-[4px]" />
+        <section id="signature-project" aria-labelledby="signature-title" className="scroll-mt-20 pt-6 md:pt-10">
+          <figure>
+            <div className="relative aspect-[5/4] sm:aspect-[2.2/1]">
+              <Image src={featuredProject.image} alt={featuredProject.imageAlt} fill sizes="100vw" className="object-cover" style={{ objectPosition: featuredProject.position }} />
+            </div>
+            <figcaption className="flex items-baseline justify-between gap-4 px-6 py-5 sm:px-10 md:px-[6vw]">
+              <div>
+                <h2 id="signature-title" className="font-display text-2xl font-normal leading-tight md:text-3xl">{featuredProject.title}</h2>
+                {featuredProject.location && <p className="mt-1 text-sm text-white/65">{featuredProject.location}</p>}
+              </div>
+              <Link href={featuredProject.href} className="inline-flex min-h-11 shrink-0 items-center text-sm underline decoration-white/45 underline-offset-[6px]">View the story</Link>
+            </figcaption>
+          </figure>
+          <div className="px-6 pb-8 sm:px-10 md:px-[6vw]">
+            <Link href={settings.portfolioButtonDestination || "/portfolio"} className="inline-flex min-h-11 items-center text-sm text-white/65 hover:text-white focus-visible:text-white">{settings.portfolioButtonLabel || "View portfolio"}</Link>
+          </div>
         </section>
       )}
-      <WorkShowcase
-        settings={settings}
-        items={configuredWorkItems.length > 0 ? configuredWorkItems : undefined}
-        featuredFilm={{ enabled: configuredWorkItems.length === 0 && settings.featuredFilmEnabled, videoSrc: settings.featuredFilmVideoUrl, poster: settings.featuredFilmPosterUrl, href: settings.featuredFilmDestination }}
-      />
-      <HeliosStandard
-        imageUrl={settings.heliosStandardImageUrl}
-        imageAlt={settings.heliosStandardImageAlt}
-        eyebrow={settings.standardEyebrow}
-        headingLineOne={settings.standardHeadingLineOne}
-        headingLineTwo={settings.standardHeadingLineTwo}
-        heading={settings.standardHeading}
-        accent={settings.standardHeadingAccent}
-        body={settings.standardBody}
-        principles={settings.standardPrinciples}
-      />
-      <OurApproach settings={settings} />
       <TrustedBy logos={trustedLogos.map((logo) => ({
         id: logo.id,
         organizationName: logo.organizationName,
