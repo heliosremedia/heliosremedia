@@ -42,7 +42,10 @@ try {
         if(scenario==="overnight"){
           const detail=page.getByRole("region",{name:"Production & client commitments"});
           assert((await detail.innerText()).includes("Showcase Film · Open · No verified due date"));
-          assert((await detail.innerText()).includes("1 verified open service"));
+          const content=await detail.innerText();
+          assert.match(content,/1 verified open service line\b/i);
+          assert.match(content,/Photos visible on released site/);
+          assert.match(content,/No verified handoff exceptions/);
           assert(!(await detail.innerText()).includes("Showcase package"));
         }
         if(scenario==="quiet" || scenario==="overnight")assert.equal(await page.getByRole("heading",{name:"Decisions for Jake"}).count(),0);
