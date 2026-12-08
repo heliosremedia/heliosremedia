@@ -40,3 +40,27 @@ jobs:
           include-hidden-files: true
           name: studio-appearance-screenshots
           path: .studio-appearance-qa/*.png
+  owner-preview-protection:
+    if: github.head_ref == 'codex/owner-dashboard-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      deployments: read
+    steps:
+      - name: Verify anonymous access at the exact preview revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for attempt in {1..45}; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$REVISION" --jq '.[] | select(.environment == "Preview – heliosremedia") | .id' | head -1)
+            if [ -n "$id" ]; then
+              url=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '[.[] | select(.state == "success")][0].environment_url // empty')
+              if [ -n "$url" ]; then break; fi
+            fi
+            sleep 10
+          done
+          [[ "$url" =~ ^https://heliosremedia-[a-z0-9]+-helios-real-estate-media\.vercel\.app$ ]]
+          status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$url/admin")
+          echo "Anonymous /admin HTTP $status at $url for $REVISION"
+          test "$status" = 401

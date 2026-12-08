@@ -10,7 +10,7 @@ try {
   const page=await context.newPage();
   const denied=await context.request.get(origin+"/admin",{maxRedirects:0});
   assert.equal(denied.status(),307);
-  assert.equal(new URL(denied.headers().location).pathname,"/login");
+  assert.equal(new URL(denied.headers().location,origin).pathname,"/login");
 
   async function signIn(role){
     const token=createSessionToken({userId:"fixture-"+role.toLowerCase(),role,sessionVersion:1,
