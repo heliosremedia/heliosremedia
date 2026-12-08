@@ -45,6 +45,30 @@ export async function POST(request:Request) {
         "Content-Security-Policy":`default-src 'none'; form-action ${config.uploader}; frame-ancestors 'none'; base-uri 'none'`},
     });
   }
+  if (action === "create-photographer") {
+    if (!studioOnlyOperationsEnabled() || !centralizedPortalAccessEnabled()) return reply("Not found.",404);
+    if (actor.role !== "OWNER") return reply("Owner access is required.",403);
+    const id = form.get("studioId");
+    if (!id || !identityId.test(id) || form.get("verified") !== "yes") return reply("Confirm the Studio account.",400);
+    const subject = await prisma.adminUser.findFirst({
+      where: {id, workspaceId: actor.workspaceId, active: true, state: "ACTIVE"},
+      select: {id: true, displayName: true, email: true,
+        studioPortalGrants: {where: {memberId: {not: null}}, take: 1, select: {id: true}}},
+
+    });
+    if (!subject) return redirect("/admin/users?studioOperations=error");
+    if (subject.studioPortalGrants.length) return redirect(`/admin/users/${subject.id}?photographer=assigned`);
+    const outcome = await managedOperationsRequest(actor, action, {
+      studioId: subject.id,
+      photographer: {name: subject.displayName, email: subject.email},
+    });
+    const result = outcome?.ok === true && ["created", "existing", "conflict"].includes(outcome.result) ? outcome.result : "error";
+    if (result === "created") await recordAuditEvent({
+      actorId: actor.userId, action: "UPLOADER_PHOTOGRAPHER_CREATED",
+      entityType: "PortalAccess", entityId: subject.id, summary: "Created an Uploader photographer record from Studio.",
+    });
+    return redirect(`/admin/users/${subject.id}?photographer=${result}`);
+  }
   if(action==="grant-studio"||action==="revoke-studio"){
     if(!studioOnlyOperationsEnabled())return reply("Not found.",404);
     if(actor.role!=="OWNER")return reply("Owner access is required.",403);
@@ -65,7 +89,7 @@ export async function POST(request:Request) {
     if(granting&&permission!=="OPERATIONS"){
       memberId=form.get("member");
       if(!memberId||!portalMemberId.test(memberId)||form.get("verified")!=="yes")return finish("error");
-      const eligible=await managedOperationsRequest(actor,"portal-member",{member:memberId,proof:permission});
+      const eligible=await managedOperationsRequest(actor,"portal-member",{member:memberId,proof:permission,studioId:subject.id});
       if(eligible?.ok!==true)return finish("error");
     }
     const change=granting
