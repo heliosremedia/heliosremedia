@@ -9,7 +9,7 @@ export const operationsIntegrationPath="/team-portal/managed-operations";
 export const operationsCode=/^[A-Za-z0-9_-]{43}$/;
 export const identityId=/^[A-Za-z0-9_-]{1,100}$/;
 export const portalMemberId=/^[a-f0-9-]{36}$/;
-export type OperationsAction="self"|"catalog"|"link"|"launch"|"launch-studio"|"portal-members"|"portal-member"|"grant"|"revoke"|"cancel";
+export type OperationsAction="self"|"catalog"|"link"|"launch"|"launch-studio"|"portal-members"|"portal-member"|"studio-photographer"|"create-photographer"|"grant"|"revoke"|"cancel";
 export const studioOnlyOperationsEnabled = () => process.env.STUDIO_MANAGED_OPERATIONS_STUDIO_ONLY === "true";
 export type OperationsAccount={member_id:string;name:string;studio_id:string|null;state:"legacy"|"pending"|"active"|"revoked"};
 type StudioActor={userId:string;workspaceId:string;role:string;sessionVersion:number};
@@ -74,11 +74,12 @@ export async function boundedRequestText(request:Request,limit:number) {
   finally{reader.releaseLock();}
 }
 
-export async function managedOperationsRequest(actor:StudioActor,action:OperationsAction, options:{member?:string;proof?:string;studioId?:string}={}) {
+export async function managedOperationsRequest(actor:StudioActor,action:OperationsAction, options:{member?:string;proof?:string;studioId?:string;photographer?:{name:string;email:string}}={}) {
   const config=managedOperationsConfig();
   if(!config||actor.workspaceId!==config.workspace)return null;
   const body=JSON.stringify({action,actor:{id:actor.userId,role:actor.role,version:actor.sessionVersion},
-    member:options.member??null,proof:options.proof??null,studioId:options.studioId??null,workspace:config.workspace});
+    member:options.member??null,proof:options.proof??null,studioId:options.studioId??null,workspace:config.workspace,
+    ...(options.photographer && {photographer:options.photographer})});
   const timestamp=String(Math.floor(Date.now()/1000));
   try {
     const response=await fetch(config.uploader+operationsIntegrationPath+"/service",{
@@ -105,10 +106,24 @@ export async function managedOperationsAccounts(actor:StudioActor):Promise<Opera
 
 export type PortalMember = { id: string; name: string; email: string; canUseTeamPortal: boolean };
 
-export async function studioPortalMembers(actor: StudioActor): Promise<PortalMember[] | null> {
-  const result = await managedOperationsRequest(actor, "portal-members");
+export async function studioPortalMembers(actor: StudioActor, studioId: string): Promise<PortalMember[] | null> {
+  const result = await managedOperationsRequest(actor, "portal-members", {studioId});
   if (!result || !Array.isArray(result.members) || result.members.length > 500) return null;
   return result.members.every((member: PortalMember) => member && portalMemberId.test(member.id) &&
     typeof member.name === "string" && typeof member.email === "string" &&
     typeof member.canUseTeamPortal === "boolean") ? result.members : null;
+}
+
+
+type StudioPhotographer = { id: string; name: string; email: string; eligible: boolean };
+
+export async function studioPhotographer(actor: StudioActor, studioId: string): Promise<{record: StudioPhotographer | null} | null> {
+  const result = await managedOperationsRequest(actor, "studio-photographer", {studioId});
+  if (result?.ok !== true) return null;
+  const record = result.record;
+  if (record === null || (record && portalMemberId.test(record.id) &&
+      typeof record.name === "string" && typeof record.email === "string" && typeof record.eligible === "boolean")) {
+    return {record};
+  }
+  return null;
 }
