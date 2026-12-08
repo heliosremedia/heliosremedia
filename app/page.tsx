@@ -1,6 +1,7 @@
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import HeliosStandard from "./components/HeliosStandard";
+import WorkCard from "./components/work/WorkCard";
 import WorkShowcase from "./components/work/WorkShowcase";
 import OurApproach from "./components/OurApproach";
 import TrustedBy from "./components/TrustedBy";
@@ -68,7 +69,7 @@ export default async function Home() {
       select: { id: true, organizationName: true, logoUrl: true, logoAlt: true, websiteUrl: true, monochrome: true, displayColor: true, displayOpacity: true, displayScale: true },
     }),
     prisma.homepageProject.findMany({
-      where: { active: true, project: { status: "PUBLISHED" } },
+      where: { active: true, project: { status: "PUBLISHED", archivedAt: null, workspaceId: publicWorkspaceId } },
       orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
       take: 1,
       select: { titleOverride: true, project: { select: { title: true, slug: true, heroMedia: { select: { storageKey: true, altText: true } } } } },
@@ -113,7 +114,18 @@ export default async function Home() {
   return (
     <main>
       <Navbar />
-      <Hero settings={settings} />
+      <Hero settings={settings} scrollHref={featuredProject ? "#signature-project" : "#work"} />
+      {featuredProject && (
+        <section id="signature-project" className="container-shell py-16 md:py-24">
+          <h2 className="eyebrow mb-5 text-[var(--helios-orange)]">{settings.featuredProjectEyebrow || "Featured Project"}</h2>
+          <WorkCard {...featuredProject} className="h-[clamp(24rem,56vw,42rem)] rounded-[4px]" />
+        </section>
+      )}
+      <WorkShowcase
+        settings={settings}
+        items={configuredWorkItems.length > 0 ? configuredWorkItems : undefined}
+        featuredFilm={{ enabled: configuredWorkItems.length === 0 && settings.featuredFilmEnabled, videoSrc: settings.featuredFilmVideoUrl, poster: settings.featuredFilmPosterUrl, href: settings.featuredFilmDestination }}
+      />
       <HeliosStandard
         imageUrl={settings.heliosStandardImageUrl}
         imageAlt={settings.heliosStandardImageAlt}
@@ -124,12 +136,6 @@ export default async function Home() {
         accent={settings.standardHeadingAccent}
         body={settings.standardBody}
         principles={settings.standardPrinciples}
-      />
-      <WorkShowcase
-        settings={settings}
-        items={configuredWorkItems.length > 0 ? configuredWorkItems : undefined}
-        featuredProject={featuredProject}
-        featuredFilm={{ enabled: configuredWorkItems.length === 0 && settings.featuredFilmEnabled, videoSrc: settings.featuredFilmVideoUrl, poster: settings.featuredFilmPosterUrl, href: settings.featuredFilmDestination }}
       />
       <OurApproach settings={settings} />
       <TrustedBy logos={trustedLogos.map((logo) => ({

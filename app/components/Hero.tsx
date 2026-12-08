@@ -11,7 +11,7 @@ const reveal = {
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export default function Hero({ settings }: { settings: PublicSiteSettings }) {
+export default function Hero({ settings, scrollHref }: { settings: PublicSiteSettings; scrollHref: string }) {
   const bookingHref = settings.heroPrimaryDestination && !settings.heroPrimaryLabel?.toLowerCase().includes("book") ? settings.heroPrimaryDestination : "/book";
   const shouldReduceMotion = useReducedMotion();
   const [videoReady, setVideoReady] = useState(false);
@@ -119,7 +119,7 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
               }}
             >
             <motion.a
-              href={bookingHref}
+              href={settings.heroSecondaryDestination || "/portfolio"}
               className="flex min-h-12 items-center justify-center rounded-[3px] bg-[var(--helios-orange)] px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white shadow-[0_12px_35px_rgba(0,0,0,0.25)] sm:min-h-14 sm:px-10 sm:text-xs sm:tracking-[0.23em]"
               whileHover={
                 shouldReduceMotion
@@ -134,12 +134,12 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
               whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
               transition={{ type: "spring", stiffness: 320, damping: 24 }}
             >
-              {settings.heroPrimaryLabel || "Book Now"}
+              {settings.heroSecondaryLabel || "View Portfolio"}
             </motion.a>
 
             <motion.a
-              href={settings.heroSecondaryDestination || "/portfolio"}
-              className="flex min-h-12 items-center justify-center rounded-[3px] border border-white/40 bg-black/10 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-sm sm:min-h-14 sm:px-10 sm:text-xs sm:tracking-[0.23em]"
+              href={bookingHref}
+              className="flex min-h-12 items-center justify-center rounded-[3px] underline underline-offset-4 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-sm sm:min-h-14 sm:px-10 sm:text-xs sm:tracking-[0.23em]"
               whileHover={
                 shouldReduceMotion
                   ? undefined
@@ -155,7 +155,7 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
               whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
               transition={{ type: "spring", stiffness: 320, damping: 24 }}
             >
-              {settings.heroSecondaryLabel || "View Portfolio"}
+              {settings.heroPrimaryLabel || "Book Now"}
             </motion.a>
             </motion.div>
             {settings.availabilityEnabled && settings.availabilityMessage ? (
@@ -169,8 +169,8 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
       </div>
 
       <motion.a
-        href="#standard"
-        aria-label="Scroll to the Helios Standard"
+        href={scrollHref}
+        aria-label="Explore our work"
         className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 hidden -translate-x-1/2 text-center md:block"
         initial={shouldReduceMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}

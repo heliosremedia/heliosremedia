@@ -49,7 +49,12 @@ export default async function LocationLandingPage({
     notFound();
   }
 
-  const [settings, locations, featuredServices] = await Promise.all([
+  const [localProject, settings, locations, featuredServices] = await Promise.all([
+    location.workspaceId ? prisma.project.findFirst({
+      where: { workspaceId: location.workspaceId, city: { equals: location.city, mode: "insensitive" }, status: "PUBLISHED", archivedAt: null },
+      orderBy: [{ displayOrder: "asc" }, { slug: "asc" }],
+      select: { slug: true, title: true },
+    }) : null,
     getSiteSettings(),
     getPublishedLocationPages(),
     prisma.service.findMany({ where: { ...(location.workspaceId ? { workspaceId: location.workspaceId } : {}), active: true, archivedAt: null }, orderBy: { displayOrder: "asc" }, take: 4, select: { name: true, slug: true, description: true } }),
@@ -126,6 +131,13 @@ export default async function LocationLandingPage({
           </div>
         </div>
       </section>
+      {localProject && (
+        <section className="container-shell py-14">
+          <p className="eyebrow mb-4">Selected work in {location.city}</p>
+          <Link className="font-display text-4xl underline decoration-white/30 underline-offset-8" href={`/portfolio/${localProject.slug}`}>{localProject.title}</Link>
+        </section>
+      )}
+
 
       <section id="market-story" className="container-shell scroll-mt-40 grid gap-12 border-b border-white/[0.08] py-20 sm:py-28 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-16 xl:gap-20">
         <div className="min-w-0">
