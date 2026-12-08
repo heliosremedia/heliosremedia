@@ -1,16 +1,22 @@
 import Link from "next/link";
 
-const journalDestinations = new Map([
-  ["/services/real-estate-photography", "/services/photography"],
-  ["/portfolio/cinematic-listings", "/films"],
-  ["/portfolio/narrative-films", "/films"],
+const journalDestinations = new Map<string, { href: string; label: string }>([
+  ["/services/real-estate-photography", { href: "/services/photography", label: "Explore photography services" }],
+  ["/portfolio/cinematic-listings", { href: "/films", label: "Explore cinematic films" }],
+  ["/portfolio/narrative-films", { href: "/films", label: "Explore cinematic films" }],
 ]);
 
 function inline(value: string) {
   const parts = value.split(/(\[[^\]]+\]\(https?:\/\/[^)]+\)|\[[^\]]+\]\(\/[^)]+\)|\*\*[^*]+\*\*)/g);
   return parts.map((part, index) => {
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link) return <Link key={index} href={journalDestinations.get(link[2]) ?? link[2]} className="text-[var(--helios-orange)] underline decoration-white/15 underline-offset-4">{link[1]}</Link>;
+    if (link) {
+      const [, label, href] = link;
+      const path = href.replace(/^https?:\/\/(?:www\.)?heliosrealestatemedia\.com(?=\/)/i, "");
+      const destination = journalDestinations.get(path);
+      const linkLabel = destination && (label === path || label === href) ? destination.label : label;
+      return <Link key={index} href={destination?.href ?? href} className="text-[var(--helios-orange)] underline decoration-white/15 underline-offset-4">{linkLabel}</Link>;
+    }
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index} className="font-semibold text-white/80">{part.slice(2,-2)}</strong>;
     return part;
   });
