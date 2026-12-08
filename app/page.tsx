@@ -103,7 +103,7 @@ export default async function Home() {
         title: card.titleOverride || card.service.name,
         href: portfolioCollectionHref(card.destinationOverride, card.service.slug),
         image: card.imageUrl || video.thumbnailUrl || "/work/cards/cinematicfilms-workcard.jpg",
-        imageAlt: card.imageAlt || `${card.service.name} by Helios Real Estate Media`,
+        imageAlt: card.imageAlt || undefined,
         size: index === 0 ? ("hero" as const) : ("supporting" as const),
         videoSrc: video.videoSrc,
         embedSrc: video.embedSrc,

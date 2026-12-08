@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicImageAlt } from "@/lib/public-image-alt";
 import Image from "next/image";
 import Link from "next/link";
 import PortfolioAnalytics from "@/app/components/PortfolioAnalytics";
@@ -330,7 +331,7 @@ export default async function PortfolioPage({
       href: selectedService ? `/portfolio/${project.slug}?from=${encodeURIComponent(selectedService.slug)}#${mediaIntentAnchor(selectedService.slug)}` : `/portfolio/${project.slug}`,
       location: project.locationLabel || [project.city, project.state].filter(Boolean).join(", ") || project.propertyType || "Helios project",
       imageUrl: imageStorageKey ? getPublicAssetUrl(imageStorageKey) : videoMedia?.thumbnailUrl || "",
-      imageAlt: image?.altText || (!imageStorageKey && firstVideo?.altText) || project.title,
+      imageAlt: publicImageAlt(imageStorageKey ? image?.altText : firstVideo?.altText, null, project.title),
       badges,
     };
   });
@@ -473,10 +474,7 @@ export default async function PortfolioPage({
                 (videoAspectRatio
                   ? videoAspectRatio < 1
                   : firstVideo?.mediaCategory === "VERTICAL_REEL");
-              const imageAlt =
-                image?.altText ||
-                (!imageStorageKey && firstVideo?.altText) ||
-                project.title;
+              const imageAlt = publicImageAlt(imageStorageKey ? image?.altText : firstVideo?.altText, imageUrl, project.title);
 
               return (
                 <article

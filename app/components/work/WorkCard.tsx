@@ -1,5 +1,6 @@
 "use client";
 
+import { publicImageAlt } from "@/lib/public-image-alt";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
@@ -98,7 +99,7 @@ export default function WorkCard({
       >
         <Image
           src={image}
-          alt={imageAlt || `${title} portfolio by Helios Real Estate Media`}
+          alt={publicImageAlt(imageAlt, image, title)}
           fill
           priority={priority}
           sizes={imageSizes}
