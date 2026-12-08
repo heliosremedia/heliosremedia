@@ -47,8 +47,17 @@ try {
           await page.locator(target).waitFor({state:"visible"});
           assert.equal(new URL(page.url()).hash,target);
         }
-        await cards.first().scrollIntoViewIfNeeded();
-        await page.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});
+        await page.mouse.move(0,0);
+        await cards.first().evaluate(card=>{
+          document.activeElement?.blur();
+          document.querySelectorAll("details[open]").forEach(panel=>panel.open=false);
+          for(let parent=card.parentElement;parent;parent=parent.parentElement)parent.scrollTop=0;
+          window.scrollTo(0,0);
+        });
+        await page.waitForFunction(()=>{const card=document.querySelector('nav[aria-label="Owner dashboard summaries"] a');
+          const bounds=card.getBoundingClientRect();
+          return card.contains(document.elementFromPoint(bounds.left+10,bounds.top+10));
+        });
         if(["busy","return"].includes(scenario))await page.screenshot({path:`.studio-appearance-qa/owner-${scenario}-${width}-${theme}.png`});
       }
       const links=await root.locator("a[href*='record=']").evaluateAll(nodes=>[...new Set(nodes.map(a=>a.href))]);
