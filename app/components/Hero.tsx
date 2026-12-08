@@ -164,9 +164,9 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
         </div>
       </div>
 
-      {settings.heroVideoUrl && !shouldReduceMotion && !playRequested ? (
-        <button type="button" onClick={() => setPlayRequested(true)} className="absolute bottom-8 right-8 z-20 hidden rounded border border-white/30 bg-black/40 px-4 py-3 text-xs text-white md:motion-safe:block">
-          Play background film
+      {settings.heroVideoUrl && !shouldReduceMotion ? (
+        <button type="button" aria-pressed={playRequested} onClick={() => { setVideoReady(false); setPlayRequested(!playRequested); }} className="absolute bottom-8 right-8 z-20 hidden rounded border border-white/30 bg-black/40 px-4 py-3 text-xs text-white md:motion-safe:block">
+          {playRequested ? "Stop background film" : "Play background film"}
         </button>
       ) : null}
 
