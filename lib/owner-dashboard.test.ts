@@ -136,3 +136,28 @@ test("production summary counts a site once across due tasks and handoff excepti
   data.commitments={state:"stale",value:data.commitments.value};
   assert.equal(productionWorkload(data,"2026-12-07"),1);
 });
+
+test("prior-week order remains a single open film after Monday midnight Mountain",async()=>{
+  const {commitmentOrders,openServices}=await import("./owner-commitments.ts");
+  const {readWeeklyBookings}=await import("./team-pay-schedule-reader.ts");
+  const {productionWorkload}=await import("./owner-dashboard-core.ts");
+  const now=new Date("2026-12-08T07:01:00Z"), day=mountainTime(now).day;
+  const tasks=[{type:"package",taskId:71,productName:"Showcase package",taskStatus:"undone"},
+    {type:"product",taskId:72,productName:"Showcase Film",taskStatus:"undone",shoot:"2026-12-07T08:45:00",teamMemberId:1}];
+  const order={orderId:106,brandId:9,siteId:42,status:"incomplete",createDate:"2026-12-04T17:00:00Z",tasks};
+  const fetcher=async()=>Response.json({data:[order]});
+  const bookings=await readWeeklyBookings("fixture",9,"2026-12-07",now,fetcher);
+  assert.deepEqual(bookings.value,[]);
+  const past=await readHubOwnerSchedule({token:"fixture",brandId:9,from:"2026-12-01",through:"2026-12-07",fetcher});
+  assert.equal(past.visits.length,1);
+  const rows=commitmentOrders(day,bookings.value!,past.visits);
+  assert.equal(rows.length,1);
+  assert.deepEqual(rows[0].openTasks,openServices([tasks[1]]));
+  assert.equal(rows[0].href,"/admin/shoots/106?date=2026-12-07");
+  assert.deepEqual(commitmentOrders("2026-12-15",[],past.visits),[]);
+  const data=ownerDashboardFixture("overnight");
+  assert.equal(data.commitments.value?.[0].tasks.length,1);
+  assert.equal(data.commitments.value?.[0].tasks[0].dueDay,undefined);
+  assert.equal(productionWorkload(data,day),0);
+  assert.deepEqual(attentionQueue(data),[]);
+});

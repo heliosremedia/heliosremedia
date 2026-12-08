@@ -20,7 +20,7 @@ try {
   await signIn("OWNER");
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:900});
-    for(const scenario of ["busy","return","quiet","unavailable"]){
+    for(const scenario of ["busy","return","quiet","unavailable","overnight"]){
       await page.goto(origin+"/admin?scenario="+scenario,{timeout:120000});
       await page.getByRole("heading",{name:"Owner dashboard",exact:true}).waitFor();
       const root=page.locator("section").filter({has:page.getByRole("heading",{name:"Owner dashboard",exact:true})}).first();
@@ -36,10 +36,16 @@ try {
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         const cards=page.getByRole("navigation",{name:"Owner dashboard summaries"}).getByRole("link");
         assert.equal(await cards.count(),4);
-        const expected={busy:["4","1+","1+","1"],return:["1","—","0","0"],quiet:["0","0","0","0"],unavailable:["—","—","—","—"]};
+        const expected={overnight:["0","—","0","0"],busy:["4","1+","1+","1"],return:["1","—","0","0"],quiet:["0","0","0","0"],unavailable:["—","—","—","—"]};
         assert.deepEqual(await cards.locator("strong").allTextContents(),expected[scenario]);
         if(scenario==="unavailable")assert((await cards.nth(2).innerText()).includes("Last check stale"));
-        if(scenario==="quiet")assert.equal(await page.getByRole("heading",{name:"Decisions for Jake"}).count(),0);
+        if(scenario==="overnight"){
+          const detail=page.getByRole("region",{name:"Production & client commitments"});
+          assert((await detail.innerText()).includes("Showcase Film · Open · No verified due date"));
+          assert((await detail.innerText()).includes("1 verified open service"));
+          assert(!(await detail.innerText()).includes("Showcase package"));
+        }
+        if(scenario==="quiet" || scenario==="overnight")assert.equal(await page.getByRole("heading",{name:"Decisions for Jake"}).count(),0);
         for(const card of await cards.all()){
           const target=await card.getAttribute("href");
           await card.focus();
@@ -74,7 +80,7 @@ try {
   await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
   assert.equal(await page.getByRole("heading",{name:"Owner dashboard",exact:true}).count(),0);
   assert.equal((await context.request.get(origin+"/admin/owner-dashboard-preview")).status(),404);
-  console.log("Owner and viewer routes, anonymous redirect, four scenarios, sixteen viewport/theme combinations and fixture drilldowns passed.");
+  console.log("Owner and viewer routes, anonymous redirect, five scenarios, twenty viewport/theme combinations and fixture drilldowns passed.");
 }finally{
   await browser.close();
 }

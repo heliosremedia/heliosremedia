@@ -1,5 +1,5 @@
 import {hdphEligiblePhoto, hdphRecord} from "./project-hdph-import.ts";
-import {daysFrom,mountainTime} from "./owner-dashboard-core.ts";
+import {daysFrom,mountainTime,type WeeklyBooking,type ScheduleVisit} from "./owner-dashboard-core.ts";
 
 export type OrderTask = {label:string; staffId:number; dueDay?:string};
 export type Commitment = {id:string;siteId?:number;property:string;href:string;tasks:OrderTask[];media:string[]};
@@ -36,4 +36,20 @@ export function dueLabel(day:string|undefined,today:string){
   if(day===today)return "Due today";
   if(day===daysFrom(today,1))return "Due tomorrow";
   return day<today?"Late · "+day:"Due "+day;
+}
+
+export const recentVisitDays=7;
+
+/** A past appointment identifies the order; its current product lines establish what is still owed. */
+export function commitmentOrders(day:string, bookings:WeeklyBooking[], visits:ScheduleVisit[]){
+  const earliest=daysFrom(day,-recentVisitDays);
+  const orders=new Map<number,{id:string;href:string;property:string;siteId?:number;openTasks?:OrderTask[]}>();
+  for(const booking of bookings){
+    if(booking.openTasks?.length)orders.set(booking.id,{...booking,id:`booking:${booking.id}`,href:`/admin/bookings/${booking.id}`});
+  }
+  for(const visit of visits){
+    if(visit.cancelled || visit.date<earliest || visit.date>day)continue;
+    if(visit.date===day || visit.openTasks?.length)orders.set(Number(visit.id.split(":")[0]),visit);
+  }
+  return [...orders.values()];
 }

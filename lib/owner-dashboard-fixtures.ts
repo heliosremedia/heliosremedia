@@ -1,3 +1,4 @@
+import {commitmentOrders,openServices} from "./owner-commitments.ts";
 import type { Attention, OwnerDashboard, ScheduleVisit } from "./owner-dashboard-core.ts";
 
 const now=new Date("2026-12-07T17:15:00.000Z");
@@ -14,6 +15,15 @@ export function ownerDashboardFixture(scenario:string):OwnerDashboard {
     production:{state:"ready",value:[]},pay:{state:"ready",value:[]},website:{state:"ready",value:[]},
     leads:{state:"ready",value:[]},content:{state:"ready",value:[]},
   };
+  if(scenario==="overnight"){
+    const mondayVisit={...visit(106,525,"27 Example Terrace",[1]),openTasks:openServices([
+      {type:"package",productName:"Showcase package",taskStatus:"undone"},
+      {type:"product",productName:"Showcase Film",taskStatus:"undone",teamMemberId:1},
+    ])};
+    const rows=commitmentOrders("2026-12-08",[],[mondayVisit]);
+    return {...blank,now:new Date("2026-12-08T07:01:00Z"),commitments:{state:"partial",note:"Recent visit coverage only.",value:
+      rows.map(row=>({...row,media:["Photos visible on released site"],tasks:row.openTasks||[]}))}};
+  }
   if(scenario==="quiet")return blank;
   if(scenario==="unavailable")return {...blank,
     commitments:{state:"unavailable",note:"Commitments unavailable."},

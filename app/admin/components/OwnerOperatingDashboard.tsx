@@ -56,6 +56,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
   const weekday=new Date(day+"T12:00:00Z").getUTCDay();
   const monday=daysFrom(day,-((weekday+6)%7));
   const items=attentionQueue(data);
+  const openLines=data.commitments.value?.reduce((count,row)=>count+row.tasks.length,0);
   const ready=data.schedule.state==="ready";
   const groups=Map.groupBy(upcoming,visit=>visit.date);
   const sources={
@@ -92,6 +93,8 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
       </section>
       <section className={styles.panel} aria-labelledby="commitments">
         <div className={styles.panelHeading}><h2 id="commitments">Production &amp; client commitments</h2></div>
+        <p className={styles.callout}>This week’s bookings and visits from the past seven days through today. Older open work may be missing.</p>
+        {openLines!==undefined && <p className={styles.label}>{openLines} verified open service {openLines===1?"line":"lines"}</p>}
         {data.commitments.value?.slice(0,2).map(record=><article key={record.id} className={styles.nextVisit}>
           <Link href={record.href}>{record.property}</Link>
           <p className={record.media.length?styles.confirmed:undefined}>{record.media.join(" · ") || "Final media availability unverified"}</p>
