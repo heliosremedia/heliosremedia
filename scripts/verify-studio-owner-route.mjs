@@ -34,7 +34,7 @@ try {
         catch { await trigger.click(); }
         await option.click();
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-        const summary=root.locator("summary").filter({hasText:"new inquiries awaiting follow-up"}).first();
+        const summary=root.locator("summary").filter({hasText:/new inquir(?:y|ies) awaiting follow-up/}).first();
         if(await summary.count()){
           await summary.focus();
           await page.keyboard.press("Enter");

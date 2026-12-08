@@ -53,3 +53,5 @@
   .sourceNotes { margin-top: .25rem; padding-top: .15rem; }
   .sourceNotes summary { min-height: 2rem; padding-block: .35rem; }
 }
+.decisions li { display: flex; justify-content: space-between; gap: .65rem; flex-wrap: wrap; padding-block: .5rem; border-top: 1px solid var(--dashboard-line); }
+.decisions a { align-self: center; text-decoration: underline; text-underline-offset: .18em; }

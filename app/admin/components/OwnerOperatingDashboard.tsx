@@ -61,7 +61,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
         {next&&<div className={styles.nextVisit}>
           <p className={styles.label}>Next {next.date===day?"today":businessDate(next.date)}</p>
           <Link href={next.href}>{next.property}</Link>
-          <p>{localClock(next.minute)} MT{next.staffIds.length?` · ${next.staffIds.map(id=>data.staff[id]||"Name unavailable").join(", ")}`:""}</p>
+          <p>{localClock(next.minute)} MT{next.staffIds.length?` · ${next.staffIds.map(id=>data.staff[id]||"Name unavailable").join(", ")}`:next.uncovered?" · No staff assigned":" · Assignment not verified"}</p>
         </div>}
         {data.schedule.state!=="ready"&&<p className={styles.callout}>{data.schedule.note}</p>}
         {today.length>2?<><VisitRows visits={today.slice(0,1)} staff={data.staff}/><details><summary>All {today.length} visits today</summary><VisitRows visits={today} staff={data.staff}/></details></>:today.length?<VisitRows visits={today} staff={data.staff}/>:ready?<p className={styles.empty}>No shoots scheduled today.</p>:null}
@@ -90,18 +90,21 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
     </div>
     <section className={styles.panel} aria-labelledby="pipeline">
       <div className={styles.panelHeading}><h2 id="pipeline">Inquiries &amp; bookings</h2></div>
-      <details><summary>{data.leads.value ? `${data.leads.value.length} verified new inquiries awaiting follow-up${data.leads.state==="partial"?" · partial coverage":""}` : "Inquiry count unavailable"} · as of {businessDate(day)}</summary>
+      <details><summary>{data.leads.value ? `${data.leads.value.length} verified new ${data.leads.value.length===1?"inquiry":"inquiries"} awaiting follow-up${data.leads.state==="partial"?" · partial coverage":""}` : "Inquiry count unavailable"} · as of {businessDate(day)}</summary>
         <p className={styles.callout}>{data.leads.note}</p>{data.leads.value && <ActionRows items={data.leads.value}/>}
       </details>
-      <details><summary>{data.bookings.value ? `${data.bookings.value.length} ${data.bookings.state==="partial"?"verified ":""}new bookings` : "Booking count unavailable"} · {businessDate(monday)} – {businessDate(daysFrom(monday,6))} MT · week to date</summary>
+      <details><summary>{data.bookings.value ? `${data.bookings.value.length} ${data.bookings.state==="partial"?"verified ":""}new ${data.bookings.value.length===1?"booking":"bookings"}` : "Booking count unavailable"} · {businessDate(monday)} – {businessDate(daysFrom(monday,6))} MT · week to date</summary>
         <p className={styles.callout}>{data.bookings.note || "Orders created this week in the connected brand."}</p>
         <ul>{data.bookings.value?.map(order=><li key={order.id}>{businessDate(order.day)} · <Link href={order.href||`/admin/bookings/${order.id}`}>{order.property}</Link></li>)}</ul>
       </details>
     </section>
     <section className={styles.panel} aria-labelledby="owner-attention">
       <div className={styles.panelHeading}><h2 id="owner-attention">Decisions for Jake</h2></div>
-      {items.length ? <><ActionRows items={items.slice(0,2)}/>{items.length>2 && <details><summary>{items.length-2} more decisions</summary><ActionRows items={items.slice(2)}/></details>}</>
-        : <p className={styles.empty}>{needsVerification?"No decisions identified in the sources checked.":"No decisions pending."}</p>}
+      {items.length ? <details open={items.length===1} className={styles.decisions}>
+        <summary>{items[0].title}{items.length>1 && ` · ${items.length-1} more`}</summary>
+        <ul>{items.map(item=><li key={item.id}><div><strong>{item.title}</strong><p>{item.detail}</p></div>
+          <Link href={item.href}>{item.action} →</Link></li>)}</ul>
+      </details> : <p className={styles.empty}>{needsVerification?"No decisions identified in the sources checked.":"No decisions pending."}</p>}
       <Notes sources={sources}/>
     </section>
   </div>;
