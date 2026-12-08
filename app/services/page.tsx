@@ -125,9 +125,9 @@ export default async function ServicesPage() {
   const groups = new Map<string, typeof services>();
   for (const service of services) {
     const [category] = getServiceMediaCategories(service);
-    const group = category === "PHOTOGRAPHY" || category === "DRONE_PHOTOGRAPHY" ? "Photography & aerial"
-      : category === "CINEMATIC_FILM" || category === "VERTICAL_REEL" ? "Films & reels"
-      : "Campaign services";
+    const group = category === "AGENT_BRANDING" || category === "SOCIAL_CONTENT" ? "Agent & builder branding"
+      : category === "CINEMATIC_FILM" || category === "VERTICAL_REEL" ? "Signature campaigns"
+      : "Listing media";
     const entries = groups.get(group) ?? [];
     entries.push(service);
     groups.set(group, entries);
@@ -175,6 +175,11 @@ export default async function ServicesPage() {
             {Array.from(groups, ([label, entries]) => (
               <div key={label}>
                 <h2 className="mb-4 font-display text-2xl">{label}</h2>
+                {entries[0].projects[0] && (
+                  <Link href={`/portfolio/${entries[0].projects[0].project.slug}`} className="mb-4 inline-flex min-h-11 items-center text-sm text-white/75 underline underline-offset-4">
+                    {entries[0].projects[0].project.title}
+                  </Link>
+                )}
                 <div className={compactFilterGroupClass}>
                   {entries.map((service) => (
                     <CompactFilterAnchor key={service.id} href={`#${service.slug}`} className={compactFilterItemClass}>

@@ -26,7 +26,7 @@ import { mediaIntentAnchor } from "@/lib/portfolio-discovery-core";
 import { getFeaturedProjectOrder, getPortfolioDiscoverySettings } from "@/lib/portfolio-discovery-settings";
 
 import PortfolioFilmLibrary from "./PortfolioFilmLibrary";
-import FeaturedProjectCarousel, { type FeaturedProjectCard } from "./FeaturedProjectCarousel";
+import type { FeaturedProjectCard } from "./FeaturedProjectCarousel";
 
 export const dynamic = "force-dynamic";
 
@@ -312,6 +312,7 @@ export default async function PortfolioPage({
       badges,
     };
   });
+  const lead = currentPage === 1 && !selectedService ? carouselProjects.find((project) => project.imageUrl) : null;
   const collectionAnchor = selectedService?.slug || "selected-work";
   const pageHref = (page: number) => `/portfolio?${new URLSearchParams({ ...(selectedService ? { service: selectedService.slug } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()}#${collectionAnchor}`;
 
@@ -320,6 +321,17 @@ export default async function PortfolioPage({
       <Navbar variant="solid" />
       <PortfolioAnalytics page="portfolio"/>
 
+      {lead ? (
+        <section className="relative isolate overflow-hidden">
+          <Image src={lead.imageUrl} alt={lead.imageAlt} fill preload sizes="100vw" className="-z-20 object-cover" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/15 to-transparent" />
+          <div className="container-shell flex min-h-[64svh] flex-col items-start justify-end pb-12 pt-28">
+            <h1 className="eyebrow text-white/85">The Helios portfolio</h1>
+            <Link href={lead.href} className="mt-4 font-display text-[clamp(3rem,7vw,7rem)] leading-none text-white">{lead.title}</Link>
+            <Link href={lead.href} className="mt-5 inline-flex min-h-11 items-center border-b border-white/50 text-sm">Explore project →</Link>
+          </div>
+        </section>
+      ) : (
       <section className="relative overflow-hidden border-b border-white/[0.08]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_20%,rgba(217,107,43,0.14),transparent_34%)]" />
         <div className="hero-grain pointer-events-none absolute inset-0 opacity-[0.025] mix-blend-soft-light" />
@@ -341,6 +353,7 @@ export default async function PortfolioPage({
           </div>
         </div>
       </section>
+      )}
 
       {(portfolioSettings.photoEnabled || portfolioSettings.filmEnabled) ? <section className="container-shell border-b border-white/[0.08] py-8 sm:py-10"><p className="eyebrow text-[var(--helios-orange)]">Quick Browse</p><div className="mt-5 flex flex-wrap gap-x-8 gap-y-4">{portfolioSettings.photoEnabled ? <Link href="/portfolio/gallery" data-analytics-event="CTA_CLICK" data-analytics-channel="gallery" data-analytics-label={portfolioSettings.photoButtonLabel} className="inline-flex min-h-11 items-center border-b border-white/20 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-white/65 transition hover:border-[var(--helios-orange)] hover:text-white">{portfolioSettings.photoButtonLabel} →</Link> : null}{portfolioSettings.filmEnabled ? <Link href="/portfolio/films" data-analytics-event="CTA_CLICK" data-analytics-channel="video" data-analytics-label={portfolioSettings.filmButtonLabel} className="inline-flex min-h-11 items-center border-b border-white/20 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-white/65 transition hover:border-[var(--helios-orange)] hover:text-white">{portfolioSettings.filmButtonLabel} →</Link> : null}</div></section> : null}
 
@@ -393,7 +406,7 @@ export default async function PortfolioPage({
           <div className="flex flex-wrap items-center gap-4"><p className="text-xs text-white/30">{projects.length} {projects.length === 1 ? "project" : "projects"}</p>{showPhotoComparison && <Link href="/photo-finishes#compare" className="text-[.58rem] font-semibold uppercase tracking-[.15em] text-[var(--helios-orange)] hover:text-white">Compare Photo Finishes</Link>}{showFilmLibrary && <Link href="/films#cinematic-films" className="text-[.58rem] font-semibold uppercase tracking-[.15em] text-[var(--helios-orange)] hover:text-white">Compare Film Options</Link>}{showSocialComparison && <Link href="/films#social-reels" className="text-[.58rem] font-semibold uppercase tracking-[.15em] text-[var(--helios-orange)] hover:text-white">Compare Social Reels</Link>}</div>
         </div>
 
-        {currentPage === 1 && carouselProjects.length > 0 ? <FeaturedProjectCarousel projects={carouselProjects} /> : null}
+
 
         {pageProjects.length > 0 ? (
           <div className={`${currentPage === 1 && carouselProjects.length > 0 ? "mt-6" : "mt-8"} grid items-start gap-6 md:grid-cols-2 ${
