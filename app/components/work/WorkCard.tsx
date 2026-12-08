@@ -105,7 +105,7 @@ export default function WorkCard({
           sizes={imageSizes}
           className="object-cover"
         />
-        {videoSrc && !shouldReduceMotion ? <video ref={videoRef} muted loop playsInline preload="metadata" poster={image} aria-label={`${title} featured film`} className="absolute inset-0 h-full w-full object-cover"><source src={videoSrc} /></video> : null}
+        {videoSrc && mediaInView && !shouldReduceMotion ? <video ref={videoRef} muted loop playsInline preload="none" aria-label={`${title} featured film`} className="absolute inset-0 h-full w-full object-cover"><source src={videoSrc} /></video> : null}
         {embedSrc && mediaInView && !shouldReduceMotion ? (
           <iframe
             src={embedSrc}
