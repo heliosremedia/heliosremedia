@@ -15,3 +15,11 @@ In the isolated environment, the Operations user starts the link in Production O
 ## Qualification checkpoint
 
 The actual Studio and Uploader server code ran together in a local HTTPS pair with separate disposable Postgres/PGlite databases. The browser exercised native login, one-time proof, pending state, owner grant, Studio Viewer handoff, separate host cookies, protected destination denials, revocation and the independent owner session. This validates the local build with synthetic identities. The protected hosted deployments still need matching isolated origins, data and an approved pilot account before any live access changes.
+
+## Studio-only Operations access
+
+For new users, invite and verify their Studio account, then use **Accounts & Users → Portal permissions → Grant Studio Operations**. The user opens Operations from Studio Portal Access. They need only their Studio sign-in. Existing native accounts, editor records, and verified legacy links retain their own access and migration procedures.
+
+Studio stores the Operations permission against the exact Studio user and workspace. Uploader stores only short-lived launch and session tokens tied to the immutable grant ID, and checks the active Studio user and that grant on entry and every authenticated request. Revocation deletes the grant. A later grant has a new ID, so pre-revocation launch codes and sessions remain invalid.
+
+Apply the additive Studio grant migration and Uploader token migration before enabling `STUDIO_MANAGED_OPERATIONS_STUDIO_ONLY` on both apps, alongside the existing managed Operations configuration. Use the flags only in protected qualification until the Studio-only user, legacy native sign-in, portal isolation, revocation, and regrant have passed together. Roll back by disabling the Studio-only flag on both apps or revoking the Studio grant. Preserve the additive migrations and existing native permissions. Uploader, My Pay, and other Team Portal areas require their own explicit permissions and qualification.

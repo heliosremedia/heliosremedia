@@ -9,7 +9,8 @@ export const operationsIntegrationPath="/team-portal/managed-operations";
 export const operationsCode=/^[A-Za-z0-9_-]{43}$/;
 export const identityId=/^[A-Za-z0-9_-]{1,100}$/;
 export const portalMemberId=/^[a-f0-9-]{36}$/;
-export type OperationsAction="self"|"catalog"|"link"|"launch"|"grant"|"revoke"|"cancel";
+export type OperationsAction="self"|"catalog"|"link"|"launch"|"launch-studio"|"grant"|"revoke"|"cancel";
+export const studioOnlyOperationsEnabled = () => process.env.STUDIO_MANAGED_OPERATIONS_STUDIO_ONLY === "true";
 export type OperationsAccount={member_id:string;name:string;studio_id:string|null;state:"legacy"|"pending"|"active"|"revoked"};
 type StudioActor={userId:string;workspaceId:string;role:string;sessionVersion:number};
 
@@ -21,7 +22,8 @@ export function managedOperationsConfig(env=process.env) {
   if(env.VERCEL_ENV!=="preview"||env.STUDIO_MANAGED_OPERATIONS_ISOLATED_PREVIEW!=="true")return null;
   const studio=env.STUDIO_MANAGED_OPERATIONS_STUDIO_ORIGIN,uploader=env.STUDIO_MANAGED_OPERATIONS_UPLOADER_ORIGIN;
   if(!studio||!uploader)return null;
-  if(studio===studioQualification&&uploader===uploaderQualification
+  if((studio===studioQualification&&uploader===uploaderQualification
+    || studio==="https://heliosremedia-studio-only-ops.vercel.app"&&uploader==="https://helios-upload-portal-studio-only-ops.vercel.app")
     && /^heliosremedia-ops-qualification-[a-z0-9]+(?:-helios-real-estate-media)?\.vercel\.app$/.test(env.VERCEL_URL??""))
     return {secret,workspace,studio,uploader,protectedPeer:env.STUDIO_MANAGED_OPERATIONS_FIXTURE_PEER_TOKEN};
   if(!/^https:\/\/heliosremedia-[a-z0-9-]+-helios-real-estate-media\.vercel\.app$/.test(studio)
@@ -44,10 +46,14 @@ export async function verifyManagedOperationsLookup(request:Request) {
   if(raw===null||!timingSafeEqual(Buffer.from(signature(config.secret,"uploader-to-studio",timestamp,raw),"hex"),Buffer.from(supplied,"hex")))return null;
   try{
     const data=JSON.parse(raw);
-    if(!data||Object.keys(data).sort().join(",")!=="studioId,version,workspace"||data.workspace!==config.workspace
+    const fields = data && Object.keys(data).sort().join(",");
+    if(!data || !["studioId,version,workspace","grantId,studioId,version,workspace"].includes(fields)
+      || (fields.startsWith("grantId") && (!studioOnlyOperationsEnabled()
+        || typeof data.grantId!=="string" || !identityId.test(data.grantId)))
+      ||data.workspace!==config.workspace
       ||typeof data.studioId!=="string"||!identityId.test(data.studioId)
       ||!Number.isSafeInteger(data.version)||data.version<0||data.version>2147483647)return null;
-    return {studioId:data.studioId as string,version:data.version as number,workspace:config.workspace};
+    return {studioId:data.studioId as string,version:data.version as number,workspace:config.workspace,grantId:data.grantId as string|undefined};
   }catch{return null;}
 }
 

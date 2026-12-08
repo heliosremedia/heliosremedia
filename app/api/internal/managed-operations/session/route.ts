@@ -9,10 +9,13 @@ export async function POST(request:Request) {
   if(!proof)return Response.json({active:false},{status:403,headers});
   try {
     const account=await prisma.adminUser.findFirst({
-      where:{id:proof.studioId,workspaceId:proof.workspace,active:true,state:"ACTIVE",sessionVersion:proof.version},
-      select:{id:true},
+      where:{
+        id:proof.studioId,workspaceId:proof.workspace,active:true,state:"ACTIVE",sessionVersion:proof.version,
+        ...(proof.grantId ? {studioPortalGrants:{some:{id:proof.grantId,permission:"OPERATIONS"}}} : {}),
+      },
+      select:{displayName:true},
     });
-    return Response.json({active:Boolean(account)},{headers});
+    return Response.json({active:Boolean(account), ...(proof.grantId && account ? {name:account.displayName} : {})},{headers});
   } catch {
     return Response.json({active:false},{status:503,headers});
   }

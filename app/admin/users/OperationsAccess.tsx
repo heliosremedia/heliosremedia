@@ -8,7 +8,7 @@ export default function OperationsAccess({accounts, studioNames, result}:{
 }) {
   return <section className="space-y-4 rounded-xl border border-white/10 p-5" aria-labelledby="managed-operations">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 id="managed-operations" className="text-xl font-semibold">Operations access</h2>
+      <div><h2 id="managed-operations" className="text-xl font-semibold">Existing Operations links</h2>
         <p className="mt-1 text-sm text-white/65">Review verified links to existing Operations accounts.</p></div>
       <Link href="/portal-access" className="admin-btn-secondary">Portal Access</Link>
     </div>
@@ -33,5 +33,45 @@ export default function OperationsAccess({accounts, studioNames, result}:{
         })}
       </ul>}
     {accounts&&accounts.length>200&&<p>Showing the first 200 accounts.</p>}
+  </section>;
+}
+
+export function StudioOperationsAccess({users,grants,result}:{
+  users:{id:string;displayName:string;email:string}[];
+  grants:{userId:string;user:{displayName:string;email:string}}[];
+  result?:string;
+}) {
+  const granted=new Set(grants.map(grant=>grant.userId));
+  const available=users.filter(user=>!granted.has(user.id));
+  const path="/api/portal-access/operations";
+  return <section className="admin-form-scope space-y-4 rounded-xl border border-white/10 p-5" aria-labelledby="studio-portal-permissions">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 id="studio-portal-permissions" className="text-xl font-semibold">Portal permissions</h2>
+        <p className="mt-1 text-sm text-white/65">Grant Operations in Production Standards to a Studio account.</p>
+      </div>
+      <Link href="/portal-access" className="admin-btn-secondary">Portal Access</Link>
+    </div>
+    {result==="updated"&&<p role="status">Studio Operations permission updated.</p>}
+    {result==="error"&&<p role="alert">Choose an active Studio account in this workspace.</p>}
+    {available.length>0&&<form method="post" action={path} className="flex flex-wrap items-end gap-3">
+      <label className="grid min-w-0 flex-1 gap-2">
+        Studio teammate
+        <select className="input w-full" name="studioId" required defaultValue="">
+          <option value="" disabled>Choose a Studio account</option>
+          {available.map(user=><option key={user.id} value={user.id}>{user.displayName} · {user.email}</option>)}
+        </select>
+      </label>
+      <button name="action" value="grant-studio" className="admin-btn-primary">Grant Studio Operations</button>
+    </form>}
+    {grants.length>0&&<ul className="divide-y divide-white/10">
+      {grants.map(grant=><li key={grant.userId} className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div><p className="font-medium">{grant.user.displayName}</p><p className="text-sm text-white/65">{grant.user.email} · Operations</p></div>
+        <form method="post" action={path}>
+          <input type="hidden" name="studioId" value={grant.userId}/>
+          <button name="action" value="revoke-studio" className="admin-btn-secondary">Revoke Studio Operations</button>
+        </form>
+      </li>)}
+    </ul>}
   </section>;
 }
