@@ -55,6 +55,8 @@ export async function POST(request:Request) {
       select:{id:true},
     });
     if(!subject)return redirect("/admin/users?studioOperations=error");
+    const returnPath = form.get("returnToAccount") === "yes" ? `/admin/users/${subject.id}` : "/admin/users";
+    const finish = (result: "error" | "updated") => redirect(`${returnPath}?studioOperations=${result}`);
     const permission=form.has("permission")?portalPermission(form.get("permission")):"OPERATIONS";
     if(!permission||(permission!=="OPERATIONS"&&!centralizedPortalAccessEnabled()))return reply("Unknown portal permission.",400);
     const access={userId:subject.id,permission};
@@ -62,22 +64,22 @@ export async function POST(request:Request) {
     let memberId:string|null=null;
     if(granting&&permission!=="OPERATIONS"){
       memberId=form.get("member");
-      if(!memberId||!portalMemberId.test(memberId)||form.get("verified")!=="yes")return redirect("/admin/users?studioOperations=error");
+      if(!memberId||!portalMemberId.test(memberId)||form.get("verified")!=="yes")return finish("error");
       const eligible=await managedOperationsRequest(actor,"portal-member",{member:memberId,proof:permission});
-      if(eligible?.ok!==true)return redirect("/admin/users?studioOperations=error");
+      if(eligible?.ok!==true)return finish("error");
     }
     const change=granting
       ?await prisma.studioPortalGrant.createMany({data:[{...access,memberId}],skipDuplicates:true})
       :await prisma.studioPortalGrant.deleteMany({where:access});
     if(granting&&!change.count){
       const existing=await prisma.studioPortalGrant.findUnique({where:{userId_permission:access},select:{memberId:true}});
-      if(!existing||existing.memberId!==memberId)return redirect("/admin/users?studioOperations=error");
+      if(!existing||existing.memberId!==memberId)return finish("error");
     }
     if(change.count)await recordAuditEvent({
       actorId:actor.userId,action:granting?"STUDIO_PORTAL_GRANTED":"STUDIO_PORTAL_REVOKED",
       entityType:"PortalAccess",entityId:subject.id,summary:portalPermissions[permission]+(granting?" access granted.":" access revoked."),
     });
-    return redirect("/admin/users?studioOperations=updated");
+    return finish("updated");
   }
   if(actor.role!=="OWNER"||!(action==="grant"||action==="revoke"||action==="cancel"))return reply("Owner access is required.",403);
   const member=form.get("member");
