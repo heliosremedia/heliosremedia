@@ -56,8 +56,8 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
   const { slug } = await params;
   const [service, settings] = await Promise.all([getService(slug), getSiteSettings()]);
   if (!service) return { title: "Service Not Found | Helios", robots: { index: false, follow: false } };
-  const title = `${service.name} in Northern Colorado | Helios`;
-  const description = service.description ? richTextToPlainText(service.description) : `Explore professional ${service.name.toLowerCase()} for real estate agents, builders, and exceptional properties across Northern Colorado.`;
+  const title = `${service.name} in ${settings.serviceArea} | ${settings.businessName}`;
+  const description = service.description ? richTextToPlainText(service.description) : `Explore professional ${service.name.toLowerCase()} for real estate agents, builders, and exceptional properties across ${settings.serviceArea}.`;
   const hero = service.projects.find(({ project }) => project.heroMedia?.storageKey)?.project.heroMedia;
   return buildPageMetadata({ title, description, path: `/services/${slug}`, settings, image: hero?.storageKey ? getPublicAssetUrl(hero.storageKey) : null, imageAlt: hero?.altText || service.name });
 }
