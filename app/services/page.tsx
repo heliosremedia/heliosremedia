@@ -122,6 +122,17 @@ export default async function ServicesPage() {
     },
   });
 
+  const groups = new Map<string, typeof services>();
+  for (const service of services) {
+    const [category] = getServiceMediaCategories(service);
+    const group = category === "PHOTOGRAPHY" || category === "DRONE_PHOTOGRAPHY" ? "Photography & aerial"
+      : category === "CINEMATIC_FILM" || category === "VERTICAL_REEL" ? "Films & reels"
+      : "Campaign services";
+    const entries = groups.get(group) ?? [];
+    entries.push(service);
+    groups.set(group, entries);
+  }
+
   return (
     <main className="min-h-screen bg-[#090909] text-white">
       <Navbar variant="solid" />
@@ -160,18 +171,18 @@ export default async function ServicesPage() {
             Explore services
           </p>
 
-          <nav
-            aria-label="Service index"
-            className={compactFilterGroupClass}
-          >
-            {services.map((service) => (
-              <CompactFilterAnchor
-                key={service.id}
-                href={`#${service.slug}`}
-                className={compactFilterItemClass}
-              >
-                {service.name}
-              </CompactFilterAnchor>
+          <nav aria-label="Service index" className="grid gap-8 md:grid-cols-3">
+            {Array.from(groups, ([label, entries]) => (
+              <div key={label}>
+                <h2 className="mb-4 font-display text-2xl">{label}</h2>
+                <div className={compactFilterGroupClass}>
+                  {entries.map((service) => (
+                    <CompactFilterAnchor key={service.id} href={`#${service.slug}`} className={compactFilterItemClass}>
+                      {service.name}
+                    </CompactFilterAnchor>
+                  ))}
+                </div>
+              </div>
             ))}
           </nav>
         </div>
