@@ -14,7 +14,7 @@ type AccessAction = { action: "remove" | "restore"; user: Pick<User, "id" | "dis
 type Invitation = { id: string; email: string; displayName: string; title: string | null; role: AdminRole; expiresAt: string; createdAt: string };
 const roles: AdminRole[] = ["OWNER", "ADMIN", "EDITOR", "VIEWER"];
 
-export default function UserManager({ initialUsers, initialRemovedAccounts = [], invitations, currentUserId, currentRole, showPortalAccess }: { initialUsers: User[]; initialRemovedAccounts?: RemovedAccount[]; invitations: Invitation[]; currentUserId: string; currentRole: AdminRole; showPortalAccess: boolean }) {
+export default function UserManager({ initialUsers, initialRemovedAccounts = [], invitations, currentUserId, currentRole, showPortalAccess }: { initialUsers: User[]; initialRemovedAccounts?: RemovedAccount[]; invitations: Invitation[]; currentUserId: string; currentRole: AdminRole; showPortalAccess?: boolean }) {
   const router = useRouter();
   const [users, setUsers] = useState(initialUsers);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
