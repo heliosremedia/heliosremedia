@@ -32,7 +32,9 @@ test("quick browse is independently configurable, progressive, and tenant isolat
   assert.match(settingsEndpoint, /ids\(body\.excludedProjectIds\)/);
   assert.match(settingsEndpoint, /ids\(body\.excludedMediaIds\)/);
   assert.match(settingsEndpoint, /VERCEL_ENV === "preview"/);
-  assert.match(portfolio, /Quick Browse/);
+  assert.match(portfolio, /Browse portfolio/);
+  assert.match(portfolio, /portfolioSettings.photoEnabled &&/);
+  assert.match(portfolio, /portfolioSettings.filmEnabled &&/);
   assert.match(photos, /\/api\/portfolio\/gallery\?offset=/);
   assert.match(photos, /mt-4 columns-2 gap-1\.5 md:columns-3 xl:columns-4 2xl:columns-5/);
   assert.match(photos, /mb-1\.5 break-inside-avoid/);

@@ -351,12 +351,12 @@ export default async function PortfolioPage({
 
       <details id="portfolio-filters" className="container-shell scroll-mt-24 py-5">
         <summary className="w-fit cursor-pointer py-3 text-sm text-white/75">Browse portfolio</summary>
-        <nav aria-label="Browse portfolio" className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-4 text-sm">
-          <Link href="/portfolio#selected-work">All work</Link>
-          {portfolioSettings.photoEnabled && <Link href="/portfolio/gallery">{portfolioSettings.photoButtonLabel}</Link>}
-          {portfolioSettings.filmEnabled && <Link href="/portfolio/films">{portfolioSettings.filmButtonLabel}</Link>}
+        <nav aria-label="Browse portfolio" className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-4 text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:underline">
+          <Link data-analytics-event="PORTFOLIO_FILTER_USE" data-analytics-channel="portfolio" data-analytics-label="all-work" href="/portfolio#selected-work">All work</Link>
+          {portfolioSettings.photoEnabled && <Link data-analytics-event="CTA_CLICK" data-analytics-channel="gallery" data-analytics-label={portfolioSettings.photoButtonLabel} href="/portfolio/gallery">{portfolioSettings.photoButtonLabel}</Link>}
+          {portfolioSettings.filmEnabled && <Link data-analytics-event="CTA_CLICK" data-analytics-channel="video" data-analytics-label={portfolioSettings.filmButtonLabel} href="/portfolio/films">{portfolioSettings.filmButtonLabel}</Link>}
           {services.map((service) => (
-            <Link key={service.id} aria-current={selectedService?.id === service.id ? "page" : undefined} href={`/portfolio?service=${service.slug}#${service.slug}`}>{service.name}</Link>
+            <Link key={service.id} data-analytics-event="PORTFOLIO_FILTER_USE" data-analytics-channel="portfolio" data-analytics-label={service.slug} aria-current={selectedService?.id === service.id ? "page" : undefined} href={`/portfolio?service=${service.slug}#${service.slug}`}>{service.name}</Link>
           ))}
         </nav>
       </details>
