@@ -1,3 +1,5 @@
+import {openServices} from "./owner-commitments.ts";
+import {daysFrom, mountainTime, type OwnerDashboard} from "./owner-dashboard-core.ts";
 import {suggestVisitPay,type HubTask,type VisitSuggestions} from "./team-pay-assignment-suggestions.ts";
 import {classifyProductionTask,type ProductionService,type ProductionServices} from "./team-production-services.ts";
 // Only a single documented V3 read operation is reachable; HTTP POST is its search protocol.
@@ -178,6 +180,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
    orders.add(orderId);
    const location=row(order.location);
    const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ")||`Appointment #${orderId}`;
+   const openTasks=openServices(order.tasks);
    for(const rawTask of order.tasks){
     const task=row(rawTask);
     if(!task){partial=true;continue;}
@@ -197,7 +200,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
      if(staffId&&!visit.staffIds.includes(staffId))visit.staffIds.push(staffId);
      visit.uncovered||=uncovered;
     }else{
-     visits.set(id,{id,date:appointment.date,minute:appointment.minute,property,staffIds:staffId?[staffId]:[],uncovered,cancelled,
+     visits.set(id,{id,openTasks,siteId:positiveId(order.siteId)||undefined,date:appointment.date,minute:appointment.minute,property,staffIds:staffId?[staffId]:[],uncovered,cancelled,
       href:`/admin/shoots/${orderId}?date=${appointment.date}`});
     }
    }
@@ -208,4 +211,37 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
   offset=next;
  }
  return {state:"partial",visits:[...visits.values()]};
+}
+
+/** Orders created this Mountain week, independent of the appointment calendar. */
+export async function readWeeklyBookings(token:string,brandId:number,start:string,now:Date,fetcher=fetch):Promise<OwnerDashboard["bookings"]> {
+ const bookings = new Map<number,{id:number;property:string;day:string}>();
+ const signal = AbortSignal.timeout(9000);
+ let offset=0, partial=false;
+ for(let page=0;page<MAX_PAGES;page++){
+  const response=await fetcher(ENDPOINT,{method:"POST",cache:"no-store",redirect:"error",signal,
+   headers:{"Content-Type":"application/json","hd-token":token},
+   body:JSON.stringify({createDateFrom:daysFrom(start,-1)+"T00:00:00",createDateTo:daysFrom(mountainTime(now).day,2)+"T00:00:00",offset,quantity:PAGE,sort:"orderdate"})});
+  const payload=row(await replyJSON(response));
+  if(!Array.isArray(payload?.data)||payload.data.length>PAGE)throw Error("Invalid order page");
+  for(const raw of payload.data){
+   const order=row(raw);
+   if(!order||!positiveId(order.brandId)){partial=true;continue;}
+   if(positiveId(order.brandId)!==brandId||order.status==="cancelled"||order.status==="archived"||order.parentOrderId!=null)continue;
+   const id=positiveId(order.orderId), timestamp=String(order.createDate);
+   if(!id||!["active","complete","incomplete"].includes(String(order.status))||!/(Z|[+-]\d{2}:\d{2})$/i.test(timestamp)||!Number.isFinite(Date.parse(timestamp))){partial=true;continue;}
+   const created=new Date(timestamp),day=mountainTime(created).day;
+   if(day<start||created>now)continue;
+   const tasks=Array.isArray(order.tasks)?order.tasks.map(row):[];
+   if(!tasks.length){partial=true;continue;}
+   if(!tasks.some(t=>["done","undone"].includes(String(t?.taskStatus)))){if(tasks.some(t=>!["system","cancelled"].includes(String(t?.taskStatus))))partial=true;continue;}
+   bookings.set(id,{id,day,property:value(row(order.location)?.address,160)||"Property unavailable"});
+  }
+  if(payload.nextOffset==null){partial ||=payload.data.length===PAGE;break;}
+  if(positiveId(payload.nextOffset)!==offset+payload.data.length||!payload.data.length)throw Error("Invalid order pagination");
+  offset+=payload.data.length;
+  if(page===MAX_PAGES-1)partial=true;
+ }
+ const values=[...bookings.values()].sort((a,b)=>b.day.localeCompare(a.day));
+ return partial?{state:"partial",value:values,note:"Some bookings could not be verified."}:{state:"ready",value:values};
 }

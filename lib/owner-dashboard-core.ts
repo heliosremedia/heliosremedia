@@ -1,3 +1,4 @@
+import type {Commitment,OrderTask} from "./owner-commitments.ts";
 import type { DashboardAttention } from "./dashboard-core.ts";
 
 export const OWNER_DASHBOARD_TIME_ZONE = "America/Denver";
@@ -12,6 +13,8 @@ export type ScheduleVisit = {
   minute: number;
   property: string;
   staffIds: number[];
+  siteId?:number;
+  openTasks?:OrderTask[];
   uncovered: boolean;
   cancelled: boolean;
   href: string;
@@ -32,11 +35,13 @@ export type OwnerDashboard = {
   now: Date;
   schedule: Source<ScheduleVisit[]>;
   staff: Record<number, string>;
+  commitments: Source<Commitment[]>;
+  bookings: Source<{id:number;property:string;day:string}[]>;
   production: Source<Attention[]>;
   pay: Source<Attention[]>;
-  website: Source<Attention[]>;
+  website?: Source<Attention[]>;
   leads: Source<Attention[]>;
-  content: Source<Attention[]>;
+  content?: Source<Attention[]>;
   studioAlerts?: Source<Attention[]>;
 };
 
@@ -95,7 +100,7 @@ export function scheduleForDay(source: Source<ScheduleVisit[]>, now: Date) {
 export function attentionQueue(data: OwnerDashboard) {
   const { day, minute } = mountainTime(data.now);
   const coverage: Attention[] = data.schedule.state === "ready" || data.schedule.state === "partial"
-    ? (data.schedule.value || []).filter(visit => visit.date >= day && !visit.cancelled && visit.uncovered)
+    ? (data.schedule.value || []).filter(visit => (visit.date > day || (visit.date === day && visit.minute >= minute)) && !visit.cancelled && visit.uncovered)
       .map(visit => ({
         id: `coverage:${visit.id}`, area: "Shoots",
         priority: visit.date === day && visit.minute <= minute + 180 ? 0 : 1,
@@ -103,7 +108,7 @@ export function attentionQueue(data: OwnerDashboard) {
         action: "Open appointment", href: visit.href,
         at: `${visit.date}T${String(Math.floor(visit.minute / 60)).padStart(2, "0")}:${String(visit.minute % 60).padStart(2, "0")}`,
       })) : [];
-  const items = [data.production, data.pay, data.website, data.leads, data.content, data.studioAlerts]
+  const items = [data.pay]
     .flatMap(source => source?.state === "ready" || source?.state === "partial" ? source.value : []);
   return [...new Map([...coverage, ...items].toSorted((a, b) => a.priority - b.priority || a.at.localeCompare(b.at))
     .map(item => [item.id, item] as const).reverse()).values()].reverse();

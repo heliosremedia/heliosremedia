@@ -41,3 +41,7 @@
   .visits li { grid-template-columns: 4.8rem minmax(0,1fr); }
   .visits li > span { grid-column: 2; }
 }
+
+.root > section { margin-top: .85rem; }
+.root summary { cursor: pointer; padding-block: .5rem; }
+.root summary:focus-visible { outline: 2px solid var(--helios-orange); }
