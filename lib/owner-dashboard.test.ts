@@ -107,3 +107,20 @@ test("weekly bookings use created timestamps, Denver boundaries, and workspace b
   });
   assert.deepEqual(result.value?.map(row=>row.id),[12]);
 });
+
+test("only explicit date evidence can place service work in a deadline bucket",async()=>{
+  const {openServices,dueLabel}=await import("./owner-commitments.ts");
+  const task={type:"product",taskStatus:"undone",productName:"Example film",shoot:"2026-12-05T08:45:00"};
+  const dates=[undefined,"2026-12-06","2026-12-07","2026-12-08","2026-02-30","2026-12-08T06:00:00Z"];
+  assert.deepEqual(openServices(dates.map(dueDate=>({...task,dueDate}))).map(row=>dueLabel(row.dueDay,"2026-12-07")),
+    ["No verified due date","Late · 2026-12-06","Due today","Due tomorrow","No verified due date","Due today"]);
+});
+
+test("assigned and unassigned lines on one booked visit do not make an uncovered appointment",async()=>{
+  const task={shoot:"2026-12-07T08:45:00",taskStatus:"undone"};
+  const result=await readHubOwnerSchedule({token:"synthetic",brandId:12,from:"2026-12-07",through:"2026-12-13",
+    fetcher:async()=>Response.json({data:[{brandId:12,orderId:23,status:"incomplete",tasks:[
+      {...task,taskId:1,teamMemberId:null},{...task,taskId:2,teamMemberId:12}]}]})});
+  assert.equal(result.visits.length,1);
+  assert.equal(result.visits[0].uncovered,false);
+});

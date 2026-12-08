@@ -1,15 +1,21 @@
 import {hdphEligiblePhoto, hdphRecord} from "./project-hdph-import.ts";
-import {daysFrom} from "./owner-dashboard-core.ts";
+import {daysFrom,mountainTime} from "./owner-dashboard-core.ts";
 
 export type OrderTask = {label:string; staffId:number; dueDay?:string};
 export type Commitment = {id:string;property:string;href:string;tasks:OrderTask[];media:string[]};
 
 export function openServices(tasks:unknown[]):OrderTask[] {
   return tasks.map(hdphRecord).filter(task=>task.type==="product" && task.taskStatus==="undone" &&
-    typeof task.productName==="string" && task.productName.trim()).map(task=>({
-      label:String(task.productName).trim().slice(0,160),
-      staffId:Number.isSafeInteger(Number(task.teamMemberId))?Number(task.teamMemberId):0,
-    }));
+    typeof task.productName==="string" && task.productName.trim()).map(task=>{
+      const raw=typeof task.dueDate==="string"?task.dueDate:"";
+      // Accept only an explicit calendar day or a timestamp with its own offset.
+      const instant=/(Z|[+-]\d{2}:\d{2})$/i.test(raw)?Date.parse(raw):NaN;
+      const day=/^\d{4}-\d{2}-\d{2}$/.test(raw) && Number.isFinite(Date.parse(raw)) &&
+        new Date(raw).toISOString().slice(0,10)===raw ? raw : Number.isFinite(instant)?mountainTime(new Date(instant)).day:undefined;
+      return {label:String(task.productName).trim().slice(0,160),
+        staffId:Number.isSafeInteger(Number(task.teamMemberId))?Number(task.teamMemberId):0,
+        ...(day && {dueDay:day})};
+    });
 }
 
 export function mediaEvidence(raw:unknown,id:number,brandId:number):string[] {

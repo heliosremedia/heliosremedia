@@ -46,7 +46,7 @@ export async function ownerProduction(actor:OwnerSource): Promise<Source<Attenti
       detail:[row.property,row.owners.length?row.owners.join(", "):null,stages[row.stage][1]].filter(Boolean).join(" · "),
       at:row.at, action:"Review shoot", href:`/admin/production-status/${row.siteId}`,
     }));
-    const coverage="Uploader confirms its own handoffs. Final QC and client delivery are not verified here.";
+    const coverage="Uploader reports held uploads and editor handoffs. It does not supply deadlines for today, tomorrow or late work.";
     return partial(items,result.production.partial?`The Uploader list is capped. ${coverage}`:coverage);
   });
 }
@@ -86,6 +86,14 @@ export function verifiedInquiryScope(workspaceId:string):Prisma.InquiryWhereInpu
   ]};
 }
 
+export function ownerBookings(workspaceId:string,now:Date){
+  return source("Weekly bookings",async()=>{
+      const token=process.env.HDPH_V3_TOKEN?.trim(), brand=positiveId(process.env.HDPH_SUMMARY_BRAND_ID);
+      if(!token||!brand||process.env.HDPH_SUMMARY_WORKSPACE_ID!==workspaceId)return unconnected("Booking history is not connected for this workspace.");
+      return readWeeklyBookings(token,brand,currentPayWeek(now),now);
+    });
+}
+
 export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promise<OwnerDashboard> {
   const {day}=mountainTime(now);
   const actor=readStudioPayActor().catch(()=>null);
@@ -105,11 +113,7 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
       })),rows.length>30?"Showing the first 30 verified inquiries. Some unassigned inquiries have no workspace ownership record."
         :"Verified workspace inquiries only. Unassigned website submissions with no ownership record are outside this count.");
     }),
-    source("Weekly bookings",async()=>{
-      const token=process.env.HDPH_V3_TOKEN?.trim(), brand=positiveId(process.env.HDPH_SUMMARY_BRAND_ID);
-      if(!token||!brand||process.env.HDPH_SUMMARY_WORKSPACE_ID!==workspaceId)return unconnected("Booking history is not connected for this workspace.");
-      return readWeeklyBookings(token,brand,currentPayWeek(now),now);
-    }),
+    ownerBookings(workspaceId,now),
   ]);
   const ownerId=positiveId(process.env.TEAM_PAY_HD_OWNER_STAFF_ID);
   const identity=await actor;
@@ -131,7 +135,7 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
       }
       return {id:visit.id,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
     }));
-    return partial(rows,"Today’s scheduled orders only. Due dates and client notices are unverified. Media checks use the visible site inventory.");
+    return partial(rows,"Today’s scheduled orders only. Only explicit service deadlines are shown. Client notices are unverified. Media checks use the visible site inventory.");
   });
   return { commitments,bookings,now,schedule,staff,production,pay,leads };
 }

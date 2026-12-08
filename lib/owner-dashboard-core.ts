@@ -36,7 +36,7 @@ export type OwnerDashboard = {
   schedule: Source<ScheduleVisit[]>;
   staff: Record<number, string>;
   commitments: Source<Commitment[]>;
-  bookings: Source<{id:number;property:string;day:string}[]>;
+  bookings: Source<{id:number;property:string;day:string;href?:string}[]>;
   production: Source<Attention[]>;
   pay: Source<Attention[]>;
   website?: Source<Attention[]>;

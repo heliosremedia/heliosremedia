@@ -25,7 +25,7 @@ export function ownerDashboardFixture(scenario:string):OwnerDashboard {
   const released={id:"sample-delivery",property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
   if(scenario==="return")return {...blank,schedule:{state:"ready",value:[visit(102,525,released.property,[1])]},
     commitments:{state:"partial",note:"No verified client notices.",value:[released,{id:"sample-return",property:"Example Ridge",href:"/admin/production-status/209",media:[],tasks:[{label:"Return visit awaiting agent confirmation",staffId:0}]}]}};
-  return {...blank,commitments:{state:"partial",note:"Verified appointment orders only.",value:[{...released,media:["Photos visible on released site"],tasks:[{label:"Showcase Film",staffId:1},{label:"2D tour",staffId:2}]}]},schedule:{state:"ready",value:[
+  return {...blank,bookings:{state:"ready",value:[{id:103,property:"450 Alpine Court",day:"2026-12-07"}]},commitments:{state:"partial",note:"Verified appointment orders only.",value:[{...released,media:["Photos visible on released site"],tasks:[{label:"Showcase Film",staffId:1},{label:"2D tour",staffId:2,dueDay:"2026-12-08"}]}]},schedule:{state:"ready",value:[
     visit(102,525,"128 Juniper Grove",[1]),visit(103,660,"450 Alpine Court",[],true),
     visit(104,750,"82 South Willow Road",[1,2]),visit(104,930,"82 South Willow Road",[2]),
     visit(101,825,"36 Meadow View",[2],false,true),visit(105,570,"210 Birch Terrace",[1],false,false,"2026-12-08"),

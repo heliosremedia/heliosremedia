@@ -32,3 +32,5 @@ jobs:
           include-hidden-files: true
           name: studio-appearance-screenshots
           path: .studio-appearance-qa/*.png
+      - name: Verify owner dashboard sources and scope
+        run: node --experimental-strip-types --test lib/owner-dashboard.test.ts

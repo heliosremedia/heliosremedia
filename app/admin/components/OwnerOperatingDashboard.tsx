@@ -64,12 +64,13 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
           <p>{localClock(next.minute)} MT{next.staffIds.length?` · ${next.staffIds.map(id=>data.staff[id]||"Name unavailable").join(", ")}`:""}</p>
         </div>}
         {data.schedule.state!=="ready"&&<p className={styles.callout}>{data.schedule.note}</p>}
-        {today.length?<VisitRows visits={today} staff={data.staff}/>:ready?<p className={styles.empty}>No shoots scheduled today.</p>:null}
+        {today.length>2?<><VisitRows visits={today.slice(0,1)} staff={data.staff}/><details><summary>All {today.length} visits today</summary><VisitRows visits={today} staff={data.staff}/></details></>:today.length?<VisitRows visits={today} staff={data.staff}/>:ready?<p className={styles.empty}>No shoots scheduled today.</p>:null}
         {changes.length>0&&<details className={styles.sourceNotes}><summary>Schedule changes ({changes.length})</summary>
           <ul className={styles.changes}>{changes.map(visit=><li key={visit.id}>
             <Link href={visit.href}>{visit.property}</Link><p>{businessDate(visit.date)} · {localClock(visit.minute)} MT · Cancelled appointment</p>
           </li>)}</ul>
         </details>}
+        {!upcoming.length && ready && <p className={styles.empty}>No further booked visits in the next six days.</p>}
         {upcoming.length>0&&<details className={styles.sourceNotes}><summary>Next six days ({upcoming.length})</summary>
           {[...groups].map(([date,visits])=><div key={date}><h3>{businessDate(date)}</h3><VisitRows visits={visits} staff={data.staff}/></div>)}</details>}
       </section>
@@ -94,7 +95,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
       </details>
       <details><summary>{data.bookings.value ? `${data.bookings.value.length} ${data.bookings.state==="partial"?"verified ":""}new bookings` : "Booking count unavailable"} · {businessDate(monday)} – {businessDate(daysFrom(monday,6))} MT · week to date</summary>
         <p className={styles.callout}>{data.bookings.note || "Orders created this week in the connected brand."}</p>
-        <ul>{data.bookings.value?.map(order=><li key={order.id}>{businessDate(order.day)} · {order.property}</li>)}</ul>
+        <ul>{data.bookings.value?.map(order=><li key={order.id}>{businessDate(order.day)} · <Link href={order.href||`/admin/bookings/${order.id}`}>{order.property}</Link></li>)}</ul>
       </details>
     </section>
     <section className={styles.panel} aria-labelledby="owner-attention">

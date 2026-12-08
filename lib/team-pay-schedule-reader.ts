@@ -198,7 +198,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
     const visit=visits.get(id);
     if(visit){
      if(staffId&&!visit.staffIds.includes(staffId))visit.staffIds.push(staffId);
-     visit.uncovered||=uncovered;
+     visit.uncovered &&= uncovered;
     }else{
      visits.set(id,{id,openTasks,siteId:positiveId(order.siteId)||undefined,date:appointment.date,minute:appointment.minute,property,staffIds:staffId?[staffId]:[],uncovered,cancelled,
       href:`/admin/shoots/${orderId}?date=${appointment.date}`});
