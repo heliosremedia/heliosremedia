@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth/session";
-import { managedOperationsConfig, managedOperationsRequest, operationsIntegrationPath } from "@/lib/managed-operations";
+import { managedOperationsConfig, managedOperationsRequest, operationsIntegrationPath, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
+
+import { centralizedPortalAccessEnabled, portalPermissions } from "@/lib/portal-permissions";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic="force-dynamic";
 const submit="/api/portal-access/operations";
@@ -17,7 +20,12 @@ export default async function PortalAccess({searchParams}:{searchParams:Promise<
   const actor=await getAdminSession();
   if(!actor)redirect("/login?next=/portal-access");
   if(actor.workspaceId!==config.workspace)notFound();
-  const [{result}, mine]=await Promise.all([searchParams,managedOperationsRequest(actor,"self")]);
+  const direct=studioOnlyOperationsEnabled();
+  const [{result}, grants]=await Promise.all([searchParams,direct?prisma.studioPortalGrant.findMany({
+    where:{userId:actor.userId,...(centralizedPortalAccessEnabled()?{}:{permission:"OPERATIONS"})},select:{permission:true},
+    orderBy:{permission:"asc"},
+  }):[]]);
+  const mine=grants.some(grant=>grant.permission==="OPERATIONS")?{state:"active"}:await managedOperationsRequest(actor,"self");
   const message=result==="linked"||result==="invalid"||result==="denied"?messages[result]:null;
   return <main className="admin-form-scope mx-auto max-w-xl space-y-5 px-5 py-12 text-white">
     <Link href="/admin">Back to Studio</Link>
@@ -31,6 +39,7 @@ export default async function PortalAccess({searchParams}:{searchParams:Promise<
         </form>
         :mine.state==="pending"?<p>Verified account link pending Studio owner approval.</p>
         :mine.state==="revoked"?<p>Studio Operations access has been revoked.</p>
+        :direct?<p>Ask the Studio owner to grant Operations access in Accounts &amp; Users.</p>
         :<>
           <p>Use your existing Operations account to generate a one-time code. Enter it here while signed in to your own Studio account.</p>
           <a className="admin-btn-secondary" href={config.uploader+operationsIntegrationPath+"/pair"}>Get pairing code</a>
@@ -40,5 +49,13 @@ export default async function PortalAccess({searchParams}:{searchParams:Promise<
           </form>
         </>}
     </section>
+    {grants.filter(grant=>grant.permission!=="OPERATIONS").map(grant=>
+      <section key={grant.permission} className="space-y-4 rounded-lg border border-white/15 p-5">
+        <h2 className="text-xl">{portalPermissions[grant.permission]}</h2>
+        <form action={submit} method="post">
+          <input type="hidden" name="permission" value={grant.permission}/>
+          <button className="admin-btn-primary" name="action" value="launch">Open {portalPermissions[grant.permission]}</button>
+        </form>
+      </section>)}
   </main>;
 }

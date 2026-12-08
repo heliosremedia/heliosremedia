@@ -1540,6 +1540,24 @@ model CtaPlacement {
   @@index([ctaId])
 }
 
+enum PortalPermission {
+  OPERATIONS
+  UPLOADER
+  TEAM_PORTAL
+  MY_PAY
+}
+
+model StudioPortalGrant {
+  id         String           @id @default(cuid())
+  userId     String
+  user       AdminUser        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission PortalPermission
+  memberId   String?
+
+  @@unique([userId, permission])
+  @@unique([permission, memberId])
+}
+
 model AdminUser {
   id String @id @default(cuid())
 
@@ -1570,6 +1588,7 @@ model AdminUser {
   lockedUntil      DateTime?
   lastLoginAt      DateTime?
 
+  studioPortalGrants            StudioPortalGrant[]
   auditEvents                   AuditEvent[]
   assignedInquiries             Inquiry[]                       @relation("InquiryAssignee")
   inquiryNotes                  InquiryNote[]
