@@ -10,18 +10,23 @@ const item=(id:string,area:Attention["area"],priority:Attention["priority"],titl
 
 export function ownerDashboardFixture(scenario:string):OwnerDashboard {
   const blank:OwnerDashboard={
-    now,staff:{1:"Avery Lane",2:"Morgan Diaz"},schedule:{state:"ready",value:[]},
+    now,commitments:{state:"ready",value:[]},bookings:{state:"ready",value:[]},staff:{1:"Avery Lane",2:"Morgan Diaz"},schedule:{state:"ready",value:[]},
     production:{state:"ready",value:[]},pay:{state:"ready",value:[]},website:{state:"ready",value:[]},
     leads:{state:"ready",value:[]},content:{state:"ready",value:[]},
   };
   if(scenario==="quiet")return blank;
   if(scenario==="unavailable")return {...blank,
+    commitments:{state:"unavailable",note:"Commitments unavailable."},
+    bookings:{state:"unavailable",note:"Booking history unavailable."},
     schedule:{state:"unavailable",note:"Team Shoots could not be verified. Refresh to check again."},
     production:{state:"not-connected",note:"Uploader reporting is not connected for this workspace."},
     website:{state:"stale",note:"The last website check is stale.",value:[]},
   };
-  return {...blank,schedule:{state:"ready",value:[
-    visit(102,480,"128 Juniper Grove",[1]),visit(103,660,"450 Alpine Court",[],true),
+  const released={id:"sample-delivery",property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
+  if(scenario==="return")return {...blank,schedule:{state:"ready",value:[visit(102,525,released.property,[1])]},
+    commitments:{state:"partial",note:"No verified client notices.",value:[released,{id:"sample-return",property:"Example Ridge",href:"/admin/production-status/209",media:[],tasks:[{label:"Return visit awaiting agent confirmation",staffId:0}]}]}};
+  return {...blank,bookings:{state:"ready",value:[{id:103,property:"450 Alpine Court",day:"2026-12-07"}]},commitments:{state:"partial",note:"Verified appointment orders only.",value:[{...released,media:["Photos visible on released site"],tasks:[{label:"Showcase Film",staffId:1},{label:"2D tour",staffId:2,dueDay:"2026-12-08"}]}]},schedule:{state:"ready",value:[
+    visit(102,525,"128 Juniper Grove",[1]),visit(103,660,"450 Alpine Court",[],true),
     visit(104,750,"82 South Willow Road",[1,2]),visit(104,930,"82 South Willow Road",[2]),
     visit(101,825,"36 Meadow View",[2],false,true),visit(105,570,"210 Birch Terrace",[1],false,false,"2026-12-08"),
   ]},production:{state:"partial",note:"Final QC and client delivery are not verified here.",value:[

@@ -16,8 +16,8 @@ test("busy day separates cancellations and split visits, with business urgency a
   assert.equal(items[0].area,"Shoots");
   assert.equal(new URL(items[0].href,"https://studio.example").pathname,"/admin/shoots/103");
   assert(items.some(item=>item.href==="/admin/team-pay?week=2026-11-30&memberId=sample"));
-  assert(items.some(item=>item.href==="/admin/inquiries?inquiry=sample"));
-  assert.equal(items.filter(item=>item.id==="booking").length,1);
+  assert(!items.some(item=>item.area==="Leads"));
+  assert.equal(items.filter(item=>item.id==="booking").length,0);
 });
 
 test("quiet and failed sources retain distinct states; stale incidents do not become active tasks",()=>{
@@ -30,19 +30,17 @@ test("quiet and failed sources retain distinct states; stale incidents do not be
   assert.deepEqual(mountainTime(new Date("2026-12-08T06:55:00Z")),{day:"2026-12-07",minute:1435});
 });
 
-test("the owner queue retains Studio email and social alerts without duplicating newsletter jobs",()=>{
+test("August Acadia scheduled Facebook and AUDIT approved social entries stay outside owner decisions",()=>{
   const data=ownerDashboardFixture("quiet");
   const alert={severity:"critical" as const,message:"Review sample",date:data.now,href:"/admin/email-studio",action:"Review"};
   const studioAlerts=ownerStudioAlerts(true,[
     {...alert,id:"email:1",type:"Email"},
-    {...alert,id:"social:1",type:"Social",severity:"attention",href:"/admin/social-studio/campaigns/1"},
+    {...alert,id:"social:1",message:"August Acadia Facebook scheduled",date:new Date("2026-08-10"),type:"Social",severity:"attention",href:"/admin/social-studio/campaigns/1"},
+    {...alert,id:"audit",type:"Social",message:"AUDIT approved / ready"},
     {...alert,id:"job:1",type:"Scheduled job"},
   ]);
   const queue=attentionQueue({...data,studioAlerts});
-  assert.deepEqual(queue.map(({id,priority,href})=>[id,priority,href]),[
-    ["email:1",1,"/admin/email-studio"],
-    ["social:1",2,"/admin/social-studio/campaigns/1"],
-  ]);
+  assert.deepEqual(queue,[]);
   assert.equal(ownerStudioAlerts(false,[]).state,"unavailable");
 });
 
@@ -79,4 +77,50 @@ test("failed source throws and ambiguous task data is partial",async()=>{
     brandId:12,orderId:22,status:"incomplete",tasks:[{taskId:2,taskStatus:"undone",shoot:"2026-12-07",teamMemberId:null}],
   }]})});
   assert.deepEqual(partial,{state:"partial",visits:[]});
+});
+
+test("a Monday visit does not imply a new booking or a due date",()=>{
+  const data=ownerDashboardFixture("return");
+  assert.equal(scheduleForDay(data.schedule,data.now).today.length,1);
+  assert.equal(data.bookings.value?.length,0);
+  assert.deepEqual(data.commitments.value?.[0].media,["Photos visible on released site","2D tour present","3D tour present"]);
+  assert.deepEqual(data.commitments.value?.[0].tasks.map(t=>t.label),["Showcase Film"]);
+  assert.equal(data.commitments.value?.[1].tasks[0].dueDay,undefined);
+  assert.deepEqual(attentionQueue(data),[]);
+});
+
+test("open services exclude the package wrapper and cancelled add-ons",async()=>{
+  const {openServices,dueLabel,mediaEvidence}=await import("./owner-commitments.ts");
+  assert.deepEqual(openServices([{type:"package",productName:"Showcase",taskStatus:"undone"},
+    {type:"product",productName:"Showcase Film",taskStatus:"undone",teamMemberId:1},
+    {type:"product",productName:"Cancelled add-on",taskStatus:"cancelled"}]),[{label:"Showcase Film",staffId:1}]);
+  assert.equal(dueLabel(undefined,"2026-12-07"),"No verified due date");
+  assert.throws(()=>mediaEvidence({siteId:1,brandId:2,media:[]},1,3));
+});
+
+test("weekly bookings use created timestamps, Denver boundaries, and workspace brand",async()=>{
+  const {readWeeklyBookings}=await import("./team-pay-schedule-reader.ts");
+  const order={orderId:12,brandId:3,status:"complete",createDate:"2026-12-07T07:00:00Z",tasks:[{taskStatus:"done"}]};
+  const result=await readWeeklyBookings("fixture",3,"2026-12-07",new Date("2026-12-08T17:00:00Z"),async(_,init)=>{
+    assert(JSON.parse(String(init?.body)).createDateFrom);
+    return Response.json({data:[order,{...order,orderId:13,createDate:"2026-12-07T06:59:59Z"},{...order,orderId:14,brandId:4},{...order,orderId:15,status:"cancelled"}]});
+  });
+  assert.deepEqual(result.value?.map(row=>row.id),[12]);
+});
+
+test("only explicit date evidence can place service work in a deadline bucket",async()=>{
+  const {openServices,dueLabel}=await import("./owner-commitments.ts");
+  const task={type:"product",taskStatus:"undone",productName:"Example film",shoot:"2026-12-05T08:45:00"};
+  const dates=[undefined,"2026-12-06","2026-12-07","2026-12-08","2026-02-30","2026-12-08T06:00:00Z"];
+  assert.deepEqual(openServices(dates.map(dueDate=>({...task,dueDate}))).map(row=>dueLabel(row.dueDay,"2026-12-07")),
+    ["No verified due date","Late · 2026-12-06","Due today","Due tomorrow","No verified due date","Due today"]);
+});
+
+test("assigned and unassigned lines on one booked visit do not make an uncovered appointment",async()=>{
+  const task={shoot:"2026-12-07T08:45:00",taskStatus:"undone"};
+  const result=await readHubOwnerSchedule({token:"synthetic",brandId:12,from:"2026-12-07",through:"2026-12-13",
+    fetcher:async()=>Response.json({data:[{brandId:12,orderId:23,status:"incomplete",tasks:[
+      {...task,taskId:1,teamMemberId:null},{...task,taskId:2,teamMemberId:12}]}]})});
+  assert.equal(result.visits.length,1);
+  assert.equal(result.visits[0].uncovered,false);
 });

@@ -1,6 +1,6 @@
 import OwnerOperatingDashboard from "./components/OwnerOperatingDashboard";
 import { getOwnerDashboard } from "@/lib/owner-dashboard";
-import { ownerStudioAlerts } from "@/lib/owner-dashboard-core";
+import OwnerDashboardPreview from "./components/OwnerDashboardPreview";
 import Link from "next/link";
 import DashboardOrganizer from "./components/DashboardOrganizer";
 import DashboardRefresh from "./components/DashboardRefresh";
@@ -80,9 +80,11 @@ function HealthCard({ item }: { item: HealthStatus }) {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string }>;
+  searchParams: Promise<{ range?: string; scenario?:string; record?:string }>;
 }) {
   const session = await requireAdminSession();
+  if(process.env.VERCEL_ENV==="preview" && (process.env.VERCEL_GIT_COMMIT_REF==="codex/owner-dashboard-v2" || process.env.OWNER_DASHBOARD_FIXTURE==="1") && session.role==="OWNER")
+    return <OwnerDashboardPreview query={await searchParams} preview="/admin"/>;
   const requested = Number((await searchParams).range);
   const days = [7, 30, 90].includes(requested) ? requested : 30;
   const [dashboard, monitor, user, ownerDashboard] = await Promise.all([
@@ -91,7 +93,7 @@ export default async function AdminPage({
     prisma.adminUser.findFirst({
       where: { id: session.userId, workspaceId: session.workspaceId },
       select: { dashboardPreferences: true },
-    }),
+    }).catch(()=>null),
     session.role === "OWNER" ? getOwnerDashboard(session.workspaceId) : null,
   ]);
   const { operations, communications, content, relationships, website, activity } = dashboard;
@@ -291,10 +293,7 @@ export default async function AdminPage({
   ];
 
   return <div className="space-y-7 pb-10">
-    {ownerDashboard ? <OwnerOperatingDashboard data={{
-      ...ownerDashboard,
-      studioAlerts: ownerStudioAlerts(operations.available, operations.data.attention),
-    }} /> : <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
+    {ownerDashboard ? <OwnerOperatingDashboard data={ownerDashboard} /> : <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow text-[var(--helios-orange)]">{fmt(dashboard.generatedAt)}</p>
         <h1 className="mt-3 text-3xl font-light text-white sm:text-4xl">Dashboard</h1>

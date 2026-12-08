@@ -41,3 +41,17 @@
   .visits li { grid-template-columns: 4.8rem minmax(0,1fr); }
   .visits li > span { grid-column: 2; }
 }
+
+.root > section { margin-top: .85rem; }
+.root summary { cursor: pointer; padding-block: .5rem; }
+.root summary:focus-visible { outline: 2px solid var(--helios-orange); }
+@media (max-width: 600px) {
+  .header { padding-bottom: .7rem; }
+  .panelHeading { margin-bottom: .5rem; }
+  .nextVisit { margin-bottom: .35rem; padding-block: .55rem; }
+  .visits li { padding-block: .4rem; }
+  .sourceNotes { margin-top: .25rem; padding-top: .15rem; }
+  .sourceNotes summary { min-height: 2rem; padding-block: .35rem; }
+}
+.decisions li { display: flex; justify-content: space-between; gap: .65rem; flex-wrap: wrap; padding-block: .5rem; border-top: 1px solid var(--dashboard-line); }
+.decisions a { align-self: center; text-decoration: underline; text-underline-offset: .18em; }

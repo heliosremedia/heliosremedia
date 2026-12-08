@@ -1,8 +1,9 @@
 import "server-only";
+import {mediaEvidence,type Commitment} from "./owner-commitments";
 import { prisma } from "./prisma";
-import { getPublicMonitorSummary } from "./uptimerobot";
+
 import { type Attention, type OwnerDashboard, type ScheduleVisit, type Source, daysFrom, mountainTime } from "./owner-dashboard-core";
-import { positiveId, readHubOwnerSchedule } from "./team-pay-schedule-reader";
+import { currentPayWeek, positiveId, readWeeklyBookings, readHubOwnerSchedule } from "./team-pay-schedule-reader";
 import { createStudioPayBridge } from "./studio-team-pay-bridge";
 import { readStudioPayActor } from "./studio-team-pay-actor";
 import type { Prisma } from "@/app/generated/prisma/client";
@@ -45,7 +46,7 @@ export async function ownerProduction(actor:OwnerSource): Promise<Source<Attenti
       detail:[row.property,row.owners.length?row.owners.join(", "):null,stages[row.stage][1]].filter(Boolean).join(" · "),
       at:row.at, action:"Review shoot", href:`/admin/production-status/${row.siteId}`,
     }));
-    const coverage="Uploader confirms its own handoffs. Final QC and client delivery are not verified here.";
+    const coverage="Uploader reports held uploads and editor handoffs. It does not supply deadlines for today, tomorrow or late work.";
     return partial(items,result.production.partial?`The Uploader list is capped. ${coverage}`:coverage);
   });
 }
@@ -61,12 +62,12 @@ async function ownerPay(actor:OwnerSource):Promise<{pay:Source<Attention[]>;staf
     try{staffMap=JSON.parse(process.env.PORTAL_TEAM_HDPH_STAFF_MAP||"{}")||{};}catch{}
     const names=new Map(enrolled.map(person=>{
       const id=positiveId(staffMap[person.id]);
-      if(id)staff[id]=person.name;
+      if(id && Object.values(staffMap).filter(value=>positiveId(value)===id).length===1)staff[id]=person.name;
       return [person.id,person.name];
     }));
     const items=weeks.map((week):Attention=>({
       id:`pay:${week.memberId}:${week.weekStart}`, area:"Team Pay", priority:2,
-      title:`${names.get(week.memberId)} submitted a week`, detail:`Week of ${week.weekStart} · Owner review required`,
+      title:`${names.get(week.memberId)} submitted a week`, detail:`Week of ${week.weekStart}${week.submittedAt?` · Submitted ${mountainTime(new Date(week.submittedAt)).day}`:""}`,
       at:week.submittedAt||week.weekStart, action:"Open pay review",
       href:`/admin/team-pay?week=${week.weekStart}&memberId=${encodeURIComponent(week.memberId)}`,
     }));
@@ -85,37 +86,21 @@ export function verifiedInquiryScope(workspaceId:string):Prisma.InquiryWhereInpu
   ]};
 }
 
-const pendingNewsletter={
-  NEEDS_REVIEW:["Newsletter ready for your review","Review edition"],
-  MISSED_APPROVAL:["Newsletter missed its approval deadline","Review edition"],
-  GENERATION_FAILED:["Newsletter draft couldn’t be generated","Open edition"],
-  SEND_FAILED:["Newsletter couldn’t be sent","Review delivery"],
-  PARTIALLY_SENT:["Newsletter delivery was incomplete","Review delivery"],
-} as const;
+export function ownerBookings(workspaceId:string,now:Date){
+  return source("Weekly bookings",async()=>{
+      const token=process.env.HDPH_V3_TOKEN?.trim(), brand=positiveId(process.env.HDPH_SUMMARY_BRAND_ID);
+      if(!token||!brand||process.env.HDPH_SUMMARY_WORKSPACE_ID!==workspaceId)return unconnected("Booking history is not connected for this workspace.");
+      return readWeeklyBookings(token,brand,currentPayWeek(now),now);
+    });
+}
 
 export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promise<OwnerDashboard> {
   const {day}=mountainTime(now);
   const actor=readStudioPayActor().catch(()=>null);
-  const [schedule,{pay,staff},production,website,leads,content]=await Promise.all([
+  const [schedule,{pay,staff},production,leads,bookings]=await Promise.all([
     ownerSchedule(workspaceId,day,daysFrom(day,6)),
     actor.then(ownerPay),
     actor.then(ownerProduction),
-    source("Website and booking", async()=>{
-      const [monitor,settings]=await Promise.all([
-        getPublicMonitorSummary(),
-        prisma.siteSettings.findFirst({where:{workspaceId},select:{bookingMode:true}}).catch(()=>null),
-      ]);
-      const items:Attention[]=[];
-      if(!monitor.stale&&monitor.tone==="OFFLINE")
-        items.push({id:"site-down",area:"Website",priority:0,title:"The public website is down",
-          detail:"Availability monitoring reported an outage.",action:"Check website status",href:"/admin/settings",at:now.toISOString()});
-      if(settings&&settings.bookingMode!=="ONLINE")
-        items.push({id:"booking",area:"Website",priority:0,title:"Online booking is unavailable",
-          detail:`Booking is set to ${settings.bookingMode.toLowerCase()}.`,action:"Review booking settings",href:"/admin/settings",at:now.toISOString()});
-      const monitorNote=monitor.stale?"Website check is stale.":monitor.tone==="NOT_CONFIGURED"?"Website monitoring is not connected.":monitor.tone==="UNKNOWN"||monitor.tone==="DEGRADED"?"Current public availability could not be confirmed.":"";
-      const note=[monitorNote,!settings?"Booking settings could not be verified.":""].filter(Boolean).join(" ");
-      return note?partial(items,note):connected(items);
-    }),
     source("Inquiries", async()=>{
       const rows=await prisma.inquiry.findMany({
         where:{status:"NEW",...verifiedInquiryScope(workspaceId)},orderBy:[{createdAt:"asc"},{id:"asc"}],take:31,
@@ -128,19 +113,37 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
       })),rows.length>30?"Showing the first 30 verified inquiries. Some unassigned inquiries have no workspace ownership record."
         :"Verified workspace inquiries only. Unassigned website submissions with no ownership record are outside this count.");
     }),
-    source("Content approvals", async()=>{
-      const rows=await prisma.newsletterEdition.findMany({
-        where:{series:{createdBy:{workspaceId}},status:{in:[
-          "NEEDS_REVIEW","MISSED_APPROVAL","GENERATION_FAILED","SEND_FAILED","PARTIALLY_SENT",
-        ]}},orderBy:[{intendedSendAt:"asc"},{id:"asc"}],take:30,
-        select:{id:true,subject:true,status:true,intendedSendAt:true},
-      });
-      return partial(rows.map((row):Attention=>{
-        const [title,action]=pendingNewsletter[row.status as keyof typeof pendingNewsletter];
-        return {id:`newsletter:${row.id}`,area:"Content",priority:row.status==="NEEDS_REVIEW"?2:1,title,
-          detail:row.subject||"Untitled edition",action,href:`/admin/newsletter-studio/editions/${row.id}`,at:row.intendedSendAt.toISOString()};
-      }),"Newsletter reviews are verified. Projects and standalone blog drafts do not have a workspace-owned approval signal.");
-    }),
+    ownerBookings(workspaceId,now),
   ]);
-  return { now,schedule,staff,production,pay,website,leads,content };
+  const ownerId=positiveId(process.env.TEAM_PAY_HD_OWNER_STAFF_ID);
+  const identity=await actor;
+  if(ownerId && identity?.role==="OWNER" && identity.userId===process.env.TEAM_PAY_OWNER_USER_ID && process.env.TEAM_PAY_WORKSPACE_ID===workspaceId){
+    const owner=await prisma.adminUser.findFirst({where:{id:identity.userId,workspaceId,role:"OWNER",active:true},select:{displayName:true}}).catch(()=>null);
+    if(owner?.displayName?.trim())staff[ownerId]=owner.displayName.trim();
+  }
+  const commitments=await source<Commitment[]>("Client commitments",async()=>{
+    if(!schedule.value && !bookings.value)return unavailable("Appointment and booking records could not be verified.");
+    const orders=new Map<number,{id:string;href:string;property:string;siteId?:number;openTasks?:Commitment["tasks"]}>();
+    for(const booking of bookings.value||[]){
+      if(booking.openTasks?.length)orders.set(booking.id,{...booking,id:`booking:${booking.id}`,href:`/admin/bookings/${booking.id}`});
+    }
+    for(const visit of schedule.value||[]){
+      if(visit.date===day && !visit.cancelled)orders.set(Number(visit.id.split(":")[0]),visit);
+    }
+    const rows=await Promise.all([...orders.values()].slice(0,12).map(async visit=>{
+      let media:string[]=[];
+      if(visit.siteId){
+        try {
+          const response=await fetch(`https://api.hd.pics/sites/${visit.siteId}?expand=media`,{
+            headers:{"hd-token":process.env.HDPH_V3_TOKEN!},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4500)});
+          if(response.ok)media=mediaEvidence((await response.json()).data,visit.siteId,positiveId(process.env.HDPH_SUMMARY_BRAND_ID));
+        } catch { /* Preserve order evidence when the site read fails. */ }
+      }
+      return {id:visit.id,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
+    }));
+        const deadline=(row:Commitment)=>row.tasks.map(task=>task.dueDay).filter((day):day is string=>Boolean(day)).sort()[0]||"9999";
+    rows.sort((a,b)=>deadline(a).localeCompare(deadline(b)));
+    return partial(rows,`Today’s scheduled orders and this week’s new bookings. ${orders.size>12?"First 12 orders checked. ":""}Older unscheduled work is outside this view.`);
+  });
+  return { commitments,bookings,now,schedule,staff,production,pay,leads };
 }
