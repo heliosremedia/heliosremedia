@@ -1,5 +1,5 @@
 import {openServices} from "./owner-commitments.ts";
-import {daysFrom, mountainTime, type OwnerDashboard} from "./owner-dashboard-core.ts";
+import {daysFrom, mountainTime, type OwnerDashboard,type WeeklyBooking} from "./owner-dashboard-core.ts";
 import {suggestVisitPay,type HubTask,type VisitSuggestions} from "./team-pay-assignment-suggestions.ts";
 import {classifyProductionTask,type ProductionService,type ProductionServices} from "./team-production-services.ts";
 // Only a single documented V3 read operation is reachable; HTTP POST is its search protocol.
@@ -215,7 +215,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
 
 /** Orders created this Mountain week, independent of the appointment calendar. */
 export async function readWeeklyBookings(token:string,brandId:number,start:string,now:Date,fetcher=fetch):Promise<OwnerDashboard["bookings"]> {
- const bookings = new Map<number,{id:number;property:string;day:string}>();
+ const bookings = new Map<number,WeeklyBooking>();
  const signal = AbortSignal.timeout(9000);
  let offset=0, partial=false;
  for(let page=0;page<MAX_PAGES;page++){
@@ -235,7 +235,7 @@ export async function readWeeklyBookings(token:string,brandId:number,start:strin
    const tasks=Array.isArray(order.tasks)?order.tasks.map(row):[];
    if(!tasks.length){partial=true;continue;}
    if(!tasks.some(t=>["done","undone"].includes(String(t?.taskStatus)))){if(tasks.some(t=>!["system","cancelled"].includes(String(t?.taskStatus))))partial=true;continue;}
-   bookings.set(id,{id,day,property:value(row(order.location)?.address,160)||"Property unavailable"});
+   bookings.set(id,{id,day,siteId:positiveId(order.siteId)||undefined,openTasks:openServices(order.tasks as unknown[]),property:value(row(order.location)?.address,160)||"Property unavailable"});
   }
   if(payload.nextOffset==null){partial ||=payload.data.length===PAGE;break;}
   if(positiveId(payload.nextOffset)!==offset+payload.data.length||!payload.data.length)throw Error("Invalid order pagination");

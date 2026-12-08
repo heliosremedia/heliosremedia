@@ -31,12 +31,14 @@ export type Attention = {
   at: string;
 };
 
+export type WeeklyBooking = {id:number;property:string;day:string;href?:string;siteId?:number;openTasks?:OrderTask[]};
+
 export type OwnerDashboard = {
   now: Date;
   schedule: Source<ScheduleVisit[]>;
   staff: Record<number, string>;
   commitments: Source<Commitment[]>;
-  bookings: Source<{id:number;property:string;day:string;href?:string}[]>;
+  bookings: Source<WeeklyBooking[]>;
   production: Source<Attention[]>;
   pay: Source<Attention[]>;
   website?: Source<Attention[]>;

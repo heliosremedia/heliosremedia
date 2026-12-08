@@ -82,7 +82,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
           <ul>{record.tasks.map((task,i)=><li key={i}>{task.label} · Open · {dueLabel(task.dueDay,day)}{data.staff[task.staffId] && ` · ${data.staff[task.staffId]}`}</li>)}</ul>
           <p>Client notification unverified</p>
         </article>)}
-        {data.commitments.value && data.commitments.value.length>2 && <details><summary>More scheduled orders</summary>{data.commitments.value.slice(2).map(row=><p key={row.id}><Link href={row.href}>{row.property}</Link> · {row.tasks.map(t=>t.label).join(", ")||"No verified open services"}</p>)}</details>}
+        {data.commitments.value && data.commitments.value.length>2 && <details><summary>More client commitments</summary>{data.commitments.value.slice(2).map(row=><p key={row.id}><Link href={row.href}>{row.property}</Link> · {row.tasks.map(t=>t.label).join(", ")||"No verified open services"}</p>)}</details>}
         <p className={styles.callout}>{data.commitments.note}</p>
         {data.production.value?.length ? <><ActionRows items={data.production.value.slice(0,2)}/>{data.production.value.length>2 && <details><summary>More production exceptions</summary><ActionRows items={data.production.value.slice(2)}/></details>}</> : <p className={styles.empty}>{data.production.value?"No verified handoff exceptions.":data.production.note}</p>}
         {data.production.value && <p className={styles.callout}>{data.production.note || "Due today or tomorrow and late handoffs cannot be verified without deadlines."}</p>}
@@ -90,7 +90,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
     </div>
     <section className={styles.panel} aria-labelledby="pipeline">
       <div className={styles.panelHeading}><h2 id="pipeline">Inquiries &amp; bookings</h2></div>
-      <details><summary>{data.leads.value ? `${data.leads.value.length} verified new inquiries awaiting follow-up` : "Inquiry count unavailable"} · as of {businessDate(day)}</summary>
+      <details><summary>{data.leads.value ? `${data.leads.value.length} verified new inquiries awaiting follow-up${data.leads.state==="partial"?" · partial coverage":""}` : "Inquiry count unavailable"} · as of {businessDate(day)}</summary>
         <p className={styles.callout}>{data.leads.note}</p>{data.leads.value && <ActionRows items={data.leads.value}/>}
       </details>
       <details><summary>{data.bookings.value ? `${data.bookings.value.length} ${data.bookings.state==="partial"?"verified ":""}new bookings` : "Booking count unavailable"} · {businessDate(monday)} – {businessDate(daysFrom(monday,6))} MT · week to date</summary>

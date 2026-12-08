@@ -67,7 +67,7 @@ async function ownerPay(actor:OwnerSource):Promise<{pay:Source<Attention[]>;staf
     }));
     const items=weeks.map((week):Attention=>({
       id:`pay:${week.memberId}:${week.weekStart}`, area:"Team Pay", priority:2,
-      title:`${names.get(week.memberId)} submitted a week`, detail:`Week of ${week.weekStart} · Owner review required`,
+      title:`${names.get(week.memberId)} submitted a week`, detail:`Week of ${week.weekStart}${week.submittedAt?` · Submitted ${mountainTime(new Date(week.submittedAt)).day}`:""}`,
       at:week.submittedAt||week.weekStart, action:"Open pay review",
       href:`/admin/team-pay?week=${week.weekStart}&memberId=${encodeURIComponent(week.memberId)}`,
     }));
@@ -122,8 +122,14 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
     if(owner?.displayName?.trim())staff[ownerId]=owner.displayName.trim();
   }
   const commitments=await source<Commitment[]>("Client commitments",async()=>{
-    if(!schedule.value)return unavailable(schedule.note||"Schedule unavailable.");
-    const orders=new Map(schedule.value.filter(v=>v.date===day&&!v.cancelled).map(v=>[v.href,v]));
+    if(!schedule.value && !bookings.value)return unavailable("Appointment and booking records could not be verified.");
+    const orders=new Map<number,{id:string;href:string;property:string;siteId?:number;openTasks?:Commitment["tasks"]}>();
+    for(const booking of bookings.value||[]){
+      if(booking.openTasks?.length)orders.set(booking.id,{...booking,id:`booking:${booking.id}`,href:`/admin/bookings/${booking.id}`});
+    }
+    for(const visit of schedule.value||[]){
+      if(visit.date===day && !visit.cancelled)orders.set(Number(visit.id.split(":")[0]),visit);
+    }
     const rows=await Promise.all([...orders.values()].slice(0,12).map(async visit=>{
       let media:string[]=[];
       if(visit.siteId){
@@ -135,7 +141,9 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
       }
       return {id:visit.id,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
     }));
-    return partial(rows,"Today’s scheduled orders only. Only explicit service deadlines are shown. Client notices are unverified. Media checks use the visible site inventory.");
+        const deadline=(row:Commitment)=>row.tasks.map(task=>task.dueDay).filter((day):day is string=>Boolean(day)).sort()[0]||"9999";
+    rows.sort((a,b)=>deadline(a).localeCompare(deadline(b)));
+    return partial(rows,`Today’s scheduled orders and this week’s new bookings. ${orders.size>12?"First 12 orders checked. ":""}Older unscheduled work is outside this view.`);
   });
   return { commitments,bookings,now,schedule,staff,production,pay,leads };
 }

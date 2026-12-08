@@ -93,7 +93,7 @@ export default async function AdminPage({
     prisma.adminUser.findFirst({
       where: { id: session.userId, workspaceId: session.workspaceId },
       select: { dashboardPreferences: true },
-    }),
+    }).catch(()=>null),
     session.role === "OWNER" ? getOwnerDashboard(session.workspaceId) : null,
   ]);
   const { operations, communications, content, relationships, website, activity } = dashboard;
