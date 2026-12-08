@@ -90,8 +90,10 @@ export default async function LocationLandingPage({
 
       <section className="relative min-h-[78svh] overflow-hidden border-b border-white/[0.08]">
         {settings.heroPosterUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
+            fill
+            preload
+            sizes="100vw"
             src={settings.heroPosterUrl}
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-25"

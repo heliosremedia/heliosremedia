@@ -1,10 +1,16 @@
 import Link from "next/link";
 
+const journalDestinations = new Map([
+  ["/services/real-estate-photography", "/services/photography"],
+  ["/portfolio/cinematic-listings", "/films"],
+  ["/portfolio/narrative-films", "/films"],
+]);
+
 function inline(value: string) {
   const parts = value.split(/(\[[^\]]+\]\(https?:\/\/[^)]+\)|\[[^\]]+\]\(\/[^)]+\)|\*\*[^*]+\*\*)/g);
   return parts.map((part, index) => {
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link) return <Link key={index} href={link[2]} className="text-[var(--helios-orange)] underline decoration-white/15 underline-offset-4">{link[1]}</Link>;
+    if (link) return <Link key={index} href={journalDestinations.get(link[2]) ?? link[2]} className="text-[var(--helios-orange)] underline decoration-white/15 underline-offset-4">{link[1]}</Link>;
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index} className="font-semibold text-white/80">{part.slice(2,-2)}</strong>;
     return part;
   });

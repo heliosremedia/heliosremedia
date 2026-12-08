@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -70,9 +71,8 @@ export default function FeaturedProjectCarousel({
               className={`absolute inset-0 transition-opacity duration-1000 ease-[var(--ease-luxury)] ${active ? "z-10 opacity-100" : "pointer-events-none opacity-0"}`}
             >
               <Link href={project.href} tabIndex={active ? 0 : -1} aria-label={`View ${project.title}`} data-analytics-event="PORTFOLIO_CARD_CLICK" data-analytics-project={project.id} data-analytics-channel="portfolio" data-analytics-label={`Featured: ${project.title}`} className="absolute inset-0 z-20" />
-              {project.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={project.imageUrl} alt={project.imageAlt} className={`h-full w-full object-cover transition-transform duration-[7000ms] ease-linear ${active && count > 1 ? "scale-[1.035]" : "scale-100"}`} />
+              {active && project.imageUrl ? (
+                <Image fill preload={index === 0} sizes="(max-width: 1280px) 100vw, 1280px" src={project.imageUrl} alt={project.imageAlt} className={`h-full w-full object-cover transition-transform duration-[7000ms] ease-linear ${active && count > 1 ? "scale-[1.035]" : "scale-100"}`} />
               ) : (
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_25%,rgba(217,107,43,0.18),transparent_34%),#111]" />
               )}
