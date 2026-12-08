@@ -26,11 +26,17 @@ jobs:
       - run: node --experimental-strip-types --test app/admin/events/guest-responses-component.test.ts app/admin/events/resend-invitation-component.test.ts
       - run: node --experimental-strip-types --test lib/studio-team-pay-review.test.ts lib/studio-team-pay-brand.test.ts lib/studio-team-pay-rate-editor.test.ts lib/studio-team-pay-production-preview.test.ts
       - run: node --experimental-strip-types scripts/verify-studio-team-pay-navigation-browser.mjs
+      - name: Verify owner dashboard sources and scope
+        run: node --experimental-strip-types --test lib/owner-dashboard.test.ts
+      - name: Test signed-in owner and viewer routes with synthetic data
+        env:
+          DIRECT_URL: postgresql://fixture:fixture@localhost:5432/fixture
+        run: |
+          npx prisma generate
+          bash scripts/verify-studio-owner-route.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           include-hidden-files: true
           name: studio-appearance-screenshots
           path: .studio-appearance-qa/*.png
-      - name: Verify owner dashboard sources and scope
-        run: node --experimental-strip-types --test lib/owner-dashboard.test.ts
