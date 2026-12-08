@@ -183,7 +183,6 @@ export default function WorkShowcase({ items = portfolioItems, featuredFilm, fea
           <div className="mb-5 flex items-center gap-4"><span className="h-px w-10 bg-[var(--helios-orange)]" /><span className="eyebrow text-[var(--helios-orange)]">{settings.featuredProjectEyebrow || "Featured Project"}</span></div>
           <WorkCard
             {...featuredProject}
-            priority
             className="h-[clamp(28rem,56vw,42rem)] rounded-[4px]"
           />
         </motion.div> : null}
@@ -198,7 +197,6 @@ export default function WorkShowcase({ items = portfolioItems, featuredFilm, fea
           <WorkCard
             {...displayItems[0]}
             videoSrc={displayItems[0].videoSrc || (featuredFilm?.enabled ? featuredFilm.videoSrc : null)}
-            priority={!featuredProject}
             className="h-[clamp(28rem,56vw,42rem)] rounded-[4px]"
           />
         </motion.div>

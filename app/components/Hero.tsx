@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { PublicSiteSettings } from "@/lib/site-settings";
@@ -15,22 +16,18 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
   const bookingHref = settings.heroPrimaryDestination && !settings.heroPrimaryLabel?.toLowerCase().includes("book") ? settings.heroPrimaryDestination : "/book";
   const shouldReduceMotion = useReducedMotion();
   const [videoReady, setVideoReady] = useState(false);
+  const [playRequested, setPlayRequested] = useState(false);
   const poster = settings.heroPosterUrl || undefined;
   const posterAlt = settings.heroPosterAlt?.trim() || "";
 
   return (
     <section className="relative overflow-hidden bg-[var(--background)] md:min-h-[100svh]">
       {poster ? (
-        <div
-          aria-hidden={posterAlt ? undefined : true}
-          aria-label={posterAlt || undefined}
-          role={posterAlt ? "img" : undefined}
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${JSON.stringify(poster)})` }}
+        <Image src={poster} alt={posterAlt} fill preload sizes="100vw" className="object-cover object-center"
         />
       ) : null}
 
-      {settings.heroVideoUrl && !shouldReduceMotion ? (
+      {settings.heroVideoUrl && playRequested && !shouldReduceMotion ? (
         <video
           key={settings.heroVideoUrl}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${videoReady ? "opacity-100" : "opacity-0"}`}
@@ -39,7 +36,6 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
           loop
           playsInline
           preload="metadata"
-          poster={poster}
           aria-hidden="true"
           onCanPlay={() => setVideoReady(true)}
           onError={() => setVideoReady(false)}
@@ -167,6 +163,12 @@ export default function Hero({ settings }: { settings: PublicSiteSettings }) {
           </div>
         </div>
       </div>
+
+      {settings.heroVideoUrl && !shouldReduceMotion ? (
+        <button type="button" aria-pressed={playRequested} onClick={() => { setVideoReady(false); setPlayRequested(!playRequested); }} className="absolute bottom-8 right-8 z-20 hidden rounded border border-white/30 bg-black/40 px-4 py-3 text-xs text-white md:motion-safe:block">
+          {playRequested ? "Stop background film" : "Play background film"}
+        </button>
+      ) : null}
 
       <motion.a
         href="#standard"

@@ -1,5 +1,6 @@
 "use client";
 
+import { publicImageAlt } from "@/lib/public-image-alt";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
@@ -98,13 +99,13 @@ export default function WorkCard({
       >
         <Image
           src={image}
-          alt={imageAlt || `${title} portfolio by Helios Real Estate Media`}
+          alt={publicImageAlt(imageAlt, image, title)}
           fill
           priority={priority}
           sizes={imageSizes}
           className="object-cover"
         />
-        {videoSrc && !shouldReduceMotion ? <video ref={videoRef} muted loop playsInline preload="metadata" poster={image} aria-label={`${title} featured film`} className="absolute inset-0 h-full w-full object-cover"><source src={videoSrc} /></video> : null}
+        {videoSrc && mediaInView && !shouldReduceMotion ? <video ref={videoRef} muted loop playsInline preload="none" aria-label={`${title} featured film`} className="absolute inset-0 h-full w-full object-cover"><source src={videoSrc} /></video> : null}
         {embedSrc && mediaInView && !shouldReduceMotion ? (
           <iframe
             src={embedSrc}
