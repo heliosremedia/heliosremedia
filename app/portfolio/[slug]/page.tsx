@@ -326,6 +326,11 @@ export default async function PortfolioProjectPage({
     activeServices.map(({ service }) => service),
     visibleMedia,
   );
+  const filmCollection = collections.find((collection) => collection.media.some((media) => {
+    if (!["VIDEO_EMBED", "UPLOADED_VIDEO"].includes(media.sourceType)) return false;
+    const video = tryResolveExternalMedia(media.externalUrl);
+    return Boolean(video?.playbackUrl || video?.embedUrl || (media.sourceType === "UPLOADED_VIDEO" && media.storageKey));
+  }));
   const projectCollectionTitle = `The ${project.title.replace(/^the\s+/i, "")}`;
   const serviceDestinations = new Map(
     activeServices.flatMap(({ service }) => {
@@ -466,6 +471,9 @@ export default async function PortfolioProjectPage({
                 {project.title}
               </h1>
 
+              {filmCollection && (
+                <a href={`#${filmCollection.anchor}`} className="mt-6 inline-flex min-h-12 items-center rounded border border-white/40 bg-black/30 px-5 text-sm text-white">Watch the project film</a>
+              )}
               <ProjectServiceLinks links={serviceLinks} overlay />
             </div>
           </div>
