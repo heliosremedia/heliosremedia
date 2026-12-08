@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
-import Script from "next/script";
 import SiteAnalytics from "./components/SiteAnalytics";
 
 import { getCanonicalAbsoluteUrl, getCanonicalSiteUrl, getVerifiedSocialProfiles } from "@/lib/site";
@@ -85,7 +84,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${cormorant.variable} ${inter.variable}`}>
         <SiteSettingsProvider settings={settings} locations={locations}>{children}</SiteSettingsProvider>
-        <Script id="helios-structured-data" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+        <script id="helios-structured-data" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
         <SiteAnalytics measurementId={analyticsId} />
       </body>
     </html>

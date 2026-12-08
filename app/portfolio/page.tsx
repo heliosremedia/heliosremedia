@@ -1,3 +1,4 @@
+import { portfolioPageSize, portfolioPageCount, portfolioPagePath, requestedPortfolioPage } from "@/lib/portfolio-pagination";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,7 +31,22 @@ import FeaturedProjectCarousel, { type FeaturedProjectCard } from "./FeaturedPro
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> { const settings = await getSiteSettings(); return buildPageMetadata({ title: "Portfolio | Helios Real Estate Media", description: "Explore photography, cinematic films, aerial media, agent branding, and social content created by Helios Real Estate Media.", path: "/portfolio", settings }); }
+export async function generateMetadata({ searchParams }: PortfolioPageProps): Promise<Metadata> {
+  const [settings, params] = await Promise.all([getSiteSettings(), searchParams]);
+  const requested = requestedPortfolioPage(params.page);
+  let page = 1;
+  if (!params.service && requested > 1) {
+    const workspaceId = await getPublicWorkspaceId();
+    const count = await prisma.project.count({ where: { workspaceId, status: "PUBLISHED" } });
+    page = Math.min(requested, portfolioPageCount(count));
+  }
+  return buildPageMetadata({
+    title: "Portfolio | Helios Real Estate Media",
+    description: "Explore photography, cinematic films, aerial media, agent branding, and social content created by Helios Real Estate Media.",
+    path: portfolioPagePath(page),
+    settings,
+  });
+}
 
 type PortfolioPageProps = {
   searchParams: Promise<{
@@ -48,7 +64,7 @@ export default async function PortfolioPage({
 }: PortfolioPageProps) {
   const { service: requestedService, page: requestedPage } = await searchParams;
   const serviceSlug = getServiceParam(requestedService);
-  const pageNumber = Math.max(1, Number.parseInt(getServiceParam(requestedPage), 10) || 1);
+  const pageNumber = requestedPortfolioPage(requestedPage);
 
   const workspaceId = await getPublicWorkspaceId();
   const [portfolioSettings, configuredFeaturedOrder] = await Promise.all([getPortfolioDiscoverySettings(workspaceId), getFeaturedProjectOrder(workspaceId)]);
@@ -272,8 +288,8 @@ export default async function PortfolioPage({
     return 0;
   });
   const featuredProjects = sortedProjects.filter((project) => isActivelyFeatured(project)).slice(0, 6);
-  const pageSize = 18;
-  const totalPages = Math.max(1, Math.ceil(sortedProjects.length / pageSize));
+  const pageSize = portfolioPageSize;
+  const totalPages = portfolioPageCount(sortedProjects.length);
   const currentPage = Math.min(pageNumber, totalPages);
   const displayedProjects = sortedProjects.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageProjects = displayedProjects;
