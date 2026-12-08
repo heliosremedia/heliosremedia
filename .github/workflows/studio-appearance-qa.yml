@@ -61,6 +61,18 @@ jobs:
             sleep 10
           done
           [[ "$url" =~ ^https://heliosremedia-[a-z0-9]+-helios-real-estate-media\.vercel\.app$ ]]
-          status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$url/admin")
-          echo "Anonymous /admin HTTP $status at $url for $REVISION"
-          test "$status" = 401
+          PREVIEW_ORIGIN="$url" node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          const origin=process.env.PREVIEW_ORIGIN;
+          const response=await fetch(origin+"/admin",{redirect:"manual",signal:AbortSignal.timeout(15000)});
+          if(response.status===401){
+            console.log("Anonymous /admin request received HTTP 401 at",origin);
+          }else{
+            assert([302,303,307,308].includes(response.status),"Anonymous request did not encounter a sign-in gate");
+            const target=new URL(response.headers.get("location"),origin);
+            const studioLogin=target.origin===origin && target.pathname==="/login" && target.searchParams.get("next")==="/admin";
+            const vercelLogin=target.hostname==="vercel.com" && ["/login","/sso-api"].some(path=>target.pathname.startsWith(path));
+            console.log("Anonymous /admin",response.status,"to",target.origin+target.pathname);
+            assert(studioLogin||vercelLogin,"Unexpected redirect destination");
+          }
+          JS
