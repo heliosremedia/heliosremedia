@@ -308,7 +308,7 @@ export default async function PortfolioPage({
       href: selectedService ? `/portfolio/${project.slug}?from=${encodeURIComponent(selectedService.slug)}#${mediaIntentAnchor(selectedService.slug)}` : `/portfolio/${project.slug}`,
       location: project.locationLabel || [project.city, project.state].filter(Boolean).join(", ") || project.propertyType || "Helios project",
       imageUrl: imageStorageKey ? getPublicAssetUrl(imageStorageKey) : videoMedia?.thumbnailUrl || "",
-      imageAlt: image?.altText || image?.originalFilename || firstVideo?.altText || firstVideo?.originalFilename || project.title,
+      imageAlt: image?.altText || (!imageStorageKey && firstVideo?.altText) || project.title,
       badges,
     };
   });
@@ -453,9 +453,7 @@ export default async function PortfolioPage({
                   : firstVideo?.mediaCategory === "VERTICAL_REEL");
               const imageAlt =
                 image?.altText ||
-                image?.originalFilename ||
-                firstVideo?.altText ||
-                firstVideo?.originalFilename ||
+                (!imageStorageKey && firstVideo?.altText) ||
                 project.title;
 
               return (
