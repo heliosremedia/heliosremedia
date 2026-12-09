@@ -161,3 +161,12 @@ test("prior-week order remains a single open film after Monday midnight Mountain
   assert.equal(productionWorkload(data,day),0);
   assert.deepEqual(attentionQueue(data),[]);
 });
+
+test("tomorrow counts distinct verified sites across Mountain midnight",async()=>{
+  const {sitesDueTomorrow}=await import("./owner-dashboard-core.ts");
+  const {commitments}=ownerDashboardFixture("tomorrow");
+  assert.equal(sitesDueTomorrow(commitments,mountainTime(new Date("2026-12-08T06:59:59Z")).day),"1");
+  assert.equal(sitesDueTomorrow(commitments,mountainTime(new Date("2026-12-08T07:00:00Z")).day),"0");
+  assert.equal(sitesDueTomorrow(ownerDashboardFixture("overnight").commitments,"2026-12-08"),"Unverified · partial");
+  assert.equal(sitesDueTomorrow({state:"stale",value:[]},"2026-12-08"),"Stale");
+});

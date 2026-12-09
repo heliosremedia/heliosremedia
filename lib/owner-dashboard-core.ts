@@ -131,3 +131,18 @@ export function productionWorkload(data:OwnerDashboard, day:string){
   }
   return sites.size;
 }
+
+export function sitesDueTomorrow(commitments:OwnerDashboard["commitments"], day:string):string {
+  if(commitments.state==="stale")return "Stale";
+  if(!commitments.value)return "Unavailable";
+  const tomorrow=daysFrom(day,1);
+  const sites=new Set<number>();
+  let partial=commitments.state==="partial";
+  for(const row of commitments.value){
+    if(!row.tasks.some(task=>task.dueDay===tomorrow))continue;
+    if(row.siteId)sites.add(row.siteId);
+    else partial=true;
+  }
+  if(!partial)return String(sites.size);
+  return sites.size ? `${sites.size}+ · partial` : "Unverified · partial";
+}

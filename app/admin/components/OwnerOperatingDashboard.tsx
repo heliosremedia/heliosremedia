@@ -1,15 +1,15 @@
 import {dueLabel} from "@/lib/owner-commitments";
 import Link from "next/link";
 import { type Attention, type OwnerDashboard, type ScheduleVisit, type Source,
-  daysFrom, productionWorkload, attentionQueue, localClock, scheduleForDay } from "@/lib/owner-dashboard-core";
+  daysFrom, sitesDueTomorrow, productionWorkload, attentionQueue, localClock, scheduleForDay } from "@/lib/owner-dashboard-core";
 import styles from "./owner-operating-dashboard.module.css";
 
 const shortDay = new Intl.DateTimeFormat("en-US", {weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 const businessDate = (date:string) => shortDay.format(new Date(`${date}T12:00:00Z`));
 const priorities = ["Urgent", "Needs action", "Your review", "Coming up"] as const;
 
-function CountCard({label, count, sources, period, empty, href}:{
-  label:string;count:number;sources:Source<unknown>[];period:string;empty:string;href:string;
+function CountCard({label, count, sources, period, empty, href, secondary}:{
+  label:string;count:number;sources:Source<unknown>[];period:string;empty:string;href:string;secondary?:string;
 }){
   const complete=sources.every(source=>source.state==="ready");
   const current=sources.some(source=>source.state==="ready" || source.state==="partial");
@@ -19,6 +19,7 @@ function CountCard({label, count, sources, period, empty, href}:{
     <span className={styles.metricTitle}>{label}<span className={styles.chevron} aria-hidden="true"/></span>
     <strong className={styles.metricNumber}>{value}</strong>
     <span className={styles.metricPeriod}>{period}</span>
+    {secondary && <span className={styles.metricPeriod}>{secondary}</span>}
     {status && <span className={styles.metricStatus}>{status}</span>}
   </a>;
 }
@@ -71,7 +72,7 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
     </header>
     <nav className={styles.metrics} aria-label="Owner dashboard summaries">
       <CountCard label="Today’s Shoots" count={today.length} sources={[data.schedule]} period={businessDate(day)+" · MT"} empty="No visits booked" href="#today-shoots"/>
-      <CountCard label="Production & Client Commitments" count={productionWorkload(data,day)} sources={[data.commitments,data.production]} period="Jobs due, overdue or held · today" empty="No jobs need action" href="#commitments"/>
+      <CountCard label="Production & Client Commitments" count={productionWorkload(data,day)} sources={[data.commitments,data.production]} period="Jobs due, overdue or held · today" empty="" secondary={`Due tomorrow · ${sitesDueTomorrow(data.commitments,day)}`} href="#commitments"/>
       <CountCard label="New Inquiries" count={data.leads.value?.length||0} sources={[data.leads]} period={"Awaiting reply · "+businessDate(day)} empty="Inbox clear" href="#inquiry-records"/>
       <CountCard label="New Bookings" count={data.bookings.value?.length||0} sources={[data.bookings]} period={businessDate(monday)+" – "+businessDate(daysFrom(monday,6))+" MT"} empty="None booked this week" href="#booking-records"/>
     </nav>

@@ -5,7 +5,7 @@ import { attentionQueue } from "@/lib/owner-dashboard-core";
 import OwnerOperatingDashboard from "./OwnerOperatingDashboard";
 
 export default function OwnerDashboardPreview({query,preview}:{query:{scenario?:string;record?:string};preview:string}) {
-  const scenario=query.scenario==="overnight"||query.scenario==="return"||query.scenario==="quiet"||query.scenario==="unavailable"?query.scenario:"busy";
+  const scenario=query.scenario==="tomorrow"||query.scenario==="overnight"||query.scenario==="return"||query.scenario==="quiet"||query.scenario==="unavailable"?query.scenario:"busy";
   const data=ownerDashboardFixture(scenario);
   if(query.record){
     const row=[...attentionQueue(data),...(data.production.value||[]),...(data.leads.value||[])].find(item=>item.id===query.record);
@@ -31,7 +31,7 @@ export default function OwnerDashboardPreview({query,preview}:{query:{scenario?:
     <footer className="space-y-3">
       <p>Owner dashboard preview with synthetic data</p>
       <nav className="flex flex-wrap gap-2" aria-label="Preview scenarios">
-        {[["busy","Busy day"],["return","Return awaiting agent"],["overnight","Overnight open film"],["quiet","Quiet day"],["unavailable","Failed and stale sources"]].map(([id,label])=>
+        {[["busy","Busy day"],["tomorrow","Due tomorrow"],["return","Return awaiting agent"],["overnight","Overnight open film"],["quiet","Quiet day"],["unavailable","Failed and stale sources"]].map(([id,label])=>
           <Link className="admin-btn-secondary" key={id} href={`${preview}?scenario=${id}`} aria-current={id===scenario?"page":undefined}>{label}</Link>)}
       </nav>
     </footer>

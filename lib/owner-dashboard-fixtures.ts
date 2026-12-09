@@ -33,7 +33,11 @@ export function ownerDashboardFixture(scenario:string):OwnerDashboard {
     leads:{state:"stale",note:"Inquiry list last checked yesterday.",value:[]},
     website:{state:"stale",note:"The last website check is stale.",value:[]},
   };
-  const released={id:"sample-delivery",property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
+  const released={id:"sample-delivery",siteId:102,property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
+  if(scenario==="tomorrow")return {...blank,commitments:{state:"ready",value:[
+    {...released,tasks:[{label:"Showcase Film",staffId:1,dueDay:"2026-12-08"}]},
+    {...released,id:"second-order",tasks:[{label:"2D tour",staffId:2,dueDay:"2026-12-08"}]},
+  ]}};
   if(scenario==="return")return {...blank,schedule:{state:"ready",value:[visit(102,525,released.property,[1])]},
     commitments:{state:"partial",note:"No verified client notices.",value:[released,{id:"sample-return",property:"Example Ridge",href:"/admin/production-status/209",media:[],tasks:[{label:"Return visit awaiting agent confirmation",staffId:0}]}]}};
   return {...blank,bookings:{state:"ready",value:[{id:103,property:"450 Alpine Court",day:"2026-12-07"}]},commitments:{state:"partial",note:"Verified appointment orders only.",value:[{...released,media:["Photos visible on released site"],tasks:[{label:"Showcase Film",staffId:1},{label:"2D tour",staffId:2,dueDay:"2026-12-08"}]}]},schedule:{state:"ready",value:[
