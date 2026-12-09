@@ -77,12 +77,17 @@ async function ownerPay(actor:OwnerSource):Promise<{pay:Source<Attention[]>;staf
 }
 
 export function verifiedInquiryScope(workspaceId:string):Prisma.InquiryWhereInput {
+  const recordedOwner = { action:"INQUIRY_CREATED", metadata:{path:["siteWorkspaceId"], equals:workspaceId} };
+  const anyRecordedOwner = { action:"INQUIRY_CREATED", metadata:{path:["siteWorkspaceId"], string_starts_with:""} };
   return {OR:[
-    {assignedTo:{workspaceId}},
-    {assignedToId:null,referralSubmissions:{
-      some:{campaign:{createdBy:{workspaceId}}},
-      every:{campaign:{createdBy:{workspaceId}}},
-    }},
+    {activities:{some:recordedOwner}},
+    {activities:{none:anyRecordedOwner}, OR:[
+      {assignedTo:{workspaceId}},
+      {assignedToId:null,referralSubmissions:{
+        some:{campaign:{createdBy:{workspaceId}}},
+        every:{campaign:{createdBy:{workspaceId}}},
+      }},
+    ]},
   ]};
 }
 

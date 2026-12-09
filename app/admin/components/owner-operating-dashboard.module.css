@@ -72,3 +72,6 @@
 .root :is(h2,[tabindex="-1"]) { scroll-margin-top:6rem; }
 @media(max-width:1000px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:480px){.metrics{gap:.5rem}.metric{padding:.8rem;grid-template-rows:3.5em auto minmax(2.7em,auto) 1.2em}.metricTitle{font-size:.87rem}.recordLists{grid-template-columns:1fr;gap:0}}
+
+.header .dateEyebrow { color: var(--studio-appearance-active); font-size: .68rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+.header h1 { font-size: clamp(1.35rem, 2vw, 1.85rem); margin-top: .2rem; }

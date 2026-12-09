@@ -65,7 +65,10 @@ export default function OwnerOperatingDashboard({data}:{data:OwnerDashboard}) {
     ...(data.studioAlerts && {"Studio alerts": data.studioAlerts}),
   };
   return <div className={styles.root}>
-    <h1 className="sr-only">Owner dashboard</h1>
+    <header className={styles.header}>
+      <div><p className={styles.dateEyebrow}>{businessDate(day)} · Mountain Time</p>
+        <h1>Owner dashboard</h1></div>
+    </header>
     <nav className={styles.metrics} aria-label="Owner dashboard summaries">
       <CountCard label="Today’s Shoots" count={today.length} sources={[data.schedule]} period={businessDate(day)+" · MT"} empty="No visits booked" href="#today-shoots"/>
       <CountCard label="Production & Client Commitments" count={productionWorkload(data,day)} sources={[data.commitments,data.production]} period="Jobs due, overdue or held · today" empty="No jobs need action" href="#commitments"/>

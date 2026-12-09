@@ -33,6 +33,8 @@ try {
         try { await option.waitFor({timeout:1000}); }
         catch { await trigger.click(); }
         await option.click();
+        const eyebrow=page.getByText(/Mountain Time$/).filter({visible:true}).first();
+        assert.equal(await eyebrow.evaluate(el=>getComputedStyle(el).color),theme==="Day"?"rgb(154, 64, 13)":"rgb(240, 138, 76)");
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         const cards=page.getByRole("navigation",{name:"Owner dashboard summaries"}).getByRole("link");
         assert.equal(await cards.count(),4);
