@@ -22,14 +22,15 @@
     "@prisma/client": "^7.8.0",
     "motion": "^12.42.2",
     "next": "16.2.10",
+    "pdf-lib": "^1.17.1",
     "pdfkit": "^0.20.2",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "resend": "^6.18.1",
     "sanitize-html": "^2.17.6",
-    "tus-js-client": "^4.3.1",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "tus-js-client": "^4.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

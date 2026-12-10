@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import * as campaignPdf from "./client-communications/campaign-pdf.ts";
 import * as feedback from "./feedback.ts";
 import * as personalization from "./client-communications/personalization.ts";
 import * as bounce from "./client-communications/bounce-core.ts";
@@ -27,7 +28,7 @@ function harness() {
   campaign.recipients[3].client.emailSubscribed = false;
   campaign.recipients[4].client.groupMemberships = [{ group: { systemKey: "BOUNCED_BACK:helios" } }];
   campaign.recipients[5].client.normalizedEmail = "new@example.com";
-  const calls = { batches: [] as any[], members: [] as any[], updates: [] as any[], preferenceChecks: [] as string[], tokens: [] as any[] };
+  const calls = { singles: [] as any[], batches: [] as any[], members: [] as any[], updates: [] as any[], preferenceChecks: [] as string[], tokens: [] as any[] };
   const stale: any[] = [];
   const db: any = {
     emailCampaign: {
@@ -53,6 +54,8 @@ function harness() {
     "./email": { renderCampaignEmail: (input: any) => input.body, sendCampaignBatch: async (input: any) => {
       calls.batches.push(input); return input.messages.map((_: any, index: number) => ({ id: `provider-${index}` }));
     } },
+    "./campaign-pdf": campaignPdf,
+    "./providers/resend": { sendEmail: async (input: any) => { calls.singles.push(input); return { messageId: "pdf-provider-id" }; } },
     "./personalization": personalization,
     "./preferences": { addressIsMarketingEligible: async (email: string) => { calls.preferenceChecks.push(email); return email !== "suppressed@example.com"; },
       createPreferenceToken: async (input: unknown) => { calls.tokens.push(input); return "stable-unsubscribe-token"; } },
@@ -125,4 +128,16 @@ test("a crash after every acceptance was recorded finalizes Feedback without res
   assert.equal(calls.updates[0].data.scheduleError, null);
   assert.equal(calls.updates.some((call) => call.data.status === "SCHEDULED"), false);
   assert.equal(calls.batches.length, 0);
+});
+
+test("PDF delivery sends private bytes only to eligible workspace recipients and records acceptance", async () => {
+  const { api, campaign, calls } = harness();
+  campaign.selection = {};
+  campaign.pdf = { filename: "sample.pdf", content: Buffer.from("fixture"), workspaceId: "helios" };
+  await api.processEmailCampaign(campaign.id);
+  assert.equal(calls.batches.length, 0);
+  assert.equal(calls.singles.length, 1);
+  assert.equal(calls.singles[0].subject, "Hi eligible");
+  assert.deepEqual(calls.singles[0].attachments, [{ filename: "sample.pdf", content: "Zml4dHVyZQ==", contentType: "application/pdf" }]);
+  assert.equal(campaign.recipients[0].providerMessageId, "pdf-provider-id");
 });

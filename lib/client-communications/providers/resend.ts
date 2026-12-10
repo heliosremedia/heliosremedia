@@ -136,6 +136,7 @@ export async function sendEmail(input: {
   replyTo?: string | null;
   unsubscribeUrl?: string;
   singleAttempt?: boolean;
+  campaignId?: string;
   attachments?: { filename: string; content: string; contentType: string }[];
 }) {
   const config = configuredClient();
@@ -148,6 +149,7 @@ export async function sendEmail(input: {
     subject: input.subject,
     html: input.html,
     attachments: input.attachments,
+    tags: input.campaignId ? [{ name: "campaign_id", value: resendTagValue(input.campaignId) }] : undefined,
     headers: input.unsubscribeUrl ? oneClickUnsubscribeHeaders(input.unsubscribeUrl) : undefined,
   }, input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined), metadata, input.singleAttempt ? 1 : 3);
   if (!response.data?.id) {

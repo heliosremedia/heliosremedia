@@ -9,10 +9,14 @@ import { addressIsMarketingEligible, createPreferenceToken } from "./preferences
 import { getSiteUrl } from "@/lib/site";
 import { bouncedBackSystemKey } from "./bounce-core";
 
+import { providerPdf } from "./campaign-pdf";
+import { sendEmail } from "./providers/resend";
+
 export async function processEmailCampaign(campaignId: string) {
   const campaign = await prisma.emailCampaign.findUnique({
     where: { id: campaignId },
     include: {
+      pdf: true,
       createdBy: { select: { workspaceId: true } },
       recipients: { include: { client: { include: { groupMemberships: { include: { group: true } } } } }, orderBy: { createdAt: "asc" } },
     },
@@ -25,16 +29,18 @@ export async function processEmailCampaign(campaignId: string) {
   const feedbackWorkspaceValid = !feedback || (typeof feedback.workspaceId === "string" && feedback.workspaceId === campaign.createdBy.workspaceId);
   let sent = campaign.recipients.filter((recipient) => recipient.status === "SENT").length;
   const pending = campaign.recipients.filter((recipient) => recipient.status !== "SENT" && recipient.status !== "SKIPPED");
-  for (let index = 0; index < pending.length; index += 100) {
-    const candidates = pending.slice(index, index + 100);
+  const batchSize = campaign.pdf ? 1 : 100;
+  for (let index = 0; index < pending.length; index += batchSize) {
+    const candidates = pending.slice(index, index + batchSize);
     // Feedback snapshots are tenant-scoped again at dispatch.
-    const feedbackMemberIds = feedback && feedbackWorkspaceValid ? new Set((await prisma.communicationClientWorkspace.findMany({
-      where: { workspaceId: feedback.workspaceId, clientId: { in: candidates.map((recipient) => recipient.clientId) } },
+    const feedbackMemberIds = (feedback || campaign.pdf) && feedbackWorkspaceValid ? new Set((await prisma.communicationClientWorkspace.findMany({
+      where: { workspaceId: campaign.createdBy.workspaceId, clientId: { in: candidates.map((recipient) => recipient.clientId) } },
       select: { clientId: true },
     })).map((membership) => membership.clientId)) : null;
     const eligibility = await Promise.all(candidates.map(async (recipient) => ({
       recipient,
       eligible:
+        (!campaign.pdf || (campaign.pdf.workspaceId === campaign.createdBy.workspaceId && feedbackMemberIds?.has(recipient.clientId) === true && recipient.client.normalizedEmail === recipient.email.trim().toLowerCase())) &&
         feedbackWorkspaceValid &&
         (!feedback || (feedbackMemberIds?.has(recipient.clientId) === true && recipient.client.normalizedEmail === recipient.email.trim().toLowerCase())) &&
         !recipient.client.archivedAt &&
@@ -85,7 +91,13 @@ export async function processEmailCampaign(campaignId: string) {
           unsubscribeUrl: `${getSiteUrl()}/api/unsubscribe?token=${encodeURIComponent(tokens[offset])}`,
         };
       });
-      const result = await sendCampaignBatch({
+      const result = campaign.pdf ? [{ id: (await sendEmail({
+        ...messages[0],
+        source: "campaign",
+        campaignId: campaign.id,
+        attachments: [providerPdf(campaign.pdf)],
+        idempotencyKey: `campaign-pdf/${campaign.id}/${batch[0].id}`,
+      })).messageId }] : await sendCampaignBatch({
         campaignId: campaign.id,
         source: "campaign",
         // Feedback content/snapshots cannot change once processing begins. Keep this attempt stable.

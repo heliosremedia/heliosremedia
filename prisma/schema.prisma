@@ -2537,7 +2537,17 @@ model ClientSyncRun {
   @@index([workspaceId, providerKey, startedAt])
 }
 
+model CampaignPdf {
+  campaignId  String @id
+  campaign    EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  workspaceId String
+  filename    String
+  size        Int
+  content     Bytes
+}
+
 model EmailCampaign {
+  pdf CampaignPdf?
   id String @id @default(cuid())
 
   subject             String

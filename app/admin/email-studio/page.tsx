@@ -43,11 +43,11 @@ export default async function EmailStudioPage({ searchParams }: { searchParams: 
       where: { createdBy: { workspaceId: session.workspaceId }, id: { notIn: feedbackCampaignIds.map(({ id }) => id) } },
       take: 25,
       orderBy: { createdAt: "desc" },
-      select: { id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, status: true, recipientMode: true, selection: true, recipientCount: true, sentCount: true, failedCount: true, createdAt: true, sentAt: true, scheduledAt: true, scheduledTimeZone: true, rowVersion: true, createdBy: { select: { displayName: true } }, recipients: { select: { id: true, status: true, providerMessageId: true, events: { select: { eventType: true } } } } },
+      select: { pdf: { select: { filename: true, size: true, workspaceId: true } }, id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, status: true, recipientMode: true, selection: true, recipientCount: true, sentCount: true, failedCount: true, createdAt: true, sentAt: true, scheduledAt: true, scheduledTimeZone: true, rowVersion: true, createdBy: { select: { displayName: true } }, recipients: { select: { id: true, status: true, providerMessageId: true, events: { select: { eventType: true } } } } },
     }),
     campaignId ? prisma.emailCampaign.findFirst({
       where: { id: campaignId, status: "DRAFT", createdById: session.userId, createdBy: { workspaceId: session.workspaceId } },
-      select: { id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, recipientMode: true, selection: true },
+      select: { pdf: { select: { filename: true, size: true, workspaceId: true } }, id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, recipientMode: true, selection: true },
     }) : null,
     Promise.all([
       prisma.resendWebhookEvent.findFirst({
@@ -140,11 +140,11 @@ export default async function EmailStudioPage({ searchParams }: { searchParams: 
         const delivery = communicationMetrics(campaign.recipients.map(recipient => ({ ...recipient, events: recipient.events.map(event => ({ ...event, linkUrl: null })) })));
         const { recipients: _recipients, ...record } = campaign;
         void _recipients;
-        return { ...record, delivery: { delivered: delivery.delivered, accepted: delivery.providerAccepted, failed: delivery.failed, awaitingConfirmation: delivery.awaitingProviderConfirmation }, selection: campaign.selection as { groupIds?: string[]; clientIds?: string[] }, createdAt: campaign.createdAt.toISOString(), sentAt: campaign.sentAt?.toISOString() ?? null, scheduledAt: campaign.scheduledAt?.toISOString() ?? null };
+        return { ...record, pdf: record.pdf?.workspaceId === session.workspaceId ? { filename: record.pdf.filename, size: record.pdf.size } : null, delivery: { delivered: delivery.delivered, accepted: delivery.providerAccepted, failed: delivery.failed, awaitingConfirmation: delivery.awaitingProviderConfirmation }, selection: campaign.selection as { groupIds?: string[]; clientIds?: string[] }, createdAt: campaign.createdAt.toISOString(), sentAt: campaign.sentAt?.toISOString() ?? null, scheduledAt: campaign.scheduledAt?.toISOString() ?? null };
       })}
       canSend={session.role === "OWNER" || session.role === "ADMIN"}
       defaultTestEmail={session.email}
-      initialDraft={initialDraft ? { ...initialDraft, selection: initialDraft.selection as { groupIds?: string[]; clientIds?: string[] } } : null}
+      initialDraft={initialDraft ? { ...initialDraft, pdf: initialDraft.pdf?.workspaceId === session.workspaceId ? { filename: initialDraft.pdf.filename, size: initialDraft.pdf.size } : null, selection: initialDraft.selection as { groupIds?: string[]; clientIds?: string[] } } : null}
     />
   </AdminPageLayout>;
 }

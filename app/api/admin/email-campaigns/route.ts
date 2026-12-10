@@ -11,7 +11,10 @@ import { prisma } from "@/lib/prisma";
 import { bouncedBackSystemKey } from "@/lib/client-communications/bounce-core";
 import { normalizeEmailTemplateKey } from "@/lib/client-communications/email-format";
 
+import { validateCampaignPdf, providerPdf } from "@/lib/client-communications/campaign-pdf";
+
 type Payload = {
+  pdf?: unknown;
   action?: "draft" | "test" | "send" | "schedule";
   draftId?: string;
   subject?: string; previewText?: string; body?: string;
@@ -35,7 +38,7 @@ function cleanHttpsUrl(value: unknown) {
 
 async function authorizedSession() {
   const session = await getAdminSession();
-  return session && ["OWNER", "ADMIN"].includes(session.role) ? session : null;
+  return session?.workspaceId && ["OWNER", "ADMIN"].includes(session.role) ? session : null;
 }
 
 export async function POST(request: Request) {
@@ -43,10 +46,22 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ success: false, error: "Owner or administrator access is required." }, { status: 403 });
   try {
     const input = await request.json() as Payload;
-    if (input.draftId) {
-      const target = await prisma.emailCampaign.findUnique({ where: { id: input.draftId }, select: { selection: true } });
-      if (target && isFeedbackSelection(target.selection)) return NextResponse.json({ success: false, error: "Manage survey reminders from Client Feedback." }, { status: 409 });
+    const draft = input.draftId ? await prisma.emailCampaign.findFirst({
+      where: { id: input.draftId, status: "DRAFT", createdBy: { workspaceId: session.workspaceId } },
+      select: { id: true, rowVersion: true, createdById: true, selection: true, pdf: true },
+    }) : null;
+    if (input.draftId && !draft) return NextResponse.json({ success: false, error: "Draft unavailable. Refresh the composer." }, { status: 409 });
+    if (draft && isFeedbackSelection(draft.selection)) return NextResponse.json({ success: false, error: "Manage survey reminders from Client Feedback." }, { status: 409 });
+    if (draft?.pdf && draft.pdf.workspaceId !== session.workspaceId) return NextResponse.json({ success: false, error: "Attachment unavailable." }, { status: 403 });
+    let pdf;
+    try {
+      if (input.pdf === "saved" && !draft?.pdf) throw new Error("Saved PDF unavailable. Select the file again.");
+      pdf = input.pdf === "saved" || input.pdf === undefined ? draft?.pdf : input.pdf === null ? null : await validateCampaignPdf(input.pdf);
+    } catch (error) {
+      return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Invalid PDF." }, { status: 400 });
     }
+    const storedPdf = pdf ? { filename: pdf.filename, content: pdf.content, size: pdf.size, workspaceId: session.workspaceId } : null;
+    const createPdf = storedPdf ? { create: storedPdf } : undefined;
     const subject = cleanText(input.subject, 160);
     const previewText = cleanText(input.previewText, 180);
     const body = cleanText(input.body, 20_000);
@@ -72,12 +87,11 @@ export async function POST(request: Request) {
       const groupIds = [...new Set((input.groupIds ?? []).filter((value): value is string => typeof value === "string"))];
       const clientIds = [...new Set((input.clientIds ?? []).filter((value): value is string => typeof value === "string"))];
       const selection = { groupIds, clientIds };
-      const existing = input.draftId ? await prisma.emailCampaign.findFirst({
-        where: { id: input.draftId, status: "DRAFT", createdById: session.userId }, select: { id: true },
-      }) : null;
+      const existing = draft?.createdById === session.userId ? draft : null;
+      const updatePdf = storedPdf ? { upsert: { create: storedPdf, update: storedPdf } } : existing?.pdf ? { delete: true } : undefined;
       const campaign = existing
-        ? await prisma.emailCampaign.update({ where: { id: existing.id }, data: { subject: subject || "Untitled email", previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt || null : null, imageCaption, imageLink, recipientMode: mode, selection, rowVersion: { increment: 1 } } })
-        : await prisma.emailCampaign.create({ data: { subject: subject || "Untitled email", previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt || null : null, imageCaption, imageLink, status: "DRAFT", recipientMode: mode, selection, recipientCount: 0, createdById: session.userId } });
+        ? await prisma.emailCampaign.update({ where: { id: existing.id, status: "DRAFT", rowVersion: existing.rowVersion }, data: { pdf: updatePdf, subject: subject || "Untitled email", previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt || null : null, imageCaption, imageLink, recipientMode: mode, selection, rowVersion: { increment: 1 } } })
+        : await prisma.emailCampaign.create({ data: { pdf: createPdf, subject: subject || "Untitled email", previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt || null : null, imageCaption, imageLink, status: "DRAFT", recipientMode: mode, selection, recipientCount: 0, createdById: session.userId } });
       await recordAuditEvent({
         actorId: session.userId, actorEmail: session.email, action: existing ? "EMAIL_CAMPAIGN_DRAFT_UPDATED" : "EMAIL_CAMPAIGN_DRAFT_SAVED",
         entityType: "EmailCampaign", entityId: campaign.id, summary: `Email draft "${campaign.subject}" saved.`,
@@ -104,6 +118,7 @@ export async function POST(request: Request) {
       };
       const personalized = renderPersonalizedEmail({ subject, previewText, body, recipient: profile });
       await sendTestCampaign({
+        attachments: pdf ? [providerPdf(pdf)] : undefined,
         to: testEmail,
         subject: personalized.subject,
         html: renderCampaignEmail({ body: personalized.body, previewText: personalized.previewText, unsubscribeToken: "test-preview-disabled", templateKey, imageUrl, imageAlt, imageCaption, imageLink }),
@@ -151,10 +166,16 @@ export async function POST(request: Request) {
     if (!["send", "schedule"].includes(input.action ?? "")) {
       return NextResponse.json({ success: false, error: "Choose Send Now or Schedule Email." }, { status: 400 });
     }
+    if (pdf) {
+      const memberCount = await prisma.communicationClientWorkspace.count({
+        where: { workspaceId: session.workspaceId, clientId: { in: unique.map(client => client.id) } },
+      });
+      if (memberCount !== unique.length) return NextResponse.json({ success: false, error: "Every PDF recipient must belong to this workspace. Review the audience." }, { status: 400 });
+    }
     const status = input.action === "schedule" ? "SCHEDULED" : "PROCESSING";
     const campaign = await prisma.emailCampaign.create({
       data: {
-        subject, previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt : null, imageCaption, imageLink, status, recipientMode: mode,
+        pdf: createPdf, subject, previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt : null, imageCaption, imageLink, status, recipientMode: mode,
         selection: { groupIds, clientIds }, recipientCount: unique.length, createdById: session.userId,
         scheduledAt, scheduledTimeZone: scheduledAt ? timeZone : null,
         scheduledById: scheduledAt ? session.userId : null,
@@ -185,13 +206,14 @@ export async function POST(request: Request) {
       message: `${completed.sentCount} email${completed.sentCount === 1 ? "" : "s"} sent${completed.failedCount ? `; ${completed.failedCount} failed` : ""}.`,
     }, { status: completed.sentCount ? 200 : 502 });
   } catch (error) {
-    console.error("Unable to process email campaign:", error);
+    // ORM errors can include arguments containing private attachment bytes.
+    console.error("Unable to process email campaign", error instanceof Error ? error.name : "UnknownError");
     if (error instanceof EmailDeliveryError) {
       return NextResponse.json(
         { success: false, code: error.code, error: error.message },
         { status: error.code === "EMAIL_PROVIDER_NOT_CONFIGURED" ? 503 : 502 },
       );
     }
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "The campaign could not be processed." }, { status: 500 });
+    return NextResponse.json({ success: false, error: "The campaign could not be processed. Refresh the draft and try again." }, { status: 500 });
   }
 }
