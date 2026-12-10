@@ -1,0 +1,27 @@
+name: Email Studio PDF recovery
+on:
+  pull_request:
+    paths:
+      - 'app/api/admin/email-campaigns/**'
+      - 'app/api/cron/email-campaigns/**'
+      - 'lib/client-communications/pdf-*.ts'
+      - 'scripts/tests/pdf-dispatch.test.mts'
+      - 'prisma/migrations/20261210140000_pdf_campaign_dispatch/**'
+      - '.github/workflows/email-studio-pdf-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+        env:
+          DIRECT_URL: postgresql://fixture:fixture@localhost/fixture
+      - run: node --experimental-strip-types --test scripts/tests/pdf-dispatch.test.mts lib/feedback-delivery.test.ts lib/feedback-server.test.ts lib/client-communications/campaign-pdf.test.ts lib/client-communications/email-campaigns.test.ts
