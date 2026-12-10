@@ -12,14 +12,14 @@ function actions(confirmed=true,success=true) {
  const state:any={composerRequest:0,history:[campaign],subject:"Unsaved content",previewText:"",body:"",draftId:"other",message:null,busy:null};
  const calls:any[]=[];let resolveFetch:(value:any)=>void=()=>{};
  const context:any={subject:state.subject,previewText:"",body:"",draftId:"other",window:{confirm:()=>confirmed,scrollTo(){}},normalizeEmailTemplateKey:(v:any)=>v,restoreCampaignImage(){},fetch:(url:string,init:any)=>{calls.push({url,init});return new Promise(resolve=>{resolveFetch=resolve;});}};
- for(const name of ["Subject","PreviewText","Body","TemplateKey","Mode","GroupIds","ClientIds","DraftId","ViewingCampaign","Message","Busy","History","ComposerRequest"])context[`set${name}`]=(value:any)=>{const key=name[0].toLowerCase()+name.slice(1);state[key]=typeof value==="function"?value(state[key]):value;};
+ for(const name of ["Subject","PreviewText","Body","TemplateKey","Mode","GroupIds","ClientIds","DraftId","DraftVersion","ViewingCampaign","Message","Busy","History","ComposerRequest"])context[`set${name}`]=(value:any)=>{const key=name[0].toLowerCase()+name.slice(1);state[key]=typeof value==="function"?value(state[key]):value;};
  const compiled=ts.transpileModule(actionSource("resumeDraft")+"\n"+actionSource("manageCampaign"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
  vm.runInNewContext(compiled,context);
  return {state,calls,resume:()=>context.resumeDraft(campaign),manage:(action:string)=>context.manageCampaign(campaign,action),finish(){resolveFetch({ok:success,json:async()=>success?{success:true}:{success:false,error:"Synthetic server rejection"}});}};
 }
 test("Resume Draft requests composer only after confirming content replacement, without sending",()=>{
  const cancelled=actions(false);cancelled.resume();assert.equal(cancelled.state.composerRequest,0);assert.equal(cancelled.state.subject,"Unsaved content");assert.equal(cancelled.calls.length,0);
- const approved=actions();approved.resume();assert.equal(approved.state.composerRequest,1);assert.equal(approved.state.subject,campaign.subject);assert.equal(approved.state.draftId,campaign.id);assert.match(approved.state.message.text,/Draft reopened/);assert.equal(approved.calls.length,0);
+ const approved=actions();approved.resume();assert.equal(approved.state.composerRequest,1);assert.equal(approved.state.subject,campaign.subject);assert.equal(approved.state.draftId,campaign.id);assert.equal(approved.state.draftVersion,campaign.rowVersion);assert.match(approved.state.message.text,/Draft reopened/);assert.equal(approved.calls.length,0);
 });
 test("scheduled Edit activates composer only after successful versioned mutation",async()=>{
  const cancelled=actions(false);await cancelled.manage("edit");assert.equal(cancelled.calls.length,0);assert.equal(cancelled.state.composerRequest,0);
