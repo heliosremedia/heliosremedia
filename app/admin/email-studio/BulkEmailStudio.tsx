@@ -74,6 +74,7 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaLoading, setMediaLoading] = useState(false);
   const [pdf, setPdf] = useState<(PdfInfo & { file?: File }) | null>(initialDraft?.pdf ?? null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [testEmail, setTestEmail] = useState(defaultTestEmail);
   const [previewClientId, setPreviewClientId] = useState("");
@@ -450,14 +451,12 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
             <span className="sr-only" aria-live="polite">{insertedToken ? `Inserted ${insertedToken}` : ""}</span></div></div><textarea id="email-message" ref={bodyRef} value={body} maxLength={20000} onFocus={() => setActiveField("body")} onChange={(event) => setBody(event.target.value)} rows={12} className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm font-normal leading-7 text-white" /><div className="mt-2 flex flex-wrap items-center gap-2"><button type="button" disabled={!body.trim() || busy !== null} onClick={cleanFormatting} className="admin-btn-secondary">Clean Up Formatting</button><button type="button" disabled={body.trim().length < 12 || busy !== null} onClick={formatWithAi} className="admin-btn-secondary">{busy === "format-ai" ? "Formatting…" : "Format with AI"}</button><span className="text-xs text-white/25">Formatting changes presentation, not your message.</span></div></div>
         </div>
         <section className="mt-5 rounded-xl border border-white/[0.08] bg-black/20 p-4" aria-labelledby="campaign-image-title">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><p id="campaign-image-title" className="text-xs uppercase tracking-[0.14em] text-white/35">Email header image <span className="normal-case tracking-normal text-white/20">(optional)</span></p><p className="mt-2 text-xs leading-5 text-white/30">One responsive image appears above the message body for every recipient.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={busy !== null} onClick={() => { setImagePickerOpen(true); void loadMediaImages(); }} className="admin-btn-secondary">Media Library</button><button type="button" disabled={busy !== null} onClick={() => fileInputRef.current?.click()} className="admin-btn-secondary">{busy === "upload-image" ? "Uploading…" : "Upload Image"}</button></div></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p id="campaign-image-title" className="text-xs uppercase tracking-[0.14em] text-white/35">Email media <span className="normal-case tracking-normal text-white/20">(optional)</span></p><p className="mt-2 text-xs leading-5 text-white/30">Header images appear above the message. Attach one PDF up to 2 MiB.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={busy !== null} onClick={() => { setImagePickerOpen(true); void loadMediaImages(); }} className="admin-btn-secondary">Media Library</button><button type="button" disabled={busy !== null} onClick={() => fileInputRef.current?.click()} className="admin-btn-secondary">{busy === "upload-image" ? "Uploading…" : "Upload Image"}</button>
+            <button type="button" disabled={busy !== null} onClick={() => attachmentInputRef.current?.click()} className="admin-btn-secondary">Upload Attachment</button>
+          </div></div>
           <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadEmailImage(file); }} />
           {imageUrl && <div className="mt-4 grid gap-4 md:grid-cols-[12rem_minmax(0,1fr)]"><div><Image unoptimized src={imageUrl} alt={imageAlt || "Selected campaign image"} width={1200} height={675} className="aspect-video w-full rounded-lg object-cover" /><button type="button" onClick={() => { setImageUrl(""); setImageAlt(""); setImageCaption(""); setImageLink(""); }} className="mt-2 text-[0.68rem] text-red-200/60 transition hover:text-red-200">Remove image</button></div><div className="grid gap-3"><label className="text-xs text-white/35">Accessibility description <span className="text-red-200/60">required to send</span><input value={imageAlt} maxLength={300} onChange={(event) => setImageAlt(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/35">Caption <span className="text-white/20">(optional)</span><input value={imageCaption} maxLength={500} onChange={(event) => setImageCaption(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/35">Click-through link <span className="text-white/20">(optional HTTPS URL)</span><input type="url" value={imageLink} onChange={(event) => setImageLink(event.target.value)} placeholder="https://" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm text-white" /></label></div></div>}
-        </section>
-        <section aria-labelledby="attachments-title" className="mt-5 rounded-xl border border-white/[0.08] bg-black/20 p-4">
-          <h3 id="attachments-title" className="text-sm">Attachments</h3>
-          <label className="mt-2 block text-xs">Optional PDF · up to 2 MiB
-            <input type="file" accept=".pdf,application/pdf" disabled={busy !== null} className="mt-2 block max-w-full" onChange={(event) => {
+          <input ref={attachmentInputRef} type="file" accept=".pdf,application/pdf" hidden disabled={busy !== null} onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (!file) return;
@@ -467,8 +466,7 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
               }
               setPdf({ filename: file.name, size: file.size, file });
             }} />
-          </label>
-          {pdf && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="break-all">{pdf.filename} · {Math.ceil(pdf.size / 1024)} KiB{pdfNeedsSave ? " · Save the draft before sending or scheduling." : ""}</span><button type="button" disabled={busy !== null} className="admin-btn-secondary" onClick={() => setPdf(null)}>Remove PDF</button></p>}
+          {pdf && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="min-w-0 [overflow-wrap:anywhere]">{pdf.filename} · {Math.ceil(pdf.size / 1024)} KiB</span><button type="button" disabled={busy !== null} className="admin-btn-secondary" onClick={() => setPdf(null)}>Remove PDF</button>{pdfNeedsSave && <span className="text-xs">Save draft to send or schedule.</span>}</p>}
         </section>
       </section>
 
