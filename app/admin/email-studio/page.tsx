@@ -43,11 +43,11 @@ export default async function EmailStudioPage({ searchParams }: { searchParams: 
       where: { createdBy: { workspaceId: session.workspaceId }, id: { notIn: feedbackCampaignIds.map(({ id }) => id) } },
       take: 25,
       orderBy: { createdAt: "desc" },
-      select: { pdf: { select: { filename: true, size: true, workspaceId: true } }, id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, status: true, recipientMode: true, selection: true, recipientCount: true, sentCount: true, failedCount: true, createdAt: true, sentAt: true, scheduledAt: true, scheduledTimeZone: true, rowVersion: true, createdBy: { select: { displayName: true } }, recipients: { select: { id: true, status: true, providerMessageId: true, events: { select: { eventType: true } } } } },
+      select: { rowVersion: true, pdf: { select: { filename: true, size: true, workspaceId: true } }, id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, status: true, scheduleError: true, recipientMode: true, selection: true, recipientCount: true, sentCount: true, failedCount: true, createdAt: true, sentAt: true, scheduledAt: true, scheduledTimeZone: true, createdBy: { select: { displayName: true } }, recipients: { select: { id: true, status: true, providerMessageId: true, events: { select: { eventType: true } } } } },
     }),
     campaignId ? prisma.emailCampaign.findFirst({
       where: { id: campaignId, status: "DRAFT", createdById: session.userId, createdBy: { workspaceId: session.workspaceId } },
-      select: { pdf: { select: { filename: true, size: true, workspaceId: true } }, id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, recipientMode: true, selection: true },
+      select: { rowVersion: true, pdf: { select: { filename: true, size: true, workspaceId: true } }, id: true, subject: true, previewText: true, body: true, templateKey: true, imageUrl: true, imageAlt: true, imageCaption: true, imageLink: true, recipientMode: true, selection: true },
     }) : null,
     Promise.all([
       prisma.resendWebhookEvent.findFirst({

@@ -2538,6 +2538,10 @@ model ClientSyncRun {
 }
 
 model CampaignPdf {
+  submittedVersion Int?
+  leaseToken String?
+  leaseUntil DateTime?
+  nextChunkAt DateTime?
   campaignId  String @id
   campaign    EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   workspaceId String
@@ -2587,6 +2591,10 @@ model EmailCampaign {
 }
 
 model CampaignRecipient {
+  pdfFirstAttemptAt DateTime?
+  pdfRetryAt DateTime?
+  pdfAttempts Int @default(0)
+  pdfEnvelope Json?
   id String @id @default(cuid())
 
   campaignId        String

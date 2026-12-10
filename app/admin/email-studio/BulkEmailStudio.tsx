@@ -12,6 +12,7 @@ type Client = { id: string; firstName: string; lastName: string; displayName: st
 type Group = { id: string; name: string; count: number };
 type PdfInfo = { filename: string; size: number };
 type Campaign = {
+  scheduleError?: string | null;
   pdf?: PdfInfo | null;
   id: string; subject: string; previewText: string | null; body: string; templateKey: string; status: string;
   imageUrl: string | null; imageAlt: string | null; imageCaption: string | null; imageLink: string | null;
@@ -51,17 +52,18 @@ function campaignHistorySummary(campaign: Campaign) {
 export default function BulkEmailStudio({ clients, groups, campaigns, canSend, defaultTestEmail, initialDraft, summary, clientTools, deliveryHealth, showClientTools = canSend }: {
   clients: Client[]; groups: Group[]; campaigns: Campaign[]; canSend: boolean; defaultTestEmail: string;
   summary?: ReactNode; clientTools?: ReactNode; deliveryHealth?: ReactNode; showClientTools?: boolean;
-  initialDraft?: { pdf?: PdfInfo | null; id: string; subject: string; previewText: string | null; body: string; templateKey: string; imageUrl: string | null; imageAlt: string | null; imageCaption: string | null; imageLink: string | null; recipientMode: string; selection: { groupIds?: string[]; clientIds?: string[] } } | null;
+  initialDraft?: { rowVersion: number; pdf?: PdfInfo | null; id: string; subject: string; previewText: string | null; body: string; templateKey: string; imageUrl: string | null; imageAlt: string | null; imageCaption: string | null; imageLink: string | null; recipientMode: string; selection: { groupIds?: string[]; clientIds?: string[] } } | null;
 }) {
   const [composerRequest, setComposerRequest] = useState(0);
-  const [mode, setMode] = useState<Mode>("ALL");
-  const [groupIds, setGroupIds] = useState<string[]>([]);
-  const [clientIds, setClientIds] = useState<string[]>([]);
+  const [mode, setMode] = useState<Mode>((initialDraft?.recipientMode as Mode) ?? "ALL");
+  const [groupIds, setGroupIds] = useState<string[]>(initialDraft?.selection.groupIds ?? []);
+  const [clientIds, setClientIds] = useState<string[]>(initialDraft?.selection.clientIds ?? []);
   const [search, setSearch] = useState("");
   const [subject, setSubject] = useState(initialDraft?.subject || "");
   const [previewText, setPreviewText] = useState(initialDraft?.previewText || "");
   const [body, setBody] = useState(initialDraft?.body || "");
   const [templateKey, setTemplateKey] = useState<EmailTemplateKey>(normalizeEmailTemplateKey(initialDraft?.templateKey));
+  const [draftVersion, setDraftVersion] = useState(initialDraft?.rowVersion);
   const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
   const [imageUrl, setImageUrl] = useState(initialDraft?.imageUrl || "");
   const [imageAlt, setImageAlt] = useState(initialDraft?.imageAlt || "");
@@ -276,20 +278,22 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
           pdf: attachment, action: rescheduling ? "reschedule" : action, draftId, subject, previewText, body, templateKey, imageUrl, imageAlt, imageCaption, imageLink, mode, groupIds, clientIds, testEmail,
           previewClientId: previewClientId || undefined,
           scheduledLocal: scheduleLocal, scheduledTimeZone: scheduleTimeZone,
-          rowVersion: rescheduling?.rowVersion,
+          rowVersion: rescheduling?.rowVersion ?? draftVersion,
         }),
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "The request could not be completed.");
       setMessage({ tone: "ok", text: data.message });
+      if (data.queuedPdf) { window.location.assign(`/admin/email-studio?submitted=${encodeURIComponent(data.campaignId)}#campaign-history`); return; }
       if (action === "draft") {
+        setDraftVersion(data.rowVersion);
         setDraftId(data.campaignId);
         if (pdf) setPdf({ filename: pdf.filename, size: pdf.size });
         const saved: Campaign = {
           pdf: pdf ? { filename: pdf.filename, size: pdf.size } : null, id: data.campaignId, subject: subject || "Untitled email", previewText, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageAlt || null, imageCaption: imageCaption || null, imageLink: imageLink || null, status: "DRAFT", recipientMode: mode,
           selection: { groupIds, clientIds }, recipientCount: 0, sentCount: 0, failedCount: 0,
           createdAt: new Date().toISOString(), sentAt: null, scheduledAt: null, scheduledTimeZone: null,
-          rowVersion: 1, createdBy: { displayName: "You" }, delivery: { accepted: 0, delivered: 0, failed: 0, awaitingConfirmation: 0 },
+          rowVersion: data.rowVersion ?? 1, createdBy: { displayName: "You" }, delivery: { accepted: 0, delivered: 0, failed: 0, awaitingConfirmation: 0 },
         };
         setHistory((current) => [saved, ...current.filter((item) => item.id !== data.campaignId)]);
       }
@@ -334,7 +338,7 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
     setMode(["ALL", "GROUPS", "INDIVIDUALS"].includes(campaign.recipientMode) ? campaign.recipientMode as Mode : "ALL");
     setGroupIds(campaign.selection.groupIds ?? []);
     setClientIds(campaign.selection.clientIds ?? []);
-    setDraftId(campaign.id);
+    setDraftVersion(campaign.rowVersion); setDraftId(campaign.id);
     setViewingCampaign(null);
     setComposerRequest(value => value + 1);
     setMessage({ tone: "ok", text: "Draft reopened in the composer. Review recipients before testing, scheduling, or sending." });
@@ -392,7 +396,7 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
       if (action === "edit") {
         setComposerRequest(value => value + 1);
         setSubject(campaign.subject); setPreviewText(campaign.previewText ?? ""); setBody(campaign.body); setTemplateKey(normalizeEmailTemplateKey(campaign.templateKey)); restoreCampaignImage(campaign);
-        setDraftId(campaign.id);
+        setDraftVersion(campaign.rowVersion); setDraftId(campaign.id);
         setMode(campaign.recipientMode as Mode);
         setGroupIds(campaign.selection.groupIds ?? []); setClientIds(campaign.selection.clientIds ?? []);
       }
@@ -405,10 +409,11 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
     } finally { setBusy(null); }
   }
 
-  const disabled = Boolean(pdf) || !canSend || busy !== null || !subject.trim() || !body.trim() || Boolean(imageUrl && !imageAlt.trim());
+  const pdfNeedsSave = Boolean(pdf && (!draftId || pdf.file || !draftVersion));
+  const disabled = !canSend || busy !== null || !subject.trim() || !body.trim() || Boolean(imageUrl && !imageAlt.trim());
   return <>
       {message && <p role="status" className={`mb-6 rounded-xl border px-5 py-4 text-sm ${message.tone === "ok" ? "border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-200/80" : "border-red-400/20 bg-red-400/[0.06] text-red-200/80"}`}>{message.text}</p>}
-    <EmailStudioTabs clientTools={clientTools} deliveryHealth={deliveryHealth} showClientTools={showClientTools} composerRequest={composerRequest} campaignHistory={<section className="email-studio-history relative z-10 rounded-2xl border border-white/[0.08] bg-[#111] p-6"><AdminCardHeading eyebrow="Campaign records" title="Campaign History" description="Resume drafts, manage scheduled campaigns, or inspect delivered email snapshots." /><div className="mt-5 divide-y divide-white/[0.06]">{history.map((campaign) => <article key={campaign.id} className="py-3 first:pt-0"><div className="flex items-start justify-between gap-3"><p className="email-studio-history-subject line-clamp-2 text-base leading-6 text-white/80">{campaign.subject}</p><span className="email-studio-history-status shrink-0 text-[10px] uppercase tracking-[0.12em] text-white/30">{campaign.status}</span></div><p className="email-studio-history-meta mt-1 text-xs leading-5 text-white/45">{campaignHistorySummary(campaign)} · {new Date(campaign.createdAt).toLocaleDateString()}</p>{campaign.status === "DRAFT" ? <div className="relative z-20 mt-2 flex flex-wrap items-center gap-1"><button type="button" disabled={busy !== null} onClick={() => resumeDraft(campaign)} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] font-medium text-[#e7ddc8]/75 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Resume Draft</button><button type="button" disabled={busy !== null} onClick={() => deleteDraft(campaign)} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-red-200/55 transition hover:bg-red-400/[0.08] hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-40">{busy === `delete:${campaign.id}` ? "Deleting…" : "Delete Draft"}</button></div> : <button type="button" ref={campaign.id === viewingCampaign?.id ? historyTriggerRef : undefined} aria-label={`View campaign: ${campaign.subject}`} onClick={(event)=>{historyTriggerRef.current=event.currentTarget;setViewingCampaign(campaign);}} className="email-studio-history-action mt-2 rounded-md px-2 py-2 text-[0.46rem] text-[#e7ddc8]/65 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)]">View</button>}{campaign.status === "SCHEDULED" && <div className="relative z-20 mt-2 flex flex-wrap gap-1"><button type="button" disabled={busy !== null} onClick={() => openSchedule(campaign)} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-[#e7ddc8]/65 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Reschedule</button><button type="button" disabled={busy !== null} onClick={() => manageCampaign(campaign, "send-now")} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-[#e7ddc8]/65 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Send Now</button><button type="button" disabled={busy !== null} onClick={() => manageCampaign(campaign, "edit")} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-white/40 transition hover:bg-white/[0.07] hover:text-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Edit</button><button type="button" disabled={busy !== null} onClick={() => manageCampaign(campaign, "cancel")} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-red-200/55 transition hover:bg-red-400/[0.08] hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-40">Cancel</button></div>}</article>)}{!history.length && <p className="py-6 text-[0.72rem] text-white/30">No campaigns yet.</p>}</div></section>}>
+    <EmailStudioTabs clientTools={clientTools} deliveryHealth={deliveryHealth} showClientTools={showClientTools} composerRequest={composerRequest} campaignHistory={<section className="email-studio-history relative z-10 rounded-2xl border border-white/[0.08] bg-[#111] p-6"><AdminCardHeading eyebrow="Campaign records" title="Campaign History" description="Resume drafts, manage scheduled campaigns, or inspect delivered email snapshots." /><div className="mt-5 divide-y divide-white/[0.06]">{history.map((campaign) => <article key={campaign.id} className="py-3 first:pt-0"><div className="flex items-start justify-between gap-3"><p className="email-studio-history-subject line-clamp-2 text-base leading-6 text-white/80">{campaign.subject}</p><span className="email-studio-history-status shrink-0 text-[10px] uppercase tracking-[0.12em] text-white/30">{campaign.status}</span></div><p className="email-studio-history-meta mt-1 text-xs leading-5 text-white/45">{campaignHistorySummary(campaign)}{campaign.pdf && campaign.scheduleError ? ` · ${campaign.scheduleError}` : ""} · {new Date(campaign.createdAt).toLocaleDateString()}</p>{campaign.status === "DRAFT" ? <div className="relative z-20 mt-2 flex flex-wrap items-center gap-1"><button type="button" disabled={busy !== null} onClick={() => resumeDraft(campaign)} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] font-medium text-[#e7ddc8]/75 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Resume Draft</button><button type="button" disabled={busy !== null} onClick={() => deleteDraft(campaign)} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-red-200/55 transition hover:bg-red-400/[0.08] hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-40">{busy === `delete:${campaign.id}` ? "Deleting…" : "Delete Draft"}</button></div> : <button type="button" ref={campaign.id === viewingCampaign?.id ? historyTriggerRef : undefined} aria-label={`View campaign: ${campaign.subject}`} onClick={(event)=>{historyTriggerRef.current=event.currentTarget;setViewingCampaign(campaign);}} className="email-studio-history-action mt-2 rounded-md px-2 py-2 text-[0.46rem] text-[#e7ddc8]/65 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)]">View</button>}{campaign.status === "SCHEDULED" && !campaign.pdf && <div className="relative z-20 mt-2 flex flex-wrap gap-1"><button type="button" disabled={busy !== null} onClick={() => openSchedule(campaign)} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-[#e7ddc8]/65 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Reschedule</button><button type="button" disabled={busy !== null} onClick={() => manageCampaign(campaign, "send-now")} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-[#e7ddc8]/65 transition hover:bg-white/[0.07] hover:text-[#e7ddc8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Send Now</button><button type="button" disabled={busy !== null} onClick={() => manageCampaign(campaign, "edit")} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-white/40 transition hover:bg-white/[0.07] hover:text-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--helios-orange)] disabled:opacity-40">Edit</button><button type="button" disabled={busy !== null} onClick={() => manageCampaign(campaign, "cancel")} className="email-studio-history-action rounded-md px-2 py-2 text-[0.46rem] text-red-200/55 transition hover:bg-red-400/[0.08] hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-40">Cancel</button></div>}</article>)}{!history.length && <p className="py-6 text-[0.72rem] text-white/30">No campaigns yet.</p>}</div></section>}>
     <div className="flex min-w-0 flex-col gap-6">{summary}
     <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem]">
     <div className="space-y-6">
@@ -463,13 +468,13 @@ export default function BulkEmailStudio({ clients, groups, campaigns, canSend, d
               setPdf({ filename: file.name, size: file.size, file });
             }} />
           </label>
-          {pdf && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="break-all">{pdf.filename} · {Math.ceil(pdf.size / 1024)} KiB · Draft only. Remove the PDF to send.</span><button type="button" disabled={busy !== null} className="admin-btn-secondary" onClick={() => setPdf(null)}>Remove PDF</button></p>}
+          {pdf && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="break-all">{pdf.filename} · {Math.ceil(pdf.size / 1024)} KiB{pdfNeedsSave ? " · Save the draft before sending or scheduling." : ""}</span><button type="button" disabled={busy !== null} className="admin-btn-secondary" onClick={() => setPdf(null)}>Remove PDF</button></p>}
         </section>
       </section>
 
       <section className="rounded-2xl border border-white/[0.08] bg-[#111] p-5">
         <div className="grid gap-3 md:grid-cols-2"><label className="text-xs text-white/35">Test recipient<input type="email" value={testEmail} onChange={(event) => setTestEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm font-normal text-white" /></label><label className="text-xs text-white/35">Preview/Test personalization<select value={previewClientId} onChange={(event) => setPreviewClientId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#111] px-4 py-3 text-sm font-normal text-white"><option value="">Preview Recipient</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.displayName} · {client.email}</option>)}</select></label></div>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end"><button type="button" disabled={busy !== null || (!subject.trim() && !body.trim())} onClick={() => submit("draft")} className="admin-btn-secondary">{busy === "draft" ? "Saving…" : draftId ? "Update Draft" : "Save Draft"}</button><button type="button" disabled={disabled} onClick={() => submit("test")} className="admin-btn-secondary">{busy === "test" ? "Sending test…" : "Send Test"}</button><button type="button" disabled={disabled || recipientCount === 0} onClick={() => openSchedule()} className="admin-btn-secondary">Schedule Email</button><button type="button" disabled={disabled || recipientCount === 0} onClick={() => submit("send")} className="admin-btn-primary">{busy === "send" ? "Sending…" : "Send Now"}</button></div>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end"><button type="button" disabled={busy !== null || (!subject.trim() && !body.trim())} onClick={() => submit("draft")} className="admin-btn-secondary">{busy === "draft" ? "Saving…" : draftId ? "Update Draft" : "Save Draft"}</button><button type="button" disabled={disabled} onClick={() => submit("test")} className="admin-btn-secondary">{busy === "test" ? "Sending test…" : "Send Test"}</button><button type="button" disabled={disabled || pdfNeedsSave || recipientCount === 0} onClick={() => openSchedule()} className="admin-btn-secondary">Schedule Email</button><button type="button" disabled={disabled || pdfNeedsSave || recipientCount === 0} onClick={() => submit("send")} className="admin-btn-primary">{busy === "send" ? "Sending…" : "Send Now"}</button></div>
       </section>
       {!canSend && <p className="text-xs text-amber-200/65">Owner or administrator access is required to test, schedule, or send campaigns.</p>}
     </div>

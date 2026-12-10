@@ -127,14 +127,14 @@ test("a crash after every acceptance was recorded finalizes Feedback without res
   assert.equal(calls.batches.length, 0);
 });
 
-test("interrupted immediate and scheduled PDF campaigns fail closed at any age", async () => {
+test("the ordinary batch dispatcher refuses PDF campaigns at any age", async () => {
   for (const scheduledAt of [null, new Date("2020-01-01")]) {
     const { api, campaign, calls } = harness();
     campaign.selection = {};
     campaign.scheduledAt = scheduledAt;
     campaign.pdf = { campaignId: campaign.id };
     campaign.recipients = Array.from({ length: 160 }, (_, index) => recipient(String(index), { status: index < 79 ? "SENT" : "PENDING" }));
-    await assert.rejects(api.processEmailCampaign(campaign.id), /draft-only/);
+    await assert.rejects(api.processEmailCampaign(campaign.id), /recoverable PDF worker/);
     assert.equal(calls.batches.length, 0);
     assert.equal(calls.tokens.length, 0);
     assert.equal(campaign.recipients.filter((row: any) => row.status === "SENT").length, 79);

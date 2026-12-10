@@ -22,7 +22,7 @@ export async function processEmailCampaign(campaignId: string) {
     throw new Error("Campaign is not available for delivery.");
   }
 
-  if (campaign.pdf) throw new Error("PDF campaigns are draft-only pending delivery recovery qualification.");
+  if (campaign.pdf) throw new Error("PDF campaigns require the recoverable PDF worker.");
 
   const feedback = isFeedbackSelection(campaign.selection) ? campaign.selection : null;
   const feedbackWorkspaceValid = !feedback || (typeof feedback.workspaceId === "string" && feedback.workspaceId === campaign.createdBy.workspaceId);
