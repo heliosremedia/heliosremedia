@@ -106,9 +106,12 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: "Enter a valid test email." }, { status: 400 });
       }
       const selected = input.previewClientId ? await prisma.communicationClient.findFirst({
-        where: { id: input.previewClientId, emailSubscribed: true, archivedAt: null },
+        where: { id: input.previewClientId, emailSubscribed: true, archivedAt: null,
+          ...(pdf ? { workspaceMemberships: { some: { workspaceId: session.workspaceId } } } : {}),
+        },
         select: { firstName: true, lastName: true, displayName: true, email: true, phone: true },
       }) : null;
+      if (pdf && input.previewClientId && !selected) return NextResponse.json({ success: false, error: "The selected preview recipient is unavailable in this workspace." }, { status: 400 });
       const profile = selected ? {
         firstName: selected.firstName, lastName: selected.lastName, fullName: selected.displayName,
         email: selected.email, phone: selected.phone,
