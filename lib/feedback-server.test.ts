@@ -314,7 +314,7 @@ test("the full allowed editable body can be saved then scheduled with its server
   assert.equal(scheduled.status, "SCHEDULED");
 });
 
-test("Email Studio preserves a private PDF across draft, test, immediate and scheduled paths", async () => {
+test("Email Studio saves private PDF drafts and rejects repeat test, immediate and scheduled submissions", async () => {
   const { PDFDocument } = await import("pdf-lib");
   const pdfTools = await import("./client-communications/campaign-pdf.ts");
   const fixture = await PDFDocument.create();
@@ -350,15 +350,15 @@ test("Email Studio preserves a private PDF across draft, test, immediate and sch
   const post = (action: string, extra: Record<string,unknown>) => route.POST(new Request("http://fixture.invalid", { method: "POST",
     body: JSON.stringify({ subject: "Hi {{FIRST_NAME}}", body: "Synthetic message", mode: "ALL", action, ...extra }) }));
   assert.equal((await post("draft", { pdf })).body.success, true);
-  assert.equal((await post("test", { draftId, pdf: "saved", testEmail: "fixture@example.invalid" })).body.success, true);
-  assert.equal(tests[0].subject, "Hi Preview");
-  assert.deepEqual(tests[0].attachments, [{ ...pdf, contentType: "application/pdf" }]);
-  for (const action of ["send", "schedule"]) {
-    assert.equal((await post(action, { draftId, pdf: "saved", scheduledLocal: "2099-02-01T09:00" })).body.success, true);
-    assert.deepEqual(writes.at(-1).pdf.create, draft.pdf);
-    assert.equal(writes.at(-1).status, action === "send" ? "PROCESSING" : "SCHEDULED");
+  for (const pdfRequest of [{ pdf }, { draftId, pdf: "saved" }, { draftId }]) {
+    for (const action of ["test", "send", "schedule", "send"]) {
+      const result = await post(action, { ...pdfRequest, testEmail: "fixture@example.invalid" });
+      assert.equal(result.options.status, 409);
+      assert.match(result.body.error, /saved drafts only/);
+    }
   }
+  assert.equal(writes.length, 1);
+  assert.equal(tests.length, 0);
   draft.pdf.workspaceId = "other-workspace";
   assert.equal((await post("test", { draftId, pdf: "saved" })).options.status, 409);
-  assert.equal(tests.length, 1);
 });

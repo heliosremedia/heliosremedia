@@ -55,7 +55,6 @@ export async function sendTestCampaign(input: {
   html: string;
   source?: DeliverySource;
   operationId?: string;
-  attachments?: Parameters<typeof sendEmail>[0]["attachments"];
 }) {
   return sendEmail({
     to: input.to,
@@ -63,7 +62,6 @@ export async function sendTestCampaign(input: {
     html: input.html,
     source: input.source || "test",
     operationId: input.operationId,
-    attachments: input.attachments,
   });
 }
 

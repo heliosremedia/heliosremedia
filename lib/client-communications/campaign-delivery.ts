@@ -9,14 +9,11 @@ import { addressIsMarketingEligible, createPreferenceToken } from "./preferences
 import { getSiteUrl } from "@/lib/site";
 import { bouncedBackSystemKey } from "./bounce-core";
 
-import { providerPdf } from "./campaign-pdf";
-import { sendEmail } from "./providers/resend";
-
 export async function processEmailCampaign(campaignId: string) {
   const campaign = await prisma.emailCampaign.findUnique({
     where: { id: campaignId },
     include: {
-      pdf: true,
+      pdf: { select: { campaignId: true } },
       createdBy: { select: { workspaceId: true } },
       recipients: { include: { client: { include: { groupMemberships: { include: { group: true } } } } }, orderBy: { createdAt: "asc" } },
     },
@@ -25,22 +22,22 @@ export async function processEmailCampaign(campaignId: string) {
     throw new Error("Campaign is not available for delivery.");
   }
 
+  if (campaign.pdf) throw new Error("PDF campaigns are draft-only pending delivery recovery qualification.");
+
   const feedback = isFeedbackSelection(campaign.selection) ? campaign.selection : null;
   const feedbackWorkspaceValid = !feedback || (typeof feedback.workspaceId === "string" && feedback.workspaceId === campaign.createdBy.workspaceId);
   let sent = campaign.recipients.filter((recipient) => recipient.status === "SENT").length;
   const pending = campaign.recipients.filter((recipient) => recipient.status !== "SENT" && recipient.status !== "SKIPPED");
-  const batchSize = campaign.pdf ? 1 : 100;
-  for (let index = 0; index < pending.length; index += batchSize) {
-    const candidates = pending.slice(index, index + batchSize);
+  for (let index = 0; index < pending.length; index += 100) {
+    const candidates = pending.slice(index, index + 100);
     // Feedback snapshots are tenant-scoped again at dispatch.
-    const feedbackMemberIds = (feedback || campaign.pdf) && feedbackWorkspaceValid ? new Set((await prisma.communicationClientWorkspace.findMany({
-      where: { workspaceId: campaign.createdBy.workspaceId, clientId: { in: candidates.map((recipient) => recipient.clientId) } },
+    const feedbackMemberIds = feedback && feedbackWorkspaceValid ? new Set((await prisma.communicationClientWorkspace.findMany({
+      where: { workspaceId: feedback.workspaceId, clientId: { in: candidates.map((recipient) => recipient.clientId) } },
       select: { clientId: true },
     })).map((membership) => membership.clientId)) : null;
     const eligibility = await Promise.all(candidates.map(async (recipient) => ({
       recipient,
       eligible:
-        (!campaign.pdf || (campaign.pdf.workspaceId === campaign.createdBy.workspaceId && feedbackMemberIds?.has(recipient.clientId) === true && recipient.client.normalizedEmail === recipient.email.trim().toLowerCase())) &&
         feedbackWorkspaceValid &&
         (!feedback || (feedbackMemberIds?.has(recipient.clientId) === true && recipient.client.normalizedEmail === recipient.email.trim().toLowerCase())) &&
         !recipient.client.archivedAt &&
@@ -91,13 +88,7 @@ export async function processEmailCampaign(campaignId: string) {
           unsubscribeUrl: `${getSiteUrl()}/api/unsubscribe?token=${encodeURIComponent(tokens[offset])}`,
         };
       });
-      const result = campaign.pdf ? [{ id: (await sendEmail({
-        ...messages[0],
-        source: "campaign",
-        campaignId: campaign.id,
-        attachments: [providerPdf(campaign.pdf)],
-        idempotencyKey: `campaign-pdf/${campaign.id}/${batch[0].id}`,
-      })).messageId }] : await sendCampaignBatch({
+      const result = await sendCampaignBatch({
         campaignId: campaign.id,
         source: "campaign",
         // Feedback content/snapshots cannot change once processing begins. Keep this attempt stable.
@@ -145,7 +136,7 @@ export async function processEmailCampaign(campaignId: string) {
 export async function claimDueEmailCampaigns(limit = 5) {
   const staleBefore = new Date(Date.now() - 15 * 60_000);
   const stale = await prisma.emailCampaign.findMany({
-    where: { status: "PROCESSING", processingStartedAt: { lt: staleBefore } },
+    where: { pdf: null, status: "PROCESSING", processingStartedAt: { lt: staleBefore } },
     select: { id: true, rowVersion: true, selection: true, recipients: { select: { status: true } } },
   });
   for (const campaign of stale.filter((item) => isFeedbackSelection(item.selection))) {
@@ -169,7 +160,7 @@ export async function claimDueEmailCampaigns(limit = 5) {
     data: { status: "SCHEDULED", processingStartedAt: null, scheduleError: "Recovered after an interrupted delivery attempt." },
   });
   const due = await prisma.emailCampaign.findMany({
-    where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
+    where: { pdf: null, status: "SCHEDULED", scheduledAt: { lte: new Date() } },
     orderBy: { scheduledAt: "asc" },
     take: limit,
     select: { id: true },

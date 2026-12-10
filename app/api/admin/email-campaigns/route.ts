@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { bouncedBackSystemKey } from "@/lib/client-communications/bounce-core";
 import { normalizeEmailTemplateKey } from "@/lib/client-communications/email-format";
 
-import { validateCampaignPdf, providerPdf } from "@/lib/client-communications/campaign-pdf";
+import { validateCampaignPdf } from "@/lib/client-communications/campaign-pdf";
 
 type Payload = {
   pdf?: unknown;
@@ -60,6 +60,7 @@ export async function POST(request: Request) {
     } catch (error) {
       return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Invalid PDF." }, { status: 400 });
     }
+    if (pdf && input.action !== "draft") return NextResponse.json({ success: false, error: "PDF attachments are available in saved drafts only. Remove the PDF to send." }, { status: 409 });
     const storedPdf = pdf ? { filename: pdf.filename, content: pdf.content, size: pdf.size, workspaceId: session.workspaceId } : null;
     const createPdf = storedPdf ? { create: storedPdf } : undefined;
     const subject = cleanText(input.subject, 160);
@@ -106,12 +107,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: "Enter a valid test email." }, { status: 400 });
       }
       const selected = input.previewClientId ? await prisma.communicationClient.findFirst({
-        where: { id: input.previewClientId, emailSubscribed: true, archivedAt: null,
-          ...(pdf ? { workspaceMemberships: { some: { workspaceId: session.workspaceId } } } : {}),
-        },
+        where: { id: input.previewClientId, emailSubscribed: true, archivedAt: null },
         select: { firstName: true, lastName: true, displayName: true, email: true, phone: true },
       }) : null;
-      if (pdf && input.previewClientId && !selected) return NextResponse.json({ success: false, error: "The selected preview recipient is unavailable in this workspace." }, { status: 400 });
       const profile = selected ? {
         firstName: selected.firstName, lastName: selected.lastName, fullName: selected.displayName,
         email: selected.email, phone: selected.phone,
@@ -121,7 +119,6 @@ export async function POST(request: Request) {
       };
       const personalized = renderPersonalizedEmail({ subject, previewText, body, recipient: profile });
       await sendTestCampaign({
-        attachments: pdf ? [providerPdf(pdf)] : undefined,
         to: testEmail,
         subject: personalized.subject,
         html: renderCampaignEmail({ body: personalized.body, previewText: personalized.previewText, unsubscribeToken: "test-preview-disabled", templateKey, imageUrl, imageAlt, imageCaption, imageLink }),
@@ -169,16 +166,10 @@ export async function POST(request: Request) {
     if (!["send", "schedule"].includes(input.action ?? "")) {
       return NextResponse.json({ success: false, error: "Choose Send Now or Schedule Email." }, { status: 400 });
     }
-    if (pdf) {
-      const memberCount = await prisma.communicationClientWorkspace.count({
-        where: { workspaceId: session.workspaceId, clientId: { in: unique.map(client => client.id) } },
-      });
-      if (memberCount !== unique.length) return NextResponse.json({ success: false, error: "Every PDF recipient must belong to this workspace. Review the audience." }, { status: 400 });
-    }
     const status = input.action === "schedule" ? "SCHEDULED" : "PROCESSING";
     const campaign = await prisma.emailCampaign.create({
       data: {
-        pdf: createPdf, subject, previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt : null, imageCaption, imageLink, status, recipientMode: mode,
+        subject, previewText: previewText || null, body, templateKey, imageUrl: imageUrl || null, imageAlt: imageUrl ? imageAlt : null, imageCaption, imageLink, status, recipientMode: mode,
         selection: { groupIds, clientIds }, recipientCount: unique.length, createdById: session.userId,
         scheduledAt, scheduledTimeZone: scheduledAt ? timeZone : null,
         scheduledById: scheduledAt ? session.userId : null,

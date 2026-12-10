@@ -27,7 +27,3 @@ export async function validateCampaignPdf(input: unknown) {
   }
   return { filename, size: bytes.length, content: new Uint8Array(bytes) };
 }
-
-export function providerPdf(pdf: { filename: string; content: Uint8Array }) {
-  return { filename: pdf.filename, content: Buffer.from(pdf.content).toString("base64"), contentType: "application/pdf" };
-}

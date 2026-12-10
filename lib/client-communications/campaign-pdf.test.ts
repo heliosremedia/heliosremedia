@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PDFDocument } from "pdf-lib";
-import { MAX_PDF_BYTES, providerPdf, validateCampaignPdf } from "./campaign-pdf.ts";
+import { MAX_PDF_BYTES, validateCampaignPdf } from "./campaign-pdf.ts";
 
 test("a real PDF round trips byte for byte", async () => {
   const doc = await PDFDocument.create();
   doc.addPage();
   const input = { filename: "Synthetic.pdf", content: Buffer.from(await doc.save()).toString("base64") };
   const stored = await validateCampaignPdf(input);
-  assert.deepEqual(providerPdf(stored), { ...input, contentType: "application/pdf" });
+  assert.equal(Buffer.from(stored.content).toString("base64"), input.content);
   assert.equal(stored.size, stored.content.length);
 });
 
