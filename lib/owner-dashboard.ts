@@ -1,5 +1,5 @@
 import "server-only";
-import {mediaEvidence,type Commitment} from "./owner-commitments";
+import {commitmentOrders,recentVisitDays,mediaEvidence,type Commitment} from "./owner-commitments";
 import { prisma } from "./prisma";
 
 import { type Attention, type OwnerDashboard, type ScheduleVisit, type Source, daysFrom, mountainTime } from "./owner-dashboard-core";
@@ -77,12 +77,17 @@ async function ownerPay(actor:OwnerSource):Promise<{pay:Source<Attention[]>;staf
 }
 
 export function verifiedInquiryScope(workspaceId:string):Prisma.InquiryWhereInput {
+  const recordedOwner = { action:"INQUIRY_CREATED", metadata:{path:["siteWorkspaceId"], equals:workspaceId} };
+  const anyRecordedOwner = { action:"INQUIRY_CREATED", metadata:{path:["siteWorkspaceId"], string_starts_with:""} };
   return {OR:[
-    {assignedTo:{workspaceId}},
-    {assignedToId:null,referralSubmissions:{
-      some:{campaign:{createdBy:{workspaceId}}},
-      every:{campaign:{createdBy:{workspaceId}}},
-    }},
+    {activities:{some:recordedOwner}},
+    {activities:{none:anyRecordedOwner}, OR:[
+      {assignedTo:{workspaceId}},
+      {assignedToId:null,referralSubmissions:{
+        some:{campaign:{createdBy:{workspaceId}}},
+        every:{campaign:{createdBy:{workspaceId}}},
+      }},
+    ]},
   ]};
 }
 
@@ -97,8 +102,9 @@ export function ownerBookings(workspaceId:string,now:Date){
 export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promise<OwnerDashboard> {
   const {day}=mountainTime(now);
   const actor=readStudioPayActor().catch(()=>null);
-  const [schedule,{pay,staff},production,leads,bookings]=await Promise.all([
+  const [schedule,recentVisits,{pay,staff},production,leads,bookings]=await Promise.all([
     ownerSchedule(workspaceId,day,daysFrom(day,6)),
+    ownerSchedule(workspaceId,daysFrom(day,-recentVisitDays),daysFrom(day,-1)),
     actor.then(ownerPay),
     actor.then(ownerProduction),
     source("Inquiries", async()=>{
@@ -122,28 +128,23 @@ export async function getOwnerDashboard(workspaceId:string,now=new Date()):Promi
     if(owner?.displayName?.trim())staff[ownerId]=owner.displayName.trim();
   }
   const commitments=await source<Commitment[]>("Client commitments",async()=>{
-    if(!schedule.value && !bookings.value)return unavailable("Appointment and booking records could not be verified.");
-    const orders=new Map<number,{id:string;href:string;property:string;siteId?:number;openTasks?:Commitment["tasks"]}>();
-    for(const booking of bookings.value||[]){
-      if(booking.openTasks?.length)orders.set(booking.id,{...booking,id:`booking:${booking.id}`,href:`/admin/bookings/${booking.id}`});
-    }
-    for(const visit of schedule.value||[]){
-      if(visit.date===day && !visit.cancelled)orders.set(Number(visit.id.split(":")[0]),visit);
-    }
-    const rows=await Promise.all([...orders.values()].slice(0,12).map(async visit=>{
+    if(!schedule.value && !bookings.value && !recentVisits.value)return unavailable("Appointment and booking records could not be verified.");
+    const orders=commitmentOrders(day,bookings.value||[],[...(recentVisits.value||[]),...(schedule.value||[])]);
+    // Limit remote gallery checks, not the list of known outstanding services.
+    const rows=await Promise.all(orders.map(async (visit,index)=>{
       let media:string[]=[];
-      if(visit.siteId){
+      if(visit.siteId && index<12){
         try {
           const response=await fetch(`https://api.hd.pics/sites/${visit.siteId}?expand=media`,{
             headers:{"hd-token":process.env.HDPH_V3_TOKEN!},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4500)});
           if(response.ok)media=mediaEvidence((await response.json()).data,visit.siteId,positiveId(process.env.HDPH_SUMMARY_BRAND_ID));
         } catch { /* Preserve order evidence when the site read fails. */ }
       }
-      return {id:visit.id,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
+      return {id:visit.id,siteId:visit.siteId,property:visit.property,href:visit.href,media,tasks:visit.openTasks||[]};
     }));
-        const deadline=(row:Commitment)=>row.tasks.map(task=>task.dueDay).filter((day):day is string=>Boolean(day)).sort()[0]||"9999";
+    const deadline=(row:Commitment)=>row.tasks.map(task=>task.dueDay).filter((day):day is string=>Boolean(day)).sort()[0]||"9999";
     rows.sort((a,b)=>deadline(a).localeCompare(deadline(b)));
-    return partial(rows,`Today’s scheduled orders and this week’s new bookings. ${orders.size>12?"First 12 orders checked. ":""}Older unscheduled work is outside this view.`);
+    return partial(rows,`This week’s bookings and visits today or in the previous seven days. ${recentVisits.state!=="ready"?"Recent visit coverage is incomplete. ":""}${orders.length>12?"Gallery checks cover the first 12 orders.":""}`);
   });
   return { commitments,bookings,now,schedule,staff,production,pay,leads };
 }
