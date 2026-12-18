@@ -31,6 +31,7 @@ type NavigationGroup = {
   hrefs: string[];
 };
 
+const EDITORIAL_LAB = "/admin/editorial";
 const PRODUCTION_STANDARDS = "/admin/production-standards";
 
 const LISTING_RECONCILIATION = "/admin/listing-reconciliation";
@@ -40,6 +41,16 @@ const navigation: NavigationItem[] = [
     label: "Listing Reconciliation",
     href: LISTING_RECONCILIATION,
     icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  },
+  {
+    label: "Editorial Lab",
+    href: EDITORIAL_LAB,
+    icon: (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.5">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none" />
+      </svg>
+    ),
   },
   {
     label: "Production Standards",
@@ -333,7 +344,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    hrefs: ["/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
+    hrefs: ["/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, EDITORIAL_LAB, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
   },
   {
     id: "website-content",
@@ -387,7 +398,7 @@ function NavigationLink({
   savingFavorite?: boolean;
 }) {
   const active = isActivePath(pathname, item.href);
-  const opensNewTab = item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS;
+  const opensNewTab = item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
   const NavigationLink = opensNewTab ? "a" : Link;
 
   return (
@@ -507,7 +518,8 @@ export default function AdminSidebar({
     edge: "before" | "after";
   } | null>(null);
   const visibleNavigation = navigation.filter(
-    (item) => item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
+    (item) => item.href === EDITORIAL_LAB ? role === "OWNER" && canOpenEditorialLab :
+      item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
       item.href === LISTING_RECONCILIATION ? role === "OWNER" && canOpenListingReconciliation :
       item.href === "/admin/service-costs" ? role === "OWNER" :
       !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/team-pay", "/admin/feedback"].includes(item.href) ||
@@ -779,7 +791,7 @@ export default function AdminSidebar({
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
-                          onToggleFavorite={item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS ? undefined : toggleFavorite}
+                          onToggleFavorite={item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
                           savingFavorite={savingFavorite === item.href}
                         />
                       ))}
@@ -835,18 +847,6 @@ export default function AdminSidebar({
                 <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </a>
-          )}
-          {canOpenEditorialLab && (
-            <Link
-              href="/admin/editorial-lab"
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onClose}
-              className="mt-2 flex min-h-11 items-center rounded-xl border border-white/[0.08] px-4 text-[0.62rem] uppercase tracking-[0.16em] text-white/55 transition hover:border-white/20 hover:text-white"
-            >
-              Editorial Lab
-            </Link>
           )}
           <Link href={STUDIO_VERSION_HREF} onClick={onClose} aria-label={`Studio release notes, version ${STUDIO_VERSION}`} className="mt-2 flex min-h-11 items-center px-4 text-xs text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--helios-orange)]">
             Release notes · {STUDIO_VERSION}
