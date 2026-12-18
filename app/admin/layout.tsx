@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { editorialLabConfig } from "@/lib/editorial-lab";
+import { editorialLabConfig, ownerLabConfig } from "@/lib/editorial-lab";
 
 import AdminShell from "./components/AdminShell";
 import { requireAdminSession } from "@/lib/auth/session";
@@ -30,7 +30,7 @@ export default async function AdminLayout({
       businessName={settings.businessName || "Your business"}
       initialNavigationFavorites={session.navigationFavorites}
       canOpenProductionStandards={canOpenProductionStandards}
-      canOpenEditorialLab={session.role === "OWNER" && session.workspaceId === editorialLab?.workspace}
+      canOpenEditorialLab={!!ownerLabConfig(session, process.env) || (session.role === "OWNER" && session.workspaceId === editorialLab?.workspace)}
       canOpenListingReconciliation={canOpenListingReconciliation(session)}
     >
       {children}
