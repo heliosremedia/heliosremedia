@@ -27,7 +27,18 @@ function isQuarterBonus(v:QuarterBonus,quarter:string) {
    [v.locked,v.canApprove,v.approved].every(x=>typeof x==="boolean") && typeof v.sourceKey==="string" && /^[a-f0-9]{32}$/.test(v.sourceKey);
 }
 type WorkTarget = { memberId: string; weekStart: string };
+export type ProductionIssue = { siteId: number; property: string; owners: string[];
+  stage: "verification" | "editor-handoff" | "triage"; at: string };
+export type ProductionResult = { production: { items: ProductionIssue[]; partial: boolean } };
+
+export type DashboardPayResult = { dashboardPay: {
+  enrolled: ReviewQueue["enrolled"];
+  weeks: Array<{memberId:string;weekStart:string;submittedAt:string|null}>;
+  partial: boolean;
+} };
 export type WorkRequest =
+  | { action: "owner-dashboard-production" }
+  | { action: "owner-dashboard-pay" }
   | { action: "list"; weekStart: string }
   | { action: "rate-cards"; memberId: string }
   | { action:"quarter-bonus"; memberId:string; quarter:string }
@@ -56,7 +67,7 @@ const preflightCounts = Object.keys(preflightCountBounds) as Array<keyof typeof 
 export type PayPreflightChecks = Record<typeof preflightBooleans[number], boolean> & Record<typeof preflightCounts[number], number | null>;
 export type SinkResult = { sinkAccepted: false } | { sinkAccepted: true; senderAddress: string };
 export type PhotographerPreview = { memberId: string; section: "week" | "pay" | "sop" | "checklists"; weekStart: string | null; html: string };
-export type WorkResponse = {bonus:QuarterBonus|null} | { cards: RateCard[]; legacyRates: RateAmounts } | { card: RateCard } | { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
+export type WorkResponse = ProductionResult | DashboardPayResult | {bonus:QuarterBonus|null} | { cards: RateCard[]; legacyRates: RateAmounts } | { card: RateCard } | { photographers: ReviewQueue["enrolled"] } | { preview: PhotographerPreview } | ReviewQueue | { week: Week | null } | { source: PaySource } | { checks: PayPreflightChecks } | SinkResult;
 export type Bridge = (actor: Actor, request: WorkRequest) => Promise<WorkResponse>;
 
 export function studioPaySinkCheckEnabled(env: NodeJS.ProcessEnv) {
@@ -108,13 +119,14 @@ export function createStudioPayBridge({
   fetcher = fetch,
   env = process.env,
   clock = Date.now,
-}: { secret?: string; fetcher?: typeof fetch; env?: NodeJS.ProcessEnv; clock?: () => number } = {}): Bridge {
+  timeoutMs = 32_000,
+}: { secret?: string; fetcher?: typeof fetch; env?: NodeJS.ProcessEnv; clock?: () => number; timeoutMs?: number } = {}): Bridge {
   return async (actor, request) => {
     const bonus=request.action.startsWith("quarter-bonus");
     const writes = request.action === "save" || request.action === "review" || request.action === "save-rate-card" || (bonus&&request.action!=="quarter-bonus");
     const fixedScope = request.action === "preflight" || request.action === "mail-sink-check";
     const preview = request.action === "photographer-preview" || request.action === "photographer-preview-members";
-    if (!canReadPay(actor) || ((writes || fixedScope || preview || bonus || request.action === "rate-cards") && actor.role !== "OWNER")) {
+    if (!canReadPay(actor) || ((writes || fixedScope || preview || bonus || request.action.startsWith("owner-dashboard-") || request.action === "rate-cards") && actor.role !== "OWNER")) {
       throw new TeamPayBridgeError(403);
     }
     if (writes && env.TEAM_PAY_WRITES_ENABLED !== "true") throw new TeamPayBridgeError(503);
@@ -135,7 +147,7 @@ export function createStudioPayBridge({
       response = await fetcher(url, {
         method: "POST", redirect: "error", cache: "no-store", credentials: "omit",
         headers: { accept: "application/json", "content-type": "application/json", "x-helios-pay-ts": ts, "x-helios-pay-signature": signature },
-        body, signal: AbortSignal.timeout(32_000),
+        body, signal: AbortSignal.timeout(timeoutMs),
       });
     } catch { throw new TeamPayBridgeError(503); }
     if (!response.ok) throw new TeamPayBridgeError([400, 403, 404, 409, 422].includes(response.status) ? response.status : 503);
@@ -199,6 +211,47 @@ export function createStudioPayBridge({
       if (request.action === "list") {
         if (!Array.isArray(value.enrolled) || !Array.isArray(value.weeks) || value.enrolled.length > 20 || value.weeks.length > 20) throw Error();
         return { enrolled: value.enrolled, weeks: value.weeks };
+      }
+      if (request.action === "owner-dashboard-pay") {
+        const queue = value.dashboardPay;
+        if (!queue || typeof queue.partial !== "boolean" || !Array.isArray(queue.enrolled) || queue.enrolled.length > 20
+            || !Array.isArray(queue.weeks) || queue.weeks.length > 100) throw Error();
+        const enrolled = new Map<string,string>();
+        for (const item of queue.enrolled) {
+          if (!item || typeof item.id !== "string" || !/^[a-f0-9-]{36}$/.test(item.id) || enrolled.has(item.id)
+              || typeof item.name !== "string" || !item.name.trim() || item.name.length > 160
+              || /[\u0000-\u001f\u007f]/.test(item.name)) throw Error();
+          enrolled.set(item.id,item.name);
+        }
+        const seen = new Set<string>();
+        const weeks = queue.weeks.flatMap((item: DashboardPayResult["dashboardPay"]["weeks"][number]) => {
+          if (!item || typeof item.memberId !== "string" || typeof item.weekStart !== "string") throw Error();
+          if (!enrolled.has(item.memberId)) return [];
+          const key = `${item.memberId}:${item.weekStart}`;
+          const day = new Date(`${item.weekStart}T00:00:00Z`);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(item.weekStart) || !Number.isFinite(+day)
+              || day.toISOString().slice(0,10) !== item.weekStart || day.getUTCDay() !== 1 || seen.has(key)
+              || !(item.submittedAt === null || typeof item.submittedAt === "string" && Number.isFinite(Date.parse(item.submittedAt)))) throw Error();
+          seen.add(key);
+          return [{memberId:item.memberId,weekStart:item.weekStart,submittedAt:item.submittedAt}];
+        });
+        return {dashboardPay:{enrolled:[...enrolled].map(([id,name])=>({id,name})),weeks,partial:queue.partial}};
+      }
+      if (request.action === "owner-dashboard-production") {
+        const production = value.production;
+        const text = (label: unknown, max: number): label is string =>
+          typeof label === "string" && label.length <= max && !/[\u0000-\u001f\u007f]/.test(label);
+        if (!production || typeof production.partial !== "boolean" || !Array.isArray(production.items) || production.items.length > 1000) throw Error();
+        const seen = new Set<number>();
+        const items = production.items.map((item: ProductionIssue) => {
+          if (!item || !Number.isSafeInteger(item.siteId) || item.siteId < 1 || seen.has(item.siteId)
+              || !text(item.property, 300) || !Array.isArray(item.owners) || item.owners.length > 20
+              || item.owners.some(owner => !text(owner, 120)) || !["verification", "editor-handoff", "triage"].includes(item.stage)
+              || typeof item.at !== "string" || !Number.isFinite(Date.parse(item.at))) throw Error();
+          seen.add(item.siteId);
+          return { siteId:item.siteId, property:item.property, owners:item.owners, stage:item.stage, at:item.at };
+        });
+        return { production: { items, partial: production.partial } };
       }
       if (request.action === "sources") {
         const source = value.source;

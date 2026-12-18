@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+const url = new URL(process.env.LISTING_PREVIEW_ORIGIN || "http://127.0.0.1:3000").origin;
+const ownerEmail = process.env.LISTING_PREVIEW_OWNER_EMAIL || "owner@helios-preview.test";
+const adminEmail = process.env.LISTING_PREVIEW_ADMIN_EMAIL || "admin@helios-preview.test";
+const route = "/admin/listing-reconciliation";
+const api = "/api/admin/listing-reconciliation";
+const password = process.env.LISTING_PREVIEW_PASSWORD;
+assert.ok(password, "Set the password for the two local preview accounts.");
+assert.ok(/^(localhost|127\.0\.0\.1)$/.test(new URL(url).hostname), "Use a local fixture preview.");
+const app = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+try {
+  const owner = await app.newPage({ viewport: { width: 1440, height: 1050 } });
+  await owner.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  const guestApi = await owner.request.post(url + api, { data: { action: "dry-run", ids: [1] } });
+  assert.equal(guestApi.status(), 401);
+  await owner.goto(url + route);
+  await owner.waitForURL(/login\?next/);
+  const ownerSignIn = await owner.request.post(url + "/api/admin/auth/login", { data: { email: ownerEmail, password } });
+  assert.equal(ownerSignIn.status(), 200);
+  await owner.goto(url + route);
+  await owner.waitForLoadState("networkidle");
+  await owner.getByRole("heading", { name: "Listing Reconciliation", exact: true }).waitFor();
+  await owner.getByText("Provider writes off").waitFor();
+  const operations = owner.getByRole("button", { name: "Operations", exact: true });
+  const navLink = owner.getByRole("link", { name: "Listing Reconciliation", exact: true });
+  if (!(await navLink.isVisible())) await operations.click();
+  await navLink.waitFor({ state: "visible" });
+  await owner.getByRole("link", { name: "Fixture rehearsal", exact: true }).click();
+  await owner.getByText("602 Reconciliation Test Ln", { exact: true }).waitFor();
+  const sold = owner.getByRole("row").filter({ hasText: "601 Reconciliation Test St" });
+  assert.match(await sold.innerText(), /Pending[\s\S]+Closed[\s\S]+2026-10-27[\s\S]+FIXTURE-CLOSED[\s\S]+Pending → Sold/);
+  await sold.getByRole("button", { name: "Copy site ID 9100061" }).click();
+  assert.equal(await owner.evaluate(() => navigator.clipboard.readText()), "9100061");
+  const hold = owner.getByRole("row").filter({ hasText: "602 Reconciliation Test Ln" });
+  assert.match(await hold.innerText(), /Conflict[\s\S]+later removal/);
+  assert.equal(await hold.getByRole("checkbox").count(), 0);
+  await owner.getByRole("checkbox", { name: "Select 601 Reconciliation Test St" }).check();
+  await owner.getByRole("checkbox", { name: "Select 102 Test Loop" }).check();
+  const [dryResponse] = await Promise.all([
+    owner.waitForResponse(r => r.url() === url + api),
+    owner.getByRole("button", { name: "Run dry run" }).click(),
+  ]);
+  assert.equal(dryResponse.status(), 200, await dryResponse.text());
+  const { batchId } = await dryResponse.json();
+  await owner.getByText("Dry run ready").waitFor();
+  await owner.getByText(/Review visibility and links/).waitFor();
+  const forged = await owner.request.post(url + api, { headers: { origin: "https://example.com" }, data: { action: "approve", batchId } });
+  assert.equal(forged.status(), 403);
+  await owner.getByRole("button", { name: "Approve fixture batch" }).click();
+  await owner.getByText("Rehearsal complete. 2 fixture change(s) verified.").waitFor();
+  await owner.getByText(/9100061 · Pending → Sold · verified/).first().waitFor();
+  const replay = await owner.request.post(url + api, { headers: { origin: url }, data: { action: "approve", batchId } });
+  assert.equal(replay.status(), 409);
+  await owner.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  const admin = await app.newPage();
+  const adminSignIn = await admin.request.post(url + "/api/admin/auth/login", { data: { email: adminEmail, password } });
+  assert.equal(adminSignIn.status(), 200);
+  await admin.goto(url + route);
+  assert.equal(await admin.getByRole("link", { name: "Listing Reconciliation", exact: true }).count(), 0);
+  const noAccess = await admin.request.post(url + api, { headers: { origin: url }, data: { action: "dry-run", ids: [1] } });
+  assert.equal(noAccess.status(), 403);
+  const researchAccess = await admin.request.get(url + api + "/public-evidence?siteId=9100061");
+  assert.equal(researchAccess.status(), 403);
+  assert.equal(await admin.getByRole("heading", { name: "Listing Reconciliation", exact: true }).count(), 0);
+  console.log("Studio browser verified signed-out and admin boundaries, owner queue, both regression cases, dry run, CSRF, approval, readback, replay denial, and mobile width.");
+} finally { await app.close(); }

@@ -59,10 +59,10 @@ export default async function LocationLandingPage({
   const marketStoryParagraphs = splitParagraphs(location.marketCopy);
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    name: settings.businessName,
+    "@type": "Service",
+    name: `Real Estate Media in ${location.city}`,
+    provider: { "@id": getCanonicalAbsoluteUrl("/#business", settings.websiteUrl) },
     url: getCanonicalAbsoluteUrl(`/locations/${location.slug}`, settings.websiteUrl),
-    telephone: settings.phoneE164,
     description: location.seoDescription,
     image: settings.heroPosterUrl || settings.brandLogoUrl
       ? getCanonicalAbsoluteUrl(settings.heroPosterUrl || settings.brandLogoUrl!, settings.websiteUrl)

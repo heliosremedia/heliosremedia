@@ -1,3 +1,5 @@
+import {openServices} from "./owner-commitments.ts";
+import {daysFrom, mountainTime, type OwnerDashboard,type WeeklyBooking} from "./owner-dashboard-core.ts";
 import {suggestVisitPay,type HubTask,type VisitSuggestions} from "./team-pay-assignment-suggestions.ts";
 import {classifyProductionTask,type ProductionService,type ProductionServices} from "./team-production-services.ts";
 // Only a single documented V3 read operation is reachable; HTTP POST is its search protocol.
@@ -152,4 +154,94 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
   }
  }catch{}
  return unavailable;
+}
+
+/** Brand-scoped appointment search for the Studio owner. A shoot task is the source, not the order timestamp. */
+export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch}:{
+  token:string; brandId:number; from:string; through:string; fetcher?:typeof fetch;
+}):Promise<{state:"ready"|"partial";visits:import("./owner-dashboard-core.ts").ScheduleVisit[]}> {
+ const visits=new Map<string,import("./owner-dashboard-core.ts").ScheduleVisit>();
+ const deadline=AbortSignal.timeout(9_000);
+ const orders=new Set<number>(), tasks=new Set<number>();
+ let offset=0, partial=false;
+ for(let page=0;page<MAX_PAGES;page++){
+  const response=await fetcher(ENDPOINT,{method:"POST",redirect:"error",cache:"no-store",signal:deadline,credentials:"omit",
+   headers:{"Content-Type":"application/json","Accept":"application/json","hd-token":token},
+   body:JSON.stringify({shootDateFrom:from,shootDateTo:through,offset,quantity:PAGE,sort:"orderdate"})});
+  const data=row(await replyJSON(response));
+  if(!data||!Array.isArray(data.data)||data.data.length>PAGE)throw Error("Schedule could not be verified");
+  for(const raw of data.data){
+   const order=row(raw);
+   if(!order||!positiveId(order.brandId)){partial=true;continue;}
+   if(positiveId(order.brandId)!==brandId)continue;
+   const orderId=positiveId(order.orderId);
+   if(!["incomplete","complete","cancelled"].includes(String(order.status))){partial=true;continue;}
+   if(!orderId||orders.has(orderId)||!Array.isArray(order.tasks)||order.tasks.length>MAX_TASKS){partial=true;continue;}
+   orders.add(orderId);
+   const location=row(order.location);
+   const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ")||`Appointment #${orderId}`;
+   const openTasks=openServices(order.tasks);
+   for(const rawTask of order.tasks){
+    const task=row(rawTask);
+    if(!task){partial=true;continue;}
+    if(task.shoot==null||task.taskStatus==="system")continue;
+    const taskId=positiveId(task.taskId);
+    if(!taskId||tasks.has(taskId)||!["done","undone","cancelled"].includes(String(task.taskStatus))){partial=true;continue;}
+    tasks.add(taskId);
+    let appointment;
+    try{appointment=parseLocal(task.shoot,{from,through});}catch{partial=true;continue;}
+    if(!appointment)continue;
+    const staffId=positiveId(task.teamMemberId), cancelled=order.status==="cancelled"||task.taskStatus==="cancelled";
+    const uncovered=!cancelled&&task.taskStatus==="undone"&&(task.teamMemberId===null||task.teamMemberId===0||task.teamMemberId==="0");
+    if(!staffId&&!uncovered&&!cancelled)partial=true;
+    const id=`${orderId}:${appointment.date}:${appointment.minute}:${appointment.second}:${cancelled?"cancelled":"scheduled"}`;
+    const visit=visits.get(id);
+    if(visit){
+     if(staffId&&!visit.staffIds.includes(staffId))visit.staffIds.push(staffId);
+     visit.uncovered &&= uncovered;
+    }else{
+     visits.set(id,{id,openTasks,siteId:positiveId(order.siteId)||undefined,date:appointment.date,minute:appointment.minute,property,staffIds:staffId?[staffId]:[],uncovered,cancelled,
+      href:`/admin/shoots/${orderId}?date=${appointment.date}`});
+    }
+   }
+  }
+  if(data.nextOffset==null)return {state:partial||data.data.length===PAGE?"partial":"ready",visits:[...visits.values()]};
+  const next=positiveId(data.nextOffset);
+  if(next!==offset+data.data.length||!data.data.length)throw Error("Schedule pagination could not be verified");
+  offset=next;
+ }
+ return {state:"partial",visits:[...visits.values()]};
+}
+
+/** Orders created this Mountain week, independent of the appointment calendar. */
+export async function readWeeklyBookings(token:string,brandId:number,start:string,now:Date,fetcher=fetch):Promise<OwnerDashboard["bookings"]> {
+ const bookings = new Map<number,WeeklyBooking>();
+ const signal = AbortSignal.timeout(9000);
+ let offset=0, partial=false;
+ for(let page=0;page<MAX_PAGES;page++){
+  const response=await fetcher(ENDPOINT,{method:"POST",cache:"no-store",redirect:"error",signal,
+   headers:{"Content-Type":"application/json","hd-token":token},
+   body:JSON.stringify({createDateFrom:daysFrom(start,-1)+"T00:00:00",createDateTo:daysFrom(mountainTime(now).day,2)+"T00:00:00",offset,quantity:PAGE,sort:"orderdate"})});
+  const payload=row(await replyJSON(response));
+  if(!Array.isArray(payload?.data)||payload.data.length>PAGE)throw Error("Invalid order page");
+  for(const raw of payload.data){
+   const order=row(raw);
+   if(!order||!positiveId(order.brandId)){partial=true;continue;}
+   if(positiveId(order.brandId)!==brandId||order.status==="cancelled"||order.status==="archived"||order.parentOrderId!=null)continue;
+   const id=positiveId(order.orderId), timestamp=String(order.createDate);
+   if(!id||!["active","complete","incomplete"].includes(String(order.status))||!/(Z|[+-]\d{2}:\d{2})$/i.test(timestamp)||!Number.isFinite(Date.parse(timestamp))){partial=true;continue;}
+   const created=new Date(timestamp),day=mountainTime(created).day;
+   if(day<start||created>now)continue;
+   const tasks=Array.isArray(order.tasks)?order.tasks.map(row):[];
+   if(!tasks.length){partial=true;continue;}
+   if(!tasks.some(t=>["done","undone"].includes(String(t?.taskStatus)))){if(tasks.some(t=>!["system","cancelled"].includes(String(t?.taskStatus))))partial=true;continue;}
+   bookings.set(id,{id,day,siteId:positiveId(order.siteId)||undefined,openTasks:openServices(order.tasks as unknown[]),property:value(row(order.location)?.address,160)||"Property unavailable"});
+  }
+  if(payload.nextOffset==null){partial ||=payload.data.length===PAGE;break;}
+  if(positiveId(payload.nextOffset)!==offset+payload.data.length||!payload.data.length)throw Error("Invalid order pagination");
+  offset+=payload.data.length;
+  if(page===MAX_PAGES-1)partial=true;
+ }
+ const values=[...bookings.values()].sort((a,b)=>b.day.localeCompare(a.day));
+ return partial?{state:"partial",value:values,note:"Some bookings could not be verified."}:{state:"ready",value:values};
 }

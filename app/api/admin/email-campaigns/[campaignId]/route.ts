@@ -50,7 +50,8 @@ export async function PATCH(request: Request, context: Context) {
   }
   const { campaignId } = await context.params;
   const input = await request.json() as { action?: "reschedule" | "cancel" | "send-now" | "edit"; scheduledLocal?: string; scheduledTimeZone?: string; rowVersion?: number };
-  const campaign = await prisma.emailCampaign.findUnique({ where: { id: campaignId } });
+  const campaign = await prisma.emailCampaign.findFirst({ where: { id: campaignId, createdBy: { workspaceId: session.workspaceId } }, include: { pdf: { select: { campaignId: true } } } });
+  if (campaign?.pdf) return NextResponse.json({ success: false, error: "Submitted PDF campaigns have a frozen recipient queue." }, { status: 409 });
   if (campaign && isFeedbackSelection(campaign.selection)) return NextResponse.json({ success: false, error: "Manage survey reminders from Client Feedback." }, { status: 409 });
   if (!campaign || campaign.status !== "SCHEDULED") {
     return NextResponse.json({ success: false, error: "Only scheduled campaigns can be changed." }, { status: 409 });

@@ -1,3 +1,5 @@
+import OperationsAccess from "./OperationsAccess";
+import { managedOperationsAccounts, managedOperationsConfig, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
 import Link from "next/link";
 import { canManagePhotoVaContacts } from "@/lib/studio-photo-va-settings";
 import { prisma } from "@/lib/prisma";
@@ -7,14 +9,16 @@ import ProfileManager from "./ProfileManager";
 
 export const dynamic = "force-dynamic";
 
-export default async function UsersPage() {
+export default async function UsersPage({searchParams}:{searchParams:Promise<{operations?:string;studioOperations?:string}>}) {
   const session = await requireAdminSession();
   const canManageWorkspace = session.role === "OWNER" || session.role === "ADMIN";
-  const [users, invitations, profile, removedAccounts] = await Promise.all([
+  const operationsEnabled=session.role==="OWNER"&&managedOperationsConfig()?.workspace===session.workspaceId;
+  const studioOnly=operationsEnabled&&studioOnlyOperationsEnabled();
+  const [users, invitations, profile, removedAccounts, operations, query] = await Promise.all([
     prisma.adminUser.findMany({
       where: { workspaceId: session.workspaceId, state: { not: "REMOVED" } },
       orderBy: [{ active: "desc" }, { displayName: "asc" }],
-      select: { id: true, email: true, displayName: true, title: true, firstName: true, lastName: true, phone: true, disciplines: true, role: true, active: true, lastLoginAt: true, createdAt: true },
+      select: { id: true, email: true, displayName: true, title: true, firstName: true, lastName: true, phone: true, disciplines: true, role: true, active: true, state: true, lastLoginAt: true, createdAt: true },
     }),
     prisma.adminInvitation.findMany({
       where: { workspaceId: session.workspaceId, acceptedAt: null, revokedAt: null },
@@ -30,7 +34,10 @@ export default async function UsersPage() {
       orderBy: [{ accessRemovedAt: "desc" }, { id: "asc" }],
       select: { id: true, email: true, displayName: true, accessRemovedAt: true },
     }) : Promise.resolve([]),
+    operationsEnabled?managedOperationsAccounts(session):null,
+    searchParams,
   ]);
+  const studioNames=Object.fromEntries(users.filter(user=>user.active).map(user=>[user.id,user.displayName]));
   return <div className="space-y-7">
     <section className="border-b border-white/[0.08] pb-7">
       <p className="eyebrow text-[var(--helios-orange)]">Access control</p>
@@ -39,7 +46,10 @@ export default async function UsersPage() {
       {canManagePhotoVaContacts(session, process.env.PHOTO_VA_WORKSPACE_ID) &&
         <Link href="/admin/photo-va-contacts" className="admin-btn-secondary mt-5 inline-flex">Photo VA contacts</Link>}
     </section>
+    {canManageWorkspace&&<UserManager initialUsers={users.map(item => ({ ...item, lastLoginAt: item.lastLoginAt?.toISOString() || null, createdAt: item.createdAt.toISOString() }))} invitations={invitations.map(item => ({ ...item, expiresAt: item.expiresAt.toISOString(), createdAt: item.createdAt.toISOString() }))} initialRemovedAccounts={removedAccounts.map(item => ({ ...item, accessRemovedAt: item.accessRemovedAt?.toISOString() ?? null }))} currentUserId={session.userId} currentRole={session.role} showPortalAccess={studioOnly}/>}
     <ProfileManager initialProfile={profile}/>
-    {canManageWorkspace&&<UserManager initialUsers={users.map(item => ({ ...item, lastLoginAt: item.lastLoginAt?.toISOString() || null, createdAt: item.createdAt.toISOString() }))} invitations={invitations.map(item => ({ ...item, expiresAt: item.expiresAt.toISOString(), createdAt: item.createdAt.toISOString() }))} initialRemovedAccounts={removedAccounts.map(item => ({ ...item, accessRemovedAt: item.accessRemovedAt?.toISOString() ?? null }))} currentUserId={session.userId} currentRole={session.role}/>}
+    {operationsEnabled&&<OperationsAccess accounts={operations} studioNames={studioNames} result={query.operations}/>}
+    {query.studioOperations === "updated" && <p role="status">Portal access updated.</p>}
+    {query.studioOperations === "error" && <p role="alert">The portal access change could not be confirmed.</p>}
   </div>;
 }

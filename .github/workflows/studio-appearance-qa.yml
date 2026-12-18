@@ -26,9 +26,53 @@ jobs:
       - run: node --experimental-strip-types --test app/admin/events/guest-responses-component.test.ts app/admin/events/resend-invitation-component.test.ts
       - run: node --experimental-strip-types --test lib/studio-team-pay-review.test.ts lib/studio-team-pay-brand.test.ts lib/studio-team-pay-rate-editor.test.ts lib/studio-team-pay-production-preview.test.ts
       - run: node --experimental-strip-types scripts/verify-studio-team-pay-navigation-browser.mjs
+      - name: Verify owner dashboard sources and scope
+        run: node --experimental-strip-types --test lib/owner-dashboard.test.ts
+      - name: Test signed-in owner and viewer routes with synthetic data
+        env:
+          DIRECT_URL: postgresql://fixture:fixture@localhost:5432/fixture
+        run: |
+          npx prisma generate
+          bash scripts/verify-studio-owner-route.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           include-hidden-files: true
           name: studio-appearance-screenshots
           path: .studio-appearance-qa/*.png
+  owner-preview-protection:
+    if: github.head_ref == 'codex/owner-dashboard-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      deployments: read
+    steps:
+      - name: Verify anonymous access at the exact preview revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for attempt in {1..45}; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$REVISION" --jq '.[] | select(.environment == "Preview – heliosremedia") | .id' | head -1)
+            if [ -n "$id" ]; then
+              url=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '[.[] | select(.state == "success")][0].environment_url // empty')
+              if [ -n "$url" ]; then break; fi
+            fi
+            sleep 10
+          done
+          [[ "$url" =~ ^https://heliosremedia-[a-z0-9]+-helios-real-estate-media\.vercel\.app$ ]]
+          PREVIEW_ORIGIN="$url" node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          const origin=process.env.PREVIEW_ORIGIN;
+          const response=await fetch(origin+"/admin",{redirect:"manual",signal:AbortSignal.timeout(15000)});
+          if(response.status===401){
+            console.log("Anonymous /admin request received HTTP 401 at",origin);
+          }else{
+            assert([302,303,307,308].includes(response.status),"Anonymous request did not encounter a sign-in gate");
+            const target=new URL(response.headers.get("location"),origin);
+            const studioLogin=target.origin===origin && target.pathname==="/login" && target.searchParams.get("next")==="/admin";
+            const vercelLogin=target.hostname==="vercel.com" && ["/login","/sso-api"].some(path=>target.pathname.startsWith(path));
+            console.log("Anonymous /admin",response.status,"to",target.origin+target.pathname);
+            assert(studioLogin||vercelLogin,"Unexpected redirect destination");
+          }
+          JS

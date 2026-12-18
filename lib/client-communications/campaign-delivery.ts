@@ -13,6 +13,7 @@ export async function processEmailCampaign(campaignId: string) {
   const campaign = await prisma.emailCampaign.findUnique({
     where: { id: campaignId },
     include: {
+      pdf: { select: { campaignId: true } },
       createdBy: { select: { workspaceId: true } },
       recipients: { include: { client: { include: { groupMemberships: { include: { group: true } } } } }, orderBy: { createdAt: "asc" } },
     },
@@ -20,6 +21,8 @@ export async function processEmailCampaign(campaignId: string) {
   if (!campaign || !["PROCESSING", "SENDING"].includes(campaign.status)) {
     throw new Error("Campaign is not available for delivery.");
   }
+
+  if (campaign.pdf) throw new Error("PDF campaigns require the recoverable PDF worker.");
 
   const feedback = isFeedbackSelection(campaign.selection) ? campaign.selection : null;
   const feedbackWorkspaceValid = !feedback || (typeof feedback.workspaceId === "string" && feedback.workspaceId === campaign.createdBy.workspaceId);
@@ -133,7 +136,7 @@ export async function processEmailCampaign(campaignId: string) {
 export async function claimDueEmailCampaigns(limit = 5) {
   const staleBefore = new Date(Date.now() - 15 * 60_000);
   const stale = await prisma.emailCampaign.findMany({
-    where: { status: "PROCESSING", processingStartedAt: { lt: staleBefore } },
+    where: { pdf: null, status: "PROCESSING", processingStartedAt: { lt: staleBefore } },
     select: { id: true, rowVersion: true, selection: true, recipients: { select: { status: true } } },
   });
   for (const campaign of stale.filter((item) => isFeedbackSelection(item.selection))) {
@@ -157,7 +160,7 @@ export async function claimDueEmailCampaigns(limit = 5) {
     data: { status: "SCHEDULED", processingStartedAt: null, scheduleError: "Recovered after an interrupted delivery attempt." },
   });
   const due = await prisma.emailCampaign.findMany({
-    where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
+    where: { pdf: null, status: "SCHEDULED", scheduledAt: { lte: new Date() } },
     orderBy: { scheduledAt: "asc" },
     take: limit,
     select: { id: true },

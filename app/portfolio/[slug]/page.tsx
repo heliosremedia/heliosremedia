@@ -289,7 +289,7 @@ export default async function PortfolioProjectPage({
       ? getPublicAssetUrl(project.heroMedia.storageKey)
       : null,
     leadVideo?.thumbnailUrl || null,
-    ...project.media.map((media) =>
+    ...project.media.filter((media) => media.sourceType === "UPLOADED_IMAGE").map((media) =>
       media.storageKey ? getPublicAssetUrl(media.storageKey) : null,
     ),
   ].filter((url): url is string => Boolean(url));
@@ -312,9 +312,7 @@ export default async function PortfolioProjectPage({
         }
       : undefined,
     creator: {
-      "@type": "Organization",
-      name: settings.businessName,
-      url: getCanonicalAbsoluteUrl("/", settings.websiteUrl),
+      "@id": getCanonicalAbsoluteUrl("/#business", settings.websiteUrl),
     },
     keywords: activeServices.map(({ service }) => service.name).join(", "),
   };

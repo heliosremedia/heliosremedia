@@ -5,6 +5,7 @@ import { editorialLabConfig } from "@/lib/editorial-lab";
 import AdminShell from "./components/AdminShell";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getSiteSettings } from "@/lib/site-settings";
+import { canOpenListingReconciliation } from "@/lib/listing-reconciliation/workspace";
 import { designatedPayrollRole } from "@/lib/studio-team-pay-recipients";
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default async function AdminLayout({
       initialNavigationFavorites={session.navigationFavorites}
       canOpenProductionStandards={canOpenProductionStandards}
       canOpenEditorialLab={session.role === "OWNER" && session.workspaceId === editorialLab?.workspace}
+      canOpenListingReconciliation={canOpenListingReconciliation(session)}
     >
       {children}
     </AdminShell>

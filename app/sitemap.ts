@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { portfolioPageCount, portfolioPagePath } from "@/lib/portfolio-pagination";
 import { prisma } from "@/lib/prisma";
 import { getPublishedLocationPages } from "@/lib/location-pages";
 import { getPublicAssetUrl } from "@/lib/r2-upload";
@@ -22,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         slug: true,
         updatedAt: true,
         heroMedia: {
-          select: { storageKey: true },
+          select: { storageKey: true, visibility: true, sourceType: true },
         },
       },
     }),
@@ -97,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: project.updatedAt,
     changeFrequency: "monthly",
     priority: 0.8,
-    images: project.heroMedia?.storageKey
+    images: project.heroMedia?.storageKey && project.heroMedia.visibility === "VISIBLE" && project.heroMedia.sourceType === "UPLOADED_IMAGE"
       ? [getPublicAssetUrl(project.heroMedia.storageKey)]
       : undefined,
   }));
@@ -128,6 +129,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticPages,
+    ...Array.from({ length: portfolioPageCount(projects.length) - 1 }, (_, index) => ({ url: absolute(portfolioPagePath(index + 2)) })),
     ...locationPages,
     ...servicePages,
     ...projectPages,

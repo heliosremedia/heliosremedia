@@ -16,6 +16,7 @@ export default function AdminShell({
   businessName,
   canOpenProductionStandards = false,
   canOpenEditorialLab = false,
+  canOpenListingReconciliation = false,
 }: Readonly<{
   children: React.ReactNode;
   session: AdminSession;
@@ -23,6 +24,7 @@ export default function AdminShell({
   businessName: string;
   canOpenProductionStandards?: boolean;
   canOpenEditorialLab?: boolean;
+  canOpenListingReconciliation?: boolean;
 }>) {
   const appearance = useStudioAppearance();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -70,6 +72,7 @@ export default function AdminShell({
         initialFavorites={initialNavigationFavorites}
         canOpenProductionStandards={canOpenProductionStandards}
         canOpenEditorialLab={canOpenEditorialLab}
+        canOpenListingReconciliation={canOpenListingReconciliation}
       />
 
       <div inert={sidebarOpen} className={desktopHidden ? "min-w-0" : "min-w-0 lg:pl-60"}>

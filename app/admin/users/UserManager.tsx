@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminRole } from "@/app/generated/prisma/client";
 import { getAccountIdentity } from "@/lib/workspace-account-policy";
@@ -13,7 +14,7 @@ type AccessAction = { action: "remove" | "restore"; user: Pick<User, "id" | "dis
 type Invitation = { id: string; email: string; displayName: string; title: string | null; role: AdminRole; expiresAt: string; createdAt: string };
 const roles: AdminRole[] = ["OWNER", "ADMIN", "EDITOR", "VIEWER"];
 
-export default function UserManager({ initialUsers, initialRemovedAccounts = [], invitations, currentUserId, currentRole }: { initialUsers: User[]; initialRemovedAccounts?: RemovedAccount[]; invitations: Invitation[]; currentUserId: string; currentRole: AdminRole }) {
+export default function UserManager({ initialUsers, initialRemovedAccounts = [], invitations, currentUserId, currentRole, showPortalAccess }: { initialUsers: User[]; initialRemovedAccounts?: RemovedAccount[]; invitations: Invitation[]; currentUserId: string; currentRole: AdminRole; showPortalAccess?: boolean }) {
   const router = useRouter();
   const [users, setUsers] = useState(initialUsers);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -201,6 +202,7 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
                   <p className={`${styles.helpCopy} mt-1 text-xs leading-5`}>
                     {user.lastLoginAt ? `Last signed in ${new Date(user.lastLoginAt).toLocaleDateString()}` : "Never signed in"}
                   </p>
+                    {showPortalAccess && <Link href={`/admin/users/${user.id}`} prefetch={false} className="admin-btn-secondary mt-2 inline-flex w-fit" aria-label={`Portal access for ${identity.displayName}`}>Portal access</Link>}
                 </div>
 
                 <label htmlFor={titleControlId} className={`${styles.professionalTitle} ${styles.helpCopy} min-w-0 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-white/65`}>
@@ -264,7 +266,10 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
           <ul className="mt-3 divide-y divide-white/[0.06]">
             {removedAccounts.map(user => <li key={user.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0 break-words"><p className="text-sm">{user.displayName}</p><p className={`${styles.helpCopy} mt-1 text-xs`}>{user.email}</p></div>
-              <button type="button" disabled={busy} onClick={() => openAccessDialog("restore", user)} className="admin-btn-secondary h-11! min-h-11!">Restore as inactive</button>
+              <div className="flex flex-wrap items-center gap-2">
+                {showPortalAccess && <Link href={`/admin/users/${user.id}`} prefetch={false} className="admin-btn-secondary" aria-label={`Portal access for ${user.displayName}`}>Portal access</Link>}
+                <button type="button" disabled={busy} onClick={() => openAccessDialog("restore", user)} className="admin-btn-secondary h-11! min-h-11!">Restore as inactive</button>
+              </div>
             </li>)}
           </ul>
         </details>}

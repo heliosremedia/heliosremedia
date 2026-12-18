@@ -278,6 +278,8 @@ test("generic Email Studio routes cannot edit, delete, schedule or send tagged F
     "@/lib/client-communications/personalization": personalization,
     "@/lib/client-communications/scheduling": scheduling,
     "@/lib/client-communications/bounce-core": bounce,
+    "@/lib/client-communications/pdf-dispatch": {},
+    "@/lib/client-communications/campaign-pdf": {},
     "@/lib/client-communications/email-format": emailFormat,
     "@/lib/prisma": { prisma: { emailCampaign: {
       findUnique: async () => tagged, findFirst: async () => tagged,
@@ -311,4 +313,56 @@ test("the full allowed editable body can be saved then scheduled with its server
   assert.equal(draft.body.length, 20_000);
   const scheduled = await api.changeFeedbackReminder(session, draftId, scheduleInput());
   assert.equal(scheduled.status, "SCHEDULED");
+});
+
+test("Email Studio sends personalized PDF tests and requires a saved version for bulk submission", async () => {
+  const { PDFDocument } = await import("pdf-lib");
+  const pdfTools = await import("./client-communications/campaign-pdf.ts");
+  const fixture = await PDFDocument.create();
+  fixture.addPage();
+  const pdf = { filename: "Fixture.pdf", content: Buffer.from(await fixture.save()).toString("base64") };
+  const writes: any[] = [];
+  const tests: any[] = [];
+  let draft: any;
+  const recipient = client("fixture");
+  const db = {
+    emailCampaign: {
+      findFirst: async ({ where }: any) => where.createdBy.workspaceId === draft?.pdf.workspaceId && where.id === draft.id ? draft : null,
+      create: async ({ data }: any) => {
+        writes.push(data);
+        if (data.status === "DRAFT") draft = { ...data, id: draftId, pdf: data.pdf.create, rowVersion: 1 };
+        return { ...data, id: draftId, updatedAt: new Date() };
+      },
+      deleteMany: async () => ({ count: 1 }),
+    },
+    communicationClient: { findMany: async () => [recipient] },
+    communicationClientWorkspace: { count: async () => 1 },
+  };
+  const route = loadModule("app/api/admin/email-campaigns/route.ts", {
+    "next/server": { NextResponse: { json: (body: unknown, options: unknown) => ({ body, options }) } },
+    "@/lib/auth/session": { getAdminSession: async () => session },
+    "@/lib/feedback": feedback, "@/lib/prisma": { prisma: db }, "@/lib/audit": { recordAuditEvent: async () => {} },
+    "@/lib/client-communications/pdf-dispatch": {},
+    "@/lib/client-communications/campaign-pdf": pdfTools, "@/lib/client-communications/personalization": personalization,
+    "@/lib/client-communications/email-format": emailFormat, "@/lib/client-communications/scheduling": scheduling,
+    "@/lib/client-communications/bounce-core": bounce,
+    "@/lib/client-communications/campaign-delivery": { processEmailCampaign: async () => ({ sentCount: 1, failedCount: 0 }) },
+    "@/lib/client-communications/email": { EmailDeliveryError: class extends Error {}, renderCampaignEmail: ({body}: any) => body, sendTestCampaign: async (input: any) => tests.push(input) },
+  });
+  const post = (action: string, extra: Record<string,unknown>) => route.POST(new Request("http://fixture.invalid", { method: "POST",
+    body: JSON.stringify({ subject: "Hi {{FIRST_NAME}}", body: "Synthetic message", mode: "ALL", action, ...extra }) }));
+  assert.equal((await post("draft", { pdf })).body.success, true);
+  for (const pdfRequest of [{ pdf }, { draftId, pdf: "saved" }, { draftId }]) {
+    for (const action of ["send", "schedule", "send"]) {
+      const result = await post(action, { ...pdfRequest, testEmail: "fixture@example.invalid" });
+      assert.equal(result.options.status, 409);
+      assert.match(result.body.error, /Save or reopen/);
+    }
+  }
+  assert.equal(writes.length, 1);
+  assert.equal((await post("test", { draftId, pdf: "saved", testEmail: "synthetic@example.invalid" })).body.success,true);
+  assert.equal(tests[0].subject,"Hi Preview");
+  assert.equal(tests[0].attachments[0].content,pdf.content);
+  draft.pdf.workspaceId = "other-workspace";
+  assert.equal((await post("test", { draftId, pdf: "saved" })).options.status, 409);
 });

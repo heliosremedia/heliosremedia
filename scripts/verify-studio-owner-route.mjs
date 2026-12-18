@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {createSessionToken, SESSION_COOKIE} from "../lib/auth/token.ts";
+
+const origin="http://127.0.0.1:3094";
+const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+  const context=await browser.newContext();
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1:3094\/)/, route=>route.abort());
+  const page=await context.newPage();
+  const denied=await context.request.get(origin+"/admin",{maxRedirects:0});
+  assert.equal(denied.status(),307);
+  assert.equal(new URL(denied.headers().location,origin).pathname,"/login");
+
+  async function signIn(role){
+    const token=createSessionToken({userId:"fixture-"+role.toLowerCase(),role,sessionVersion:1,
+      displayName:"Fixture User",email:"fixture@example.invalid"});
+    await context.addCookies([{name:SESSION_COOKIE,value:token,url:origin}]);
+  }
+  await signIn("OWNER");
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    for(const scenario of ["busy","return","quiet","unavailable"]){
+      await page.goto(origin+"/admin?scenario="+scenario,{timeout:120000});
+      await page.getByRole("heading",{name:"Owner dashboard",exact:true}).waitFor();
+      const root=page.locator("section").filter({has:page.getByRole("heading",{name:"Owner dashboard",exact:true})}).first();
+      assert(!/Assigned staff #|Wind River|558325|Acadia Facebook/.test(await root.innerText()));
+      for(const theme of ["Day","Night"]){
+        const trigger=page.getByRole("button",{name:/^Appearance:/}).filter({visible:true}).first();
+        // A server-rendered button can appear before hydration attaches its handlers.
+        await trigger.click();
+        const option=page.getByRole("menuitemradio",{name:theme,exact:true});
+        try { await option.waitFor({timeout:1000}); }
+        catch { await trigger.click(); }
+        await option.click();
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        const summary=root.locator("summary").filter({hasText:/new inquir(?:y|ies) awaiting follow-up/}).first();
+        if(await summary.count()){
+          await summary.focus();
+          await page.keyboard.press("Enter");
+          assert(await summary.evaluate(s=>s.parentElement.open));
+          await page.keyboard.press("Enter");
+        }
+        await page.getByRole("heading",{name:"Owner dashboard",exact:true}).scrollIntoViewIfNeeded();
+        if(["busy","return"].includes(scenario))await page.screenshot({path:`.studio-appearance-qa/owner-${scenario}-${width}-${theme}.png`});
+      }
+      const links=await root.locator("a[href*='record=']").evaluateAll(nodes=>[...new Set(nodes.map(a=>a.href))]);
+      for(const url of links){
+        assert(url.startsWith(origin+"/admin?"));
+        const record=await context.request.get(url);
+        assert.equal(record.status(),200);
+        assert((await record.text()).includes("Synthetic preview record"));
+      }
+    }
+  }
+  await signIn("VIEWER");
+  await page.goto(origin+"/admin");
+  await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
+  assert.equal(await page.getByRole("heading",{name:"Owner dashboard",exact:true}).count(),0);
+  assert.equal((await context.request.get(origin+"/admin/owner-dashboard-preview")).status(),404);
+  console.log("Owner and viewer routes, anonymous redirect, four scenarios, sixteen viewport/theme combinations and fixture drilldowns passed.");
+}finally{
+  await browser.close();
+}

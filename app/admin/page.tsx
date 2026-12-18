@@ -1,3 +1,6 @@
+import OwnerOperatingDashboard from "./components/OwnerOperatingDashboard";
+import { getOwnerDashboard } from "@/lib/owner-dashboard";
+import OwnerDashboardPreview from "./components/OwnerDashboardPreview";
 import Link from "next/link";
 import DashboardOrganizer from "./components/DashboardOrganizer";
 import DashboardRefresh from "./components/DashboardRefresh";
@@ -77,18 +80,21 @@ function HealthCard({ item }: { item: HealthStatus }) {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string }>;
+  searchParams: Promise<{ range?: string; scenario?:string; record?:string }>;
 }) {
   const session = await requireAdminSession();
+  if(process.env.VERCEL_ENV==="preview" && (process.env.VERCEL_GIT_COMMIT_REF==="codex/owner-dashboard-v2" || process.env.OWNER_DASHBOARD_FIXTURE==="1") && session.role==="OWNER")
+    return <OwnerDashboardPreview query={await searchParams} preview="/admin"/>;
   const requested = Number((await searchParams).range);
   const days = [7, 30, 90].includes(requested) ? requested : 30;
-  const [dashboard, monitor, user] = await Promise.all([
+  const [dashboard, monitor, user, ownerDashboard] = await Promise.all([
     getDashboardData(session.workspaceId, days),
     getPublicMonitorSummary(),
     prisma.adminUser.findFirst({
       where: { id: session.userId, workspaceId: session.workspaceId },
       select: { dashboardPreferences: true },
-    }),
+    }).catch(()=>null),
+    session.role === "OWNER" ? getOwnerDashboard(session.workspaceId) : null,
   ]);
   const { operations, communications, content, relationships, website, activity } = dashboard;
   const canOperate = ["OWNER", "ADMIN"].includes(session.role);
@@ -174,8 +180,10 @@ export default async function AdminPage({
     {
       id: "action-required" as const,
       title: "Action Required",
-      summary: operations.data.attention.length ? `${operations.data.attention.length} items need review` : "All clear",
-      content: operations.data.attention.length
+      summary: !operations.available ? "Status unavailable" : operations.data.attention.length ? `${operations.data.attention.length} items need review` : "All clear",
+      content: !operations.available
+        ? <p className="rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4 text-sm text-amber-100/80">Studio could not check items that need attention. Refresh to try again.</p>
+        : operations.data.attention.length
         ? <div className="grid gap-3 lg:grid-cols-2">{operations.data.attention.map(item =>
           <Link key={item.id} href={item.href} className="rounded-xl border border-white/[.08] bg-white/[.025] p-4">
             <p className="text-[.56rem] uppercase tracking-[.14em] text-[var(--helios-orange)]">{item.type} · {fmt(item.date, true)}</p>
@@ -190,15 +198,17 @@ export default async function AdminPage({
     {
       id: "todays-operations" as const,
       title: "Today & Upcoming",
-      summary: `${operations.data.upcoming.length} verified items in the next 14 days`,
-      content: operations.available && operations.data.upcoming.length
+      summary: operations.available ? `${operations.data.upcoming.length} Studio items in the next 14 days` : "Schedule unavailable",
+      content: !operations.available
+        ? <p className="rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4 text-sm text-amber-100/80">Studio could not load the upcoming schedule. Refresh to try again.</p>
+        : operations.data.upcoming.length
         ? <div className="divide-y divide-white/[.07]">{operations.data.upcoming.slice(0, 10).map(item =>
           <Link key={item.id} href={item.href} className="grid grid-cols-[5.5rem_1fr_auto] gap-3 py-3 text-sm">
             <span className="text-white/30">{fmt(item.date, true)}</span>
             <span><span className="block text-white/65">{item.title}</span><span className="mt-1 block text-xs text-white/25">{item.type}</span></span>
             <span className="text-xs text-white/35">{item.state}</span>
           </Link>)}</div>
-        : <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-white/35">No verified work is scheduled in the next 14 days.</p>,
+        : <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-sm text-white/35">No Studio items are scheduled for the next 14 days. Shoot schedules and Team Pay are not included here.</p>,
     },
     {
       id: "performance-snapshot" as const,
@@ -268,6 +278,8 @@ export default async function AdminPage({
         {canOperate ? <>
           <Link href="/admin/projects/new" className="admin-btn-primary">Create Project</Link>
           <Link href="/admin/inquiries" className="admin-btn-secondary">Review Inquiries</Link>
+          <Link href="/admin/production-console" className="admin-btn-secondary">Upload Portal</Link>
+          <Link href="/admin/team-pay" className="admin-btn-secondary">Team Pay Review</Link>
           <Link href="/admin/newsletter-studio" className="admin-btn-secondary">Newsletter Studio</Link>
           <Link href="/admin/blog" className="admin-btn-secondary">Blog Studio</Link>
           <Link href="/admin/email-studio" className="admin-btn-secondary">Email Studio</Link>
@@ -281,14 +293,14 @@ export default async function AdminPage({
   ];
 
   return <div className="space-y-7 pb-10">
-    <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
+    {ownerDashboard ? <OwnerOperatingDashboard data={ownerDashboard} /> : <header className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow text-[var(--helios-orange)]">{fmt(dashboard.generatedAt)}</p>
         <h1 className="mt-3 text-3xl font-light text-white sm:text-4xl">Dashboard</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/40">A clear view of studio priorities, upcoming work, portfolio activity, publishing, and platform health.</p>
       </div>
       <p className="text-xs text-white/30">{session.role} · Verified {fmt(dashboard.generatedAt, true)}</p>
-    </header>
-    <DashboardOrganizer initialPreferences={normalizeDashboardPreferences(user?.dashboardPreferences)} cards={cards} />
+    </header>}
+    <DashboardOrganizer initialPreferences={normalizeDashboardPreferences(user?.dashboardPreferences)} cards={ownerDashboard ? cards.filter(card => card.id !== "action-required" && card.id !== "todays-operations") : cards} />
   </div>;
 }
