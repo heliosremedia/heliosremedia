@@ -12,3 +12,11 @@ export function portalPermission(value: string | null): PortalPermission | undef
 }
 
 export const centralizedPortalAccessEnabled = () => process.env.STUDIO_CENTRAL_PORTAL_ACCESS_ENABLED === "true";
+
+export function availablePortals(central: boolean) {
+  return (Object.keys(portalPermissions) as PortalPermission[])
+    .filter(permission => central || permission === "OPERATIONS")
+    .map(permission => ({ permission, label: portalPermissions[permission] }));
+}
+
+export const needsTeamRecord = (key: PortalPermission) => key !== "OPERATIONS";

@@ -60,7 +60,23 @@
 
 .identity { grid-area: identity; }
 .professionalTitle { grid-area: title; }
-.permissionRole { grid-area: role; }
+.accessControls {
+  grid-area: role;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@container workspace-accounts (min-width: 56rem) {
+  .accessControls:has(> a) { grid-template-columns: minmax(8rem, 1fr) auto; }
+}
+
+.accessControls select:focus-visible {
+  outline: 2px solid var(--account-focus);
+  outline-offset: 2px;
+}
 .actions {
   grid-area: actions;
   display: flex;
@@ -153,7 +169,8 @@
   .accountRow {
     grid-template-areas:
       "identity actions"
-      "title role"
+      "title title"
+      "role role"
       "notice notice";
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
   }
@@ -164,7 +181,7 @@
     grid-template-areas:
       "identity title role actions"
       "notice notice notice notice";
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(9rem, 0.76fr) minmax(5.5rem, auto);
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(10rem, 1.28fr) minmax(5.5rem, auto);
     align-items: center;
     column-gap: 1rem;
   }
@@ -186,3 +203,63 @@
 }
 .accountRows > * + * { border-top: 1px solid var(--account-line); }
 .ownerAccent { color: var(--account-focus); }
+
+/* Keep the label centered independently of the disclosure arrow. */
+.accessControls select.roleInput {
+  appearance: none;
+  min-height: 2.75rem;
+  height: 2.875rem;
+  padding: 0 1.375rem;
+  text-align: center;
+  text-align-last: center;
+  font-size: .875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  cursor: pointer;
+  background-color: var(--account-input);
+  background-image: linear-gradient(45deg, transparent 49%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 51%);
+  background-position: right 1rem center, right .75rem center;
+  background-repeat: no-repeat;
+  background-size: .25rem .25rem;
+}
+.accessControls select.roleInput:disabled { cursor: not-allowed; }
+.accessControls option { background-color: var(--account-paper); color: var(--account-strong); }
+.accessControls option:disabled { color: GrayText; }
+.accessControls > a { min-height: 2.875rem !important; text-align: center; align-items: center; }
+@media (forced-colors: active) {
+  .accessControls select.roleInput { appearance: auto; background-image: none; padding-inline: .5rem; }
+}
+
+/* Keep the platform picker on touch screens and in forced colors. */
+@supports (appearance: base-select) {
+  @media (pointer: fine) and (forced-colors: none) {
+    .accessControls select.roleInput,
+    .accessControls select.roleInput::picker(select) { appearance: base-select; }
+    .accessControls select.roleInput { justify-content: center; align-items: center; }
+    .accessControls select.roleInput::picker-icon { display: none; }
+    .accessControls select.roleInput::picker(select) {
+      background: var(--account-paper);
+      color: var(--account-strong);
+      border: 1px solid var(--account-line);
+      border-radius: .75rem;
+      padding: .25rem;
+      margin-block: .25rem;
+      box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 20%);
+    }
+    .accessControls option {
+      position: relative;
+      justify-content: center;
+      min-height: 2.75rem;
+      border-radius: .5rem;
+      cursor: pointer;
+      font-size: .875rem;
+      letter-spacing: .04em;
+    }
+    .accessControls option::checkmark { position: absolute; left: .625rem; color: var(--account-focus); }
+    .accessControls option:checked { background: var(--account-control); font-weight: 700; }
+    .accessControls option:enabled:hover { background: var(--account-hover); }
+    .accessControls option:focus-visible { outline: 2px solid var(--account-focus); outline-offset: -2px; }
+    .accessControls option:disabled { cursor: not-allowed; }
+  }
+}
