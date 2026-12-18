@@ -31,7 +31,7 @@ type NavigationGroup = {
   hrefs: string[];
 };
 
-const EDITORIAL_LAB = "/admin/editorial-lab";
+const EDITORIAL_LAB = "/admin/editorial";
 const PRODUCTION_STANDARDS = "/admin/production-standards";
 
 const LISTING_RECONCILIATION = "/admin/listing-reconciliation";
