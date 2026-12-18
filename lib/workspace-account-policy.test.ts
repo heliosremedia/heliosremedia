@@ -55,14 +55,14 @@ test("workspace account UI preserves identity hierarchy and responsive controls"
   assert.match(manager, /mailto:\$\{user\.email\}/);
   assert.match(manager, /Professional title/);
   assert.match(manager, /Permission role/);
-  assert.match(manager, /Owner permission role, read-only/);
+  assert.match(manager, /Owner permission role, role locked/);
   assert.match(manager, /Ownership protected/);
   assert.doesNotMatch(manager, /disabled=\{busy \|\| isOwner\}/);
   assert.match(manager, /min-h-11/);
   assert.doesNotMatch(manager, /className="truncate/);
   assert.match(styles, /container-type:\s*inline-size/);
-  assert.match(styles, /@container workspace-accounts \(min-width: 38rem\)/);
-  assert.match(styles, /@container workspace-accounts \(min-width: 58rem\)/);
+  assert.match(styles, /@container workspace-accounts \(min-width: 42rem\)/);
+  assert.match(styles, /@container workspace-accounts \(min-width: 56rem\)/);
   assert.match(styles, /overflow-wrap:\s*anywhere/);
   assert.match(styles, /grid-template-areas/);
 });
@@ -73,11 +73,20 @@ test("owner actions are read-only while non-owner controls remain actionable", (
     "utf8",
   );
   assert.match(manager, /isOwner \? \(/);
-  assert.match(manager, /\{!isOwner && <button/);
+  assert.match(manager, /if \(!isOwner && user.id !== currentUserId\)/);
   assert.match(manager, /onChange=\{event => update\(user, \{ role:/);
-  assert.match(manager, /onClick=\{\(\) => update\(user, \{ active: !user\.active \}\)\}/);
-  assert.match(manager, /\{user\.active \? "Deactivate" : "Reactivate"\}/);
+  assert.match(manager, /choose: \(\) => \{ void update\(user, \{ active: !user\.active \}\)/);
+  assert.match(manager, /label: user\.active \? "Deactivate" : "Reactivate"/);
   assert.match(manager, /Reset password/);
+});
+
+test("the role and one owner-gated portal link share an access group before Actions", () => {
+  const manager = readFileSync(new URL("../app/admin/users/UserManager.tsx", import.meta.url), "utf8");
+  const group = manager.slice(manager.indexOf('role="group" aria-label={`Access controls'), manager.indexOf("<AccountActions"));
+  assert.match(group, /Permission role[\s\S]*value=\{user.role\}[\s\S]*showPortalAccess && <Link/);
+  assert.equal(manager.slice(manager.indexOf("<article"), manager.indexOf("</article>")).match(/Portal access for/g)?.length, 1);
+  assert.match(group, /roleNotice\?\.id === user.id/);
+  assert.match(group, /roleNotice.error \? "alert" : "status"/);
 });
 
 test("account mutations remain tenant-scoped and owner protection is server enforced", () => {
@@ -100,7 +109,8 @@ test("invitation and public credits keep professional identity separate from acc
     "utf8",
   );
   assert.match(manager, /displayName: name, title, email, role/);
-  assert.match(manager, /Controls Studio access; it is never shown as a public project credit/);
+  assert.match(manager, /Public-facing credit/);
+  assert.match(manager, /Choose the minimum Studio access they need/);
   assert.match(portfolio, /label: contributor\.externalDiscipline \|\| contributor\.titleSnapshot/);
   assert.match(portfolio, /value: contributor\.displayNameSnapshot/);
 });

@@ -34,6 +34,13 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<AdminRole>("EDITOR");
   const [busy, setBusy] = useState(false);
+  const [roleNotice, setRoleNotice] = useState<{ id: string; text: string; error?: boolean; saving?: boolean } | null>(null);
+  useEffect(() => {
+    if (roleNotice && !roleNotice.saving && document.activeElement === document.body) {
+      document.getElementById(`permission-role-${roleNotice.id}`)?.focus({ preventScroll: true });
+    }
+  }, [roleNotice]);
+
   const [message, setMessage] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
@@ -82,9 +89,25 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
   async function update(user: User, patch: { role?: AdminRole; active?: boolean }) {
     if (!window.confirm(patch.role ? `Change ${user.displayName}'s role to ${patch.role}?` : `${patch.active ? "Reactivate" : "Deactivate"} ${user.displayName}?`)) return;
     setBusy(true); setMessage(null);
-    try { const response = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: user.id, ...patch }) }); const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.error || "Unable to update user."); setUsers(current => current.map(item => item.id === user.id ? { ...item, ...data.user } : item)); setMessage("Account access updated."); }
-    catch (caught) { setMessage(caught instanceof Error ? caught.message : "Unable to update user."); }
-    finally { setBusy(false); }
+    setRoleNotice(patch.role ? { id: user.id, saving: true, text: "Saving Studio role…" } : null);
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id, ...patch }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.success || !data.user) {
+        throw new Error(data?.error || "Unable to confirm the update. Reload to check account access.");
+      }
+      setUsers(current => current.map(item => item.id === user.id ? { ...item, ...data.user } : item));
+      if (patch.role) setRoleNotice({ id: user.id, text: "Studio role saved." });
+      else setMessage("Account access updated.");
+    } catch (caught) {
+      const text = caught instanceof Error && !(caught instanceof TypeError)
+        ? caught.message : "Unable to confirm the update. Reload to check account access.";
+      if (patch.role) setRoleNotice({ id: user.id, text, error: true });
+      else setMessage(text);
+    } finally { setBusy(false); }
   }
 
   async function updateTitle(user: User, nextTitle: string) {
@@ -202,7 +225,6 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
                   <p className={`${styles.helpCopy} mt-1 text-xs leading-5`}>
                     {user.lastLoginAt ? `Last signed in ${new Date(user.lastLoginAt).toLocaleDateString()}` : "Never signed in"}
                   </p>
-                    {showPortalAccess && <Link href={`/admin/users/${user.id}`} prefetch={false} className="admin-btn-secondary mt-2 inline-flex w-fit" aria-label={`Portal access for ${identity.displayName}`}>Portal access</Link>}
                 </div>
 
                 <label htmlFor={titleControlId} className={`${styles.professionalTitle} ${styles.helpCopy} min-w-0 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-white/65`}>
@@ -223,32 +245,40 @@ export default function UserManager({ initialUsers, initialRemovedAccounts = [],
                   <span className={`${styles.helpCopy} mt-1 block text-[0.66rem] font-normal normal-case leading-4 tracking-normal`}>Public-facing credit</span>
                 </label>
 
-                <div className={`${styles.permissionRole} ${styles.helpCopy} min-w-0 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-white/65`}>
-                  Permission role
-                  {isOwner ? (
-                    <div
-                      id={roleControlId}
-                      role="status"
-                      aria-label="Owner permission role, role locked"
-                      aria-describedby={ownerReasonId}
-                      className="mt-1.5 flex min-h-10 w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-xl border border-[var(--helios-orange)]/20 bg-[var(--helios-orange)]/[0.05] px-3 py-2.5"
-                    >
-                      <span className={`${styles.strongCopy} text-sm font-semibold tracking-[0.08em]`}>OWNER</span>
-                      <span className={`${styles.ownerAccent} shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.12em]`}>Role locked</span>
-                    </div>
-                  ) : (
-                    <select
-                      id={roleControlId}
-                      aria-label={`Permission role for ${identity.displayName}`}
-                      disabled={busy}
-                      value={user.role}
-                      onChange={event => update(user, { role: event.target.value as AdminRole })}
-                      className={`${styles.roleInput} mt-1.5 min-h-10 w-full min-w-0 rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm font-normal tracking-normal text-white outline-none focus:border-[var(--helios-orange)] focus:ring-1 focus:ring-[var(--helios-orange)] disabled:cursor-not-allowed disabled:opacity-55`}
-                    >
-                      {roles.map(item => <option key={item} disabled={item === "OWNER" && currentRole !== "OWNER"}>{item}</option>)}
-                    </select>
+                <div role="group" aria-label={`Access controls for ${identity.displayName}`} className={styles.accessControls}>
+                  <div className={`${styles.helpCopy} min-w-0 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-white/65`}>
+                    Permission role
+                    {isOwner ? (
+                      <div
+                        id={roleControlId}
+                        role="status"
+                        aria-label="Owner permission role, role locked"
+                        aria-describedby={ownerReasonId}
+                        className="mt-1.5 flex min-h-10 w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-xl border border-[var(--helios-orange)]/20 bg-[var(--helios-orange)]/[0.05] px-3 py-2.5"
+                      >
+                        <span className={`${styles.strongCopy} text-sm font-semibold tracking-[0.08em]`}>OWNER</span>
+                        <span className={`${styles.ownerAccent} shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.12em]`}>Role locked</span>
+                      </div>
+                    ) : (
+                      <select
+                        id={roleControlId}
+                        aria-label={`Permission role for ${identity.displayName}`}
+                        disabled={busy}
+                        value={user.role}
+                        onChange={event => update(user, { role: event.target.value as AdminRole })}
+                        className={`${styles.roleInput} mt-1.5 min-h-10 w-full min-w-0 rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm font-normal tracking-normal text-white outline-none focus:border-[var(--helios-orange)] focus:ring-1 focus:ring-[var(--helios-orange)] disabled:cursor-not-allowed disabled:opacity-55`}
+                      >
+                        {roles.map(item => <option key={item} disabled={item === "OWNER" && currentRole !== "OWNER"}>{item}</option>)}
+                      </select>
+                    )}
+                    <span className={`${styles.helpCopy} mt-1 block text-[0.66rem] font-normal normal-case leading-4 tracking-normal`}>{isOwner ? "Ownership-protected access" : "Studio access only"}</span>
+                  </div>
+                  {showPortalAccess && <Link href={`/admin/users/${user.id}`} prefetch={false} className="admin-btn-secondary inline-flex justify-center" aria-label={`Portal access for ${identity.displayName}`}>Portal access</Link>}
+                  {roleNotice?.id === user.id && (
+                    <p role={roleNotice.error ? "alert" : "status"} className={`${styles.strongCopy} col-span-full text-xs`}>
+                      {roleNotice.text}
+                    </p>
                   )}
-                  <span className={`${styles.helpCopy} mt-1 block text-[0.66rem] font-normal normal-case leading-4 tracking-normal`}>{isOwner ? "Ownership-protected access" : "Administrative access"}</span>
                 </div>
 
                 <div className={`${styles.actions} min-w-0`}>
