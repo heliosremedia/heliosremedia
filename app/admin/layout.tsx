@@ -30,7 +30,7 @@ export default async function AdminLayout({
       businessName={settings.businessName || "Your business"}
       initialNavigationFavorites={session.navigationFavorites}
       canOpenProductionStandards={canOpenProductionStandards}
-      canOpenEditorialLab={!!ownerLabConfig(session, process.env) || (session.role === "OWNER" && session.workspaceId === editorialLab?.workspace)}
+      canOpenEditorialLab={(process.env.HELIOS_EDITORIAL_OWNER_LISTED === "1" && !!ownerLabConfig(session, process.env)) || (session.role === "OWNER" && session.workspaceId === editorialLab?.workspace)}
       canOpenListingReconciliation={canOpenListingReconciliation(session)}
     >
       {children}
