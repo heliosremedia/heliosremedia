@@ -1,3 +1,4 @@
+import {commitmentOrders,openServices} from "./owner-commitments.ts";
 import type { Attention, OwnerDashboard, ScheduleVisit } from "./owner-dashboard-core.ts";
 
 const now=new Date("2026-12-07T17:15:00.000Z");
@@ -14,15 +15,29 @@ export function ownerDashboardFixture(scenario:string):OwnerDashboard {
     production:{state:"ready",value:[]},pay:{state:"ready",value:[]},website:{state:"ready",value:[]},
     leads:{state:"ready",value:[]},content:{state:"ready",value:[]},
   };
+  if(scenario==="overnight"){
+    const mondayVisit={...visit(106,525,"27 Example Terrace",[1]),openTasks:openServices([
+      {type:"package",productName:"Showcase package",taskStatus:"undone"},
+      {type:"product",productName:"Showcase Film",taskStatus:"undone",teamMemberId:1},
+    ])};
+    const rows=commitmentOrders("2026-12-08",[],[mondayVisit]);
+    return {...blank,now:new Date("2026-12-08T07:01:00Z"),commitments:{state:"partial",note:"Recent visit coverage only.",value:
+      rows.map(row=>({...row,media:["Photos visible on released site"],tasks:row.openTasks||[]}))}};
+  }
   if(scenario==="quiet")return blank;
   if(scenario==="unavailable")return {...blank,
     commitments:{state:"unavailable",note:"Commitments unavailable."},
     bookings:{state:"unavailable",note:"Booking history unavailable."},
     schedule:{state:"unavailable",note:"Team Shoots could not be verified. Refresh to check again."},
     production:{state:"not-connected",note:"Uploader reporting is not connected for this workspace."},
+    leads:{state:"stale",note:"Inquiry list last checked yesterday.",value:[]},
     website:{state:"stale",note:"The last website check is stale.",value:[]},
   };
-  const released={id:"sample-delivery",property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
+  const released={id:"sample-delivery",siteId:102,property:"128 Juniper Grove",href:"/admin/shoots/102?date=2026-12-07",media:["Photos visible on released site","2D tour present","3D tour present"],tasks:[{label:"Showcase Film",staffId:1}]};
+  if(scenario==="tomorrow")return {...blank,commitments:{state:"ready",value:[
+    {...released,tasks:[{label:"Showcase Film",staffId:1,dueDay:"2026-12-08"}]},
+    {...released,id:"second-order",tasks:[{label:"2D tour",staffId:2,dueDay:"2026-12-08"}]},
+  ]}};
   if(scenario==="return")return {...blank,schedule:{state:"ready",value:[visit(102,525,released.property,[1])]},
     commitments:{state:"partial",note:"No verified client notices.",value:[released,{id:"sample-return",property:"Example Ridge",href:"/admin/production-status/209",media:[],tasks:[{label:"Return visit awaiting agent confirmation",staffId:0}]}]}};
   return {...blank,bookings:{state:"ready",value:[{id:103,property:"450 Alpine Court",day:"2026-12-07"}]},commitments:{state:"partial",note:"Verified appointment orders only.",value:[{...released,media:["Photos visible on released site"],tasks:[{label:"Showcase Film",staffId:1},{label:"2D tour",staffId:2,dueDay:"2026-12-08"}]}]},schedule:{state:"ready",value:[

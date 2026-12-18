@@ -115,3 +115,34 @@ export function attentionQueue(data: OwnerDashboard) {
   return [...new Map([...coverage, ...items].toSorted((a, b) => a.priority - b.priority || a.at.localeCompare(b.at))
     .map(item => [item.id, item] as const).reverse()).values()].reverse();
 }
+
+/** Count affected sites once even when several services or a handoff flag need action. */
+export function productionWorkload(data:OwnerDashboard, day:string){
+  const sites=new Set<string>();
+  if(data.commitments.state==="ready" || data.commitments.state==="partial"){
+    for(const row of data.commitments.value){
+      if(row.tasks.some(task=>task.dueDay && task.dueDay<=day)){
+        sites.add(row.siteId ? `production:${row.siteId}` : `order:${row.id}`);
+      }
+    }
+  }
+  if(data.production.state==="ready" || data.production.state==="partial"){
+    for(const row of data.production.value)sites.add(row.id);
+  }
+  return sites.size;
+}
+
+export function sitesDueTomorrow(commitments:OwnerDashboard["commitments"], day:string):string {
+  if(commitments.state==="stale")return "Stale";
+  if(!commitments.value)return "Unavailable";
+  const tomorrow=daysFrom(day,1);
+  const sites=new Set<number>();
+  let partial=commitments.state==="partial";
+  for(const row of commitments.value){
+    if(!row.tasks.some(task=>task.dueDay===tomorrow))continue;
+    if(row.siteId)sites.add(row.siteId);
+    else partial=true;
+  }
+  if(!partial)return String(sites.size);
+  return sites.size ? `${sites.size}+ · partial` : "Unverified · partial";
+}
