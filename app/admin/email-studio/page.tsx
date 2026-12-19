@@ -1,4 +1,3 @@
-import AdminCardHeading from "@/app/admin/components/AdminCardHeading";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FEEDBACK_SURVEY, isFeedbackSelection } from "@/lib/feedback";
@@ -88,12 +87,6 @@ export default async function EmailStudioPage({ searchParams }: { searchParams: 
     ? value.toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })
     : "No event recorded";
   const cards: EmailStudioCard[] = [];
-  if (["OWNER", "ADMIN"].includes(session.role)) {
-    cards.push(
-      { id: "client-experience", label: "Client experience", content: <Link href="/admin/email-studio/monthly-summaries" className="block rounded-2xl border border-white/10 bg-[#111] p-5 transition hover:border-white/25"><AdminCardHeading eyebrow="Client experience" title="Monthly Media Summaries →" description="Review each client’s monthly purchases, preview their email, and manage delivery." /></Link> },
-      { id: "client-gatherings", label: "Client gatherings", content: <Link href="/admin/events" className="block rounded-2xl border border-white/10 bg-[#111] p-5 transition hover:border-white/25"><AdminCardHeading eyebrow="Client gatherings" title="Event Invitations →" description="Prepare invitations, track yes/no RSVPs, and schedule thoughtful follow-ups." /></Link> },
-    );
-  }
   cards.push(
     { id: "analytics-health", label: "Analytics health", content: (
       <section id="analytics-health" className="scroll-mt-28 rounded-2xl border border-white/[0.08] bg-[#111] p-5" aria-labelledby="analytics-health-title">
@@ -125,9 +118,12 @@ export default async function EmailStudioPage({ searchParams }: { searchParams: 
     header={<AdminPageHeader eyebrow="Client communications" title="Bulk Email Studio" description="Create polished updates for all clients, selected groups, or individual recipients—with a test step and unsubscribe protection built in." actions={["OWNER", "ADMIN"].includes(session.role) ? <Link href="/admin/feedback" className="admin-btn-secondary">Client Feedback ↗</Link> : undefined} />}
   >
     <BulkEmailStudio
-      showClientTools={["OWNER", "ADMIN"].includes(session.role)}
-      clientTools={<EmailStudioCardOrganizer workspaceId={session.workspaceId} userId={session.userId} scope="client-tools" cards={cards.filter(card=>card.id === "client-experience" || card.id === "client-gatherings")} />}
-      deliveryHealth={<EmailStudioCardOrganizer workspaceId={session.workspaceId} userId={session.userId} scope="delivery-health" cards={cards.filter(card=>card.id === "analytics-health" || card.id === "webhook-health")} />}
+      legacyClientsLink={["OWNER", "ADMIN"].includes(session.role) ? (
+        <Link href="/admin/clients#client-workflows" target="_blank" rel="noopener" prefetch={false} className="text-sm underline underline-offset-4">
+          Monthly Media Summaries and Client Events moved to Clients (opens in a new tab)
+        </Link>
+      ) : null}
+      deliveryHealth={<EmailStudioCardOrganizer workspaceId={session.workspaceId} userId={session.userId} scope="delivery-health" cards={cards} />}
       summary={<AdminSummaryCards items={[
       { label: "Eligible recipients", value: eligibleClients.length, detail: "Subscribed, valid, and not suppressed" },
       { label: "Scheduled campaigns", value: campaigns.filter(item=>item.status==="SCHEDULED").length, detail: "Awaiting delivery" },

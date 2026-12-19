@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdminSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import ClientDirectory from "./ClientDirectory";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ClientsPage() {
   const session = await requireAdminSession();
+  const canManage = session.role === "OWNER" || session.role === "ADMIN";
   const [clients, groups, lastSync] = await Promise.all([
     prisma.communicationClient.findMany({
       orderBy: [{ displayName: "asc" }, { email: "asc" }],
@@ -67,9 +69,13 @@ export default async function ClientsPage() {
     <div className="space-y-7">
       <section className="border-b border-white/[0.08] pb-7">
         <p className="eyebrow text-[var(--helios-orange)]">Client directory</p>
-        <h1 className="mt-3 text-3xl font-light tracking-[-0.03em] text-white sm:text-4xl">
-          Clients
-        </h1>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-light tracking-[-0.03em] text-white sm:text-4xl">Clients</h1>
+          {canManage && <nav id="client-workflows" aria-label="Client workflows" className="flex w-full scroll-mt-24 flex-wrap gap-2 sm:w-auto">
+            <Link href="/admin/email-studio/monthly-summaries" prefetch={false} className="admin-btn-secondary grow sm:grow-0">Monthly Media Summaries</Link>
+            <Link href="/admin/events" prefetch={false} className="admin-btn-secondary grow sm:grow-0">Client Events</Link>
+          </nav>}
+        </div>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-white/40">
           A streamlined contact directory synchronized manually from your connected client provider.
         </p>
@@ -101,7 +107,7 @@ export default async function ClientsPage() {
           systemManaged: group.systemManaged,
           systemKey: group.systemKey,
         }))}
-        canManage={session.role === "OWNER" || session.role === "ADMIN"}
+        canManage={canManage}
         syncSummary={lastSync ? {
           ...lastSync,
           startedAt: lastSync.startedAt.toISOString(),

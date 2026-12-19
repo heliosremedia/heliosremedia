@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function EventsPage() {
   const session = await requireAdminSession();
   if (!["OWNER", "ADMIN"].includes(session.role)) notFound();
-  return <AdminPageLayout header={<AdminPageHeader eyebrow="Client communications" title="Event Invitations" description="Bring your clients together. Prepare an invitation, collect RSVPs, and keep the right guests in the loop." actions={<Link href="/admin/email-studio" className="text-sm text-white/60 hover:text-white">← Email Studio</Link>} />}>
+  return <AdminPageLayout header={<AdminPageHeader eyebrow="Client communications" title="Event Invitations" description="Bring your clients together. Prepare an invitation, collect RSVPs, and keep the right guests in the loop." actions={<Link href="/admin/clients" className="text-sm text-white/60 hover:text-white">← Clients</Link>} />}>
     <EventStudio defaultTestEmail={session.email} />
   </AdminPageLayout>;
 }

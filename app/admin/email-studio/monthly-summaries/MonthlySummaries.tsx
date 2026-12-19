@@ -134,7 +134,7 @@ export default function MonthlySummaries({ initialMonth, isOwner }: { initialMon
     ["Sent", reports.filter(r => r.status === "ACCEPTED").length], ["Needs review", reports.filter(r => ["NEEDS_REVIEW", "UNCERTAIN", "SENDING"].includes(r.status)).length], ["Checks failed", reports.filter(r => r.status === "CHECK_FAILED").length],
   ];
   return <div className="space-y-6">
-    <Link href="/admin/email-studio" className="text-sm text-white/50 hover:text-white">← Email Studio</Link>
+    <Link href="/admin/clients" className="text-sm text-white/50 hover:text-white">← Clients</Link>
     <section className="rounded-2xl border border-white/10 bg-[#111] p-5">
       <div className="flex flex-wrap items-center justify-between gap-4"><div><button type="button" aria-expanded={settingsOpen} aria-controls="delivery-settings-details" onClick={() => setSettingsOpen(!settingsOpen)} className="text-lg text-white">Delivery settings {settingsOpen ? "▴" : "▾"}</button></div><span className="rounded-full bg-amber-200/10 px-3 py-1.5 text-xs text-amber-100">{settings?.automationEnabled && settings.liveApproved ? "Automation enabled" : "Automation paused"}</span></div>
       <div id="delivery-settings-details" hidden={!settingsOpen}><dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-white/40">HDPhotoHub</dt><dd className="mt-1 text-white/80">{settings?.connected ? "Connected" : "Connection needed"}</dd></div><div><dt className="text-white/40">Sender</dt><dd className="mt-1 break-words text-white/80">{settings?.sender || "Loading…"}</dd></div><div><dt className="text-white/40">Internal test recipient</dt><dd className="mt-1 break-words text-white/80">{settings?.testEmail || "Configured internal inbox"}</dd></div></dl>
