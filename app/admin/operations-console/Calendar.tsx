@@ -41,7 +41,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const reason=!current?"Historical coverage is unavailable. Current work is excluded.":
     view&&view!=="shoots"?"This source has not been verified.":"Schedule unavailable. Coverage has not been verified.";
   const gaps=rows?.filter(v=>v.uncovered||!v.staffIds.length);
-  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
+  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console"
     title={current?"Morning worklist":"Activity history"} description={name+" · Colorado · "+r.label+" · Mountain time · Read only"}/>}
     summary={<><nav className={styles.period} aria-label="Schedule period">
       <a href={home} aria-current={current?"page":undefined}>Today</a>
