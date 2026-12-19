@@ -1,0 +1,11 @@
+.pilot{max-width:900px;margin:2rem auto;color:var(--studio-appearance-ink);font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+.pilot h1{font-size:clamp(2rem,5vw,3rem);font-weight:600;line-height:1.2;letter-spacing:-.035em;margin:.5rem 0}
+.pilot h2{font-size:1.25rem;font-weight:600;margin:1.6rem 0 .4rem}
+.pilot p,.pilot small{display:block;color:var(--studio-appearance-muted);margin:.5rem 0 1rem}
+.pilot article,.pilot form{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--studio-appearance-border)}
+.pilot a,.pilot summary{color:var(--studio-appearance-active);cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.pilot aside{padding:18px;background:var(--studio-appearance-surface);border-left:3px solid #d96b2b}
+.pilot button,.pilot select,.pilot input[type=time]{padding:.6rem .85rem;max-width:100%;border:1px solid var(--studio-appearance-border);border-radius:.5rem;background:var(--studio-appearance-surface);color:inherit}
+.pilot button{background:var(--studio-appearance-ink);color:var(--studio-appearance-surface);cursor:pointer}
+.pilot form strong{flex:1;min-width:100px}
+.pilot :focus-visible{outline:3px solid #d96b2b;outline-offset:3px}
