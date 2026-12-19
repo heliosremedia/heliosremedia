@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function MonthlySummariesPage() {
   const session = await requireAdminSession();
   if (!["OWNER", "ADMIN"].includes(session.role)) notFound();
-  return <AdminPageLayout header={<AdminPageHeader eyebrow="Email Studio" title="Monthly Media Summaries" description="A thoughtful look back at each client’s media purchases." />}><MonthlySummaries initialMonth={previousMonth()} isOwner={session.role === "OWNER"} /></AdminPageLayout>;
+  return <AdminPageLayout header={<AdminPageHeader eyebrow="Clients" title="Monthly Media Summaries" description="A thoughtful look back at each client’s media purchases." />}><MonthlySummaries initialMonth={previousMonth()} isOwner={session.role === "OWNER"} /></AdminPageLayout>;
 }

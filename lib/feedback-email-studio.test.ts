@@ -121,12 +121,12 @@ test("Email Studio passes summary and role-scoped tool slots to one mounted Bulk
   assert.equal(studios.length, 1);
   const studio = studios[0];
   assert.equal(nodes(tree).filter(node => node.type === "EmailStudioTabs").length, 0);
-  assert.equal(studio.props.showClientTools, true);
+  assert.equal(studio.props.legacyClientsLink.props.href, "/admin/clients#client-workflows");
   assert.equal(studio.props.summary.type, "AdminSummaryCards");
   assert.ok(studio.props.summary.props.items.some((item: any) => item.label === "Recently sent"));
-  assert.deepEqual(studio.props.clientTools.props.cards.map((card: any) => card.id), ["client-experience", "client-gatherings"]);
+  assert.equal(studio.props.clientTools, undefined);
   assert.deepEqual(studio.props.deliveryHealth.props.cards.map((card: any) => card.id), ["analytics-health", "webhook-health"]);
-  assert.equal(studio.props.clientTools.props.scope, "client-tools");
+  assert.equal(studio.props.legacyClientsLink.props.target, "_blank");
   assert.equal(studio.props.deliveryHealth.props.scope, "delivery-health");
 });
 

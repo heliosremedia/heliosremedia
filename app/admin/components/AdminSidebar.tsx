@@ -367,6 +367,9 @@ const navigationGroups: NavigationGroup[] = [
 ];
 
 function isActivePath(pathname: string, href: string) {
+  if (/^\/admin\/(events|email-studio\/monthly-summaries)(\/|$)/.test(pathname)) {
+    return href === "/admin/clients";
+  }
   if (href === "/admin") {
     return pathname === href;
   }

@@ -135,11 +135,14 @@ test("Email Studio saves and cross-tab refresh notify subscribers and reset surv
 test("Email Studio integration preserves server role checks, source content, and accessible controls", () => {
   const page = readFileSync(new URL("../app/admin/email-studio/page.tsx", import.meta.url), "utf8");
   const organizer = readFileSync(new URL("../app/admin/email-studio/EmailStudioCardOrganizer.tsx", import.meta.url), "utf8");
-  assert.match(page, /if \(\["OWNER", "ADMIN"\]\.includes\(session\.role\)\) \{\s*cards\.push\([\s\S]*?id: "client-experience"[\s\S]*?id: "client-gatherings"[\s\S]*?\);\s*\}/);
+  const clients = readFileSync(new URL("../app/admin/clients/page.tsx", import.meta.url), "utf8");
+  assert.match(clients, /const canManage = session.role === "OWNER" \|\| session.role === "ADMIN"/);
+  assert.match(clients, /canManage && <nav id="client-workflows"/);
+  assert.doesNotMatch(page, /id: "client-experience"|id: "client-gatherings"/);
   assert.match(page, /workspaceId=\{session\.workspaceId\} userId=\{session\.userId\}/);
   assert.match(page, /id="analytics-health"/);
-  assert.match(page, /href="\/admin\/events"/);
-  assert.match(page, /href="\/admin\/email-studio\/monthly-summaries"/);
+  assert.match(clients, /href="\/admin\/events"/);
+  assert.match(clients, /href="\/admin\/email-studio\/monthly-summaries"/);
   assert.match(organizer, /key=\{storageKey\}/);
   assert.match(organizer, /useSyncExternalStore/);
   assert.match(organizer, /role="status" aria-live="polite"/);
