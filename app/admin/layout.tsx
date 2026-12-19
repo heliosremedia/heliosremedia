@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { editorialLabConfig, ownerLabConfig } from "@/lib/editorial-lab";
 
 import AdminShell from "./components/AdminShell";
+import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getSiteSettings } from "@/lib/site-settings";
 import { canOpenListingReconciliation } from "@/lib/listing-reconciliation/workspace";
@@ -23,6 +24,16 @@ export default async function AdminLayout({
   const workspaceId = process.env.TEAM_PAY_WORKSPACE_ID;
   const canOpenProductionStandards = Boolean(workspaceId && session.workspaceId === workspaceId &&
     designatedPayrollRole(session.userId, session.role, process.env.TEAM_PAY_OWNER_USER_ID, process.env.TEAM_PAY_ADMIN_USER_IDS));
+  const canOpenOperationConsole = Boolean(
+    session.role === "OWNER" && process.env.OPS_SAMPLE_ENABLED === "1" &&
+    session.userId && session.userId === process.env.OPS_SAMPLE_OWNER_ID &&
+    session.workspaceId && session.workspaceId === process.env.OPS_SAMPLE_WORKSPACE_ID &&
+    await prisma.adminUser.findFirst({
+      where: { id: session.userId, workspaceId: session.workspaceId, active: true,
+        state: "ACTIVE", role: "OWNER", sessionVersion: session.sessionVersion },
+      select: { id: true },
+    })
+  );
   const editorialLab = editorialLabConfig(process.env);
   return (
     <AdminShell
@@ -31,6 +42,7 @@ export default async function AdminLayout({
       initialNavigationFavorites={session.navigationFavorites}
       canOpenProductionStandards={canOpenProductionStandards}
       canOpenEditorialLab={(process.env.HELIOS_EDITORIAL_OWNER_LISTED === "1" && !!ownerLabConfig(session, process.env)) || (session.role === "OWNER" && session.workspaceId === editorialLab?.workspace)}
+      canOpenOperationConsole={canOpenOperationConsole}
       canOpenListingReconciliation={canOpenListingReconciliation(session)}
     >
       {children}

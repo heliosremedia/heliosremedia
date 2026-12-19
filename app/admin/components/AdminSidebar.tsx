@@ -16,6 +16,7 @@ type AdminSidebarProps = {
   initialFavorites: string[];
   canOpenProductionStandards: boolean;
   canOpenEditorialLab?: boolean;
+  canOpenOperationConsole?: boolean;
   canOpenListingReconciliation?: boolean;
 };
 
@@ -34,9 +35,15 @@ type NavigationGroup = {
 const EDITORIAL_LAB = "/admin/editorial";
 const PRODUCTION_STANDARDS = "/admin/production-standards";
 
+const OPERATION_CONSOLE = "/admin/operations-console";
 const LISTING_RECONCILIATION = "/admin/listing-reconciliation";
 
 const navigation: NavigationItem[] = [
+  {
+    label: "Operation Console",
+    href: OPERATION_CONSOLE,
+    icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15l3 3 5-5"/></svg>,
+  },
   {
     label: "Listing Reconciliation",
     href: LISTING_RECONCILIATION,
@@ -344,7 +351,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    hrefs: ["/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, EDITORIAL_LAB, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
+    hrefs: [OPERATION_CONSOLE, "/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, EDITORIAL_LAB, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
   },
   {
     id: "website-content",
@@ -417,6 +424,7 @@ function NavigationLink({
       ) : null}
 
       <NavigationLink
+        {...(item.href === OPERATION_CONSOLE ? { prefetch: false } : {})}
         href={item.href === PRODUCTION_STANDARDS ? `${item.href}?open=operations` : item.href}
         target={opensNewTab ? "_blank" : undefined}
         rel={opensNewTab ? "noopener noreferrer" : undefined}
@@ -483,6 +491,7 @@ export default function AdminSidebar({
   initialFavorites,
   canOpenProductionStandards,
   canOpenEditorialLab,
+  canOpenOperationConsole = false,
   canOpenListingReconciliation = false,
 }: AdminSidebarProps) {
   const pathname = usePathname();
@@ -523,6 +532,7 @@ export default function AdminSidebar({
   const visibleNavigation = navigation.filter(
     (item) => item.href === EDITORIAL_LAB ? role === "OWNER" && canOpenEditorialLab :
       item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
+      item.href === OPERATION_CONSOLE ? role === "OWNER" && canOpenOperationConsole :
       item.href === LISTING_RECONCILIATION ? role === "OWNER" && canOpenListingReconciliation :
       item.href === "/admin/service-costs" ? role === "OWNER" :
       !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/team-pay", "/admin/feedback"].includes(item.href) ||
@@ -531,6 +541,7 @@ export default function AdminSidebar({
   );
   const dashboard = visibleNavigation.find((item) => item.href === "/admin");
   const favoriteItems = favorites
+    .filter((href) => href !== OPERATION_CONSOLE)
     .map((href) => visibleNavigation.find((item) => item.href === href))
     .filter((item): item is NavigationItem => Boolean(item));
 
@@ -795,7 +806,7 @@ export default function AdminSidebar({
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
-                          onToggleFavorite={item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
+                          onToggleFavorite={item.href === OPERATION_CONSOLE || item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
                           savingFavorite={savingFavorite === item.href}
                         />
                       ))}
