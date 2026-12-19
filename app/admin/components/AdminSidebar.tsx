@@ -735,6 +735,7 @@ export default function AdminSidebar({
                     visibleNavigation.find((item) => item.href === href),
                   )
                   .filter((item): item is NavigationItem => Boolean(item));
+                if (group.id === "operations") items.sort((a, b) => a.label.localeCompare(b.label, "en"));
                 const expanded = openGroup === group.id;
                 const groupIsActive = activeGroup === group.id;
 
