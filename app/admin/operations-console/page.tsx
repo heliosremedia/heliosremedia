@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { requireAdminSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import Calendar from "./Calendar";
 import styles from "./pilot.module.css";
 
 const path = "/admin/operations-console";
@@ -33,6 +34,7 @@ async function progress() {
 async function update(form: FormData) {
   "use server";
   await owner();
+  if (process.env.OPS_OWNER_CALENDAR === "1") notFound();
   const { jar, time } = await progress();
   const action = form.get("action");
   const input = form.get("time");
@@ -47,9 +49,14 @@ async function update(form: FormData) {
   redirect(path + (action === "reset" ? "" : "?order=105"));
 }
 
-export default async function Morning({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
+export default async function Morning({ searchParams }: { searchParams: Promise<{ order?: string; period?: string; date?: string; view?: string }> }) {
   const { displayName } = await owner();
-  const { order } = await searchParams;
+  const query = await searchParams;
+  if (process.env.OPS_OWNER_CALENDAR === "1") {
+    if (query.order !== undefined) notFound();
+    return <Calendar query={query} name={displayName} />;
+  }
+  const { order } = query;
   if (order !== undefined && order !== "105") notFound();
   const { time, done } = await progress();
   return <section className={styles.pilot}>

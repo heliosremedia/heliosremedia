@@ -157,7 +157,8 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
 }
 
 /** Brand-scoped appointment search for the Studio owner. A shoot task is the source, not the order timestamp. */
-export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch}:{
+export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch, coloradoOnly=false}:{
+  coloradoOnly?:boolean;
   token:string; brandId:number; from:string; through:string; fetcher?:typeof fetch;
 }):Promise<{state:"ready"|"partial";visits:import("./owner-dashboard-core.ts").ScheduleVisit[]}> {
  const visits=new Map<string,import("./owner-dashboard-core.ts").ScheduleVisit>();
@@ -173,7 +174,8 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
   for(const raw of data.data){
    const order=row(raw);
    if(!order||!positiveId(order.brandId)){partial=true;continue;}
-   if(positiveId(order.brandId)!==brandId)continue;
+   if(positiveId(order.brandId)!==brandId){if(coloradoOnly)partial=true;continue;}
+   if(coloradoOnly&&(row(order.location)?.region!=="CO"||typeof order.status!=="string")){partial=true;continue;}
    const orderId=positiveId(order.orderId);
    if(!["incomplete","complete","cancelled"].includes(String(order.status))){partial=true;continue;}
    if(!orderId||orders.has(orderId)||!Array.isArray(order.tasks)||order.tasks.length>MAX_TASKS){partial=true;continue;}
@@ -186,7 +188,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
     if(!task){partial=true;continue;}
     if(task.shoot==null||task.taskStatus==="system")continue;
     const taskId=positiveId(task.taskId);
-    if(!taskId||tasks.has(taskId)||!["done","undone","cancelled"].includes(String(task.taskStatus))){partial=true;continue;}
+    if((coloradoOnly&&typeof task.taskStatus!=="string")||!taskId||tasks.has(taskId)||!["done","undone","cancelled"].includes(String(task.taskStatus))){partial=true;continue;}
     tasks.add(taskId);
     let appointment;
     try{appointment=parseLocal(task.shoot,{from,through});}catch{partial=true;continue;}
@@ -205,6 +207,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
     }
    }
   }
+  if(coloradoOnly)return {state:"partial",visits:[...visits.values()]}; // Qualification only. No pagination or claim of completeness.
   if(data.nextOffset==null)return {state:partial||data.data.length===PAGE?"partial":"ready",visits:[...visits.values()]};
   const next=positiveId(data.nextOffset);
   if(next!==offset+data.data.length||!data.data.length)throw Error("Schedule pagination could not be verified");

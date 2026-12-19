@@ -1,0 +1,31 @@
+.day{color:var(--studio-appearance-ink);overflow-wrap:anywhere}
+.day:global(.admin-page-layout){gap:1rem}
+.day :global(.admin-summary-dashboard){grid-template-columns:repeat(4,minmax(0,1fr))}
+.day :global(.admin-summary-dashboard) article{padding:1rem;background:var(--studio-appearance-surface);border-color:var(--studio-appearance-border)}
+.day :global(.admin-summary-dashboard) article:hover,.day article:focus-within{border-color:var(--helios-orange)}
+.day article p:nth-child(2){margin-top:.35rem}
+.day article p:last-child{margin-top:.15rem}
+.board{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:1rem;align-items:start}
+.panel{padding:1.2rem;border:1px solid var(--studio-appearance-border);border-radius:1rem;background:var(--studio-appearance-surface);min-width:0;font-size:.875rem;scroll-margin-top:6rem}
+.day a:hover{ text-decoration:underline;text-decoration-color:var(--helios-orange);text-underline-offset:.35rem}
+.task,.visit{border-top:1px solid var(--studio-appearance-border);padding:.85rem 0}
+.task>div:last-child{text-align:right}
+.task p,.visit time{color:var(--studio-appearance-muted);font-size:.8rem}
+.visit{display:grid;grid-template-columns:4.6rem 1fr auto;align-items:center;gap:.4rem;padding:.7rem 0}
+.day :focus-visible{outline:2px solid var(--helios-orange);outline-offset:3px}
+@media(max-width:1050px){.board{grid-template-columns:1fr}}
+@media(max-width:720px){
+.day :global(.admin-summary-dashboard){grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.day :global(.admin-summary-dashboard) article,.panel{padding:.8rem}
+.day article p:nth-child(2){font-size:1.5rem;line-height:1.15}
+}
+.day article p:first-child,.day article p:last-child{color:var(--studio-appearance-muted)}
+.period{display:flex;gap:.25rem 1rem;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.period>*{padding:.5rem 0}
+.period span{color:var(--studio-appearance-muted)}
+.period [aria-current]{color:var(--studio-appearance-active);font-weight:600;border-bottom:2px solid currentColor}
+.line,.task{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.panel h2{font-size:1.125rem;margin:.5rem 0}
+.panel p{color:var(--studio-appearance-muted);margin:.45rem 0}
+.line a,.task a{color:var(--studio-appearance-active);text-decoration:underline}
+@media(max-width:720px){.visit{grid-template-columns:1fr 2fr}.visit span:last-child{grid-column:2}}
