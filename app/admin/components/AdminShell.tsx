@@ -16,6 +16,7 @@ export default function AdminShell({
   businessName,
   canOpenProductionStandards = false,
   canOpenEditorialLab = false,
+  canOpenOperationConsole = false,
   canOpenListingReconciliation = false,
 }: Readonly<{
   children: React.ReactNode;
@@ -24,6 +25,7 @@ export default function AdminShell({
   businessName: string;
   canOpenProductionStandards?: boolean;
   canOpenEditorialLab?: boolean;
+  canOpenOperationConsole?: boolean;
   canOpenListingReconciliation?: boolean;
 }>) {
   const appearance = useStudioAppearance();
@@ -72,6 +74,7 @@ export default function AdminShell({
         initialFavorites={initialNavigationFavorites}
         canOpenProductionStandards={canOpenProductionStandards}
         canOpenEditorialLab={canOpenEditorialLab}
+        canOpenOperationConsole={canOpenOperationConsole}
         canOpenListingReconciliation={canOpenListingReconciliation}
       />
 
