@@ -1,7 +1,7 @@
 import type {ScheduleVisit} from "./owner-dashboard-core.ts";
 import {localDay} from "../app/admin/operations-console/period.ts";
 
-// Private, unwired. Inputs must be fresh server lookups, never request parameters.
+// Inputs must be fresh server lookups, never request parameters.
 type Identity={userId:string;workspaceId:string;sessionVersion:number};
 type Snapshot={user:Identity & {active:boolean;state:string};grant:{
   workspaceId:string;userId:string;market:string;permission:"CONSOLE_READ";

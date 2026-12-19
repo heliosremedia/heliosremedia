@@ -60,7 +60,7 @@ export default async function Morning({ searchParams }: { searchParams: Promise<
   if (order !== undefined && order !== "105") notFound();
   const { time, done } = await progress();
   return <section className={styles.pilot}>
-    <small>OPERATIONS CONSOLE / SAMPLE ONLY · COLORADO</small>
+    <small>Operation Console / SAMPLE ONLY · COLORADO</small>
     <h1>Morning worklist</h1>
     <p>{displayName} · June 16, 2026 · 8:00 AM MDT</p>
     <p>Fictional order. Nothing is sent. Progress stays in this browser for one hour after each change.</p>

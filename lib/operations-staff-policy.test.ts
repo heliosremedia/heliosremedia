@@ -56,3 +56,24 @@ test("wrong projection or empty first page stays unavailable",async()=>{
   assert.deepEqual(result,{state:"unavailable"});
  }
 });
+test("missing or unverified source and invalid brand never call the provider",async()=>{
+ const {server,calls}=setup();
+ for(const delta of [{verified:false},{brandId:0},{brandId:NaN},{workspaceId:"other"}]){
+  const binding={...server.binding!,...delta};
+  assert.deepEqual(await staffToday(session,{...server,binding},now),{state:"unavailable"});
+ }
+ assert.equal(calls(),0);
+ assert.deepEqual(await staffToday(session,{...server,coloradoToday:async()=>{throw Error("offline");}},now),{state:"unavailable"});
+});
+test("no usable structured region produces no staff result or misleading zero",async()=>{
+ const {server}=setup();
+ for(const location of [null,{}, {address:"Denver CO"}, {region:"CA"}]){
+  const result=await staffToday(session,{...server,coloradoToday:async day=>{
+   const {visits}=await readHubOwnerSchedule({from:day,through:day,token:"fixture",brandId:7,coloradoOnly:true,
+    fetcher:async()=>Response.json({data:[{orderId:1,brandId:7,status:"complete",location,
+     tasks:[{taskId:1,taskStatus:"done",teamMemberId:1,shoot:day+"T09:00"}]}],nextOffset:null})});
+   return {workspaceId:"example",brandId:7,market:"CO",day,visits};
+  }},now);
+  assert.deepEqual(result,{state:"unavailable"});
+ }
+});

@@ -1559,6 +1559,7 @@ model StudioPortalGrant {
 }
 
 model AdminUser {
+  consoleGrants OperationsConsoleGrant[]
   id String @id @default(cuid())
 
   email                       String             @unique
@@ -3823,4 +3824,16 @@ model ListingInventoryRun {
 
   @@id([workspaceId, period])
   @@index([workspaceId, status, period])
+}
+
+model OperationsConsoleGrant {
+  workspaceId String
+  userId      String
+  user        AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  market      String
+  grantedBy   String
+  grantedAt   DateTime @default(now())
+
+  @@id([workspaceId, userId])
+  @@index([userId])
 }
