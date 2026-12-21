@@ -63,7 +63,7 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
   const auto:Stage|null=hub?.end&&!reason?{wrapped:hub.end,source:"Hub",photos:hub.photos,video:hub.video,rushPhoto:hub.rushPhoto}:null;
   const previous=state?.stage;
   const changed=previous?.source==="Hub"&&hub&&(!auto||auto.wrapped!==previous.wrapped||auto.photos!==previous.photos||auto.video!==previous.video||auto.rushPhoto!==previous.rushPhoto);
-  return {key,version:event?.id,stage:previous??auto,day:state?.day??v.date,index,reason:changed?"Schedule changed · check saved milestones in Hub":reason};
+  return {requiredPhoto:hub?.photos,requiredVideo:hub?.video,key,version:event?.id,stage:previous??auto,day:state?.day??v.date,index,reason:changed?"Schedule changed · check saved milestones in Hub":reason};
  });
  const lookup=await lookupFor(entries.map(r=>r.key),owner);
  const expires=Date.now()+30*60000;
@@ -75,6 +75,9 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
   const entityId=createHash("sha256").update(JSON.stringify([key.order,key.client,key.site])).digest("hex");
   let next;
   try{next=updateStage(stage,form,day,Date.now())}catch(e){return e instanceof Error?e.message:"Check the event time."}
+  const {requiredVideo,requiredPhoto}=entries[i];
+  if(!stage&&((requiredVideo&&!next.video)||(requiredPhoto&&!next.photos)))
+   return "Purchased media conflicts with this selection. Check the order in HD Photo Hub.";
   const metadata={key,day,stage:next};
   return prisma.$transaction(async db=>{
    if(!await db.adminUser.findFirst({where:actorFilter(scope),select:{id:true}}))return "Refresh your access.";

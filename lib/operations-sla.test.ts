@@ -91,3 +91,18 @@ test("ambiguous inputs require review and never fabricate a deadline",()=>{
  for(const v of [{time:undefined},{time:-5},{time:0},{productId:123},{shoot:null},{taskStatus:"cancelled"}])assert.equal(orderWindow([{...line,...v}]).end,null);
  for(const v of [{teamMemberId:2},{shoot:"2026-12-02T18:00"},{taskId:1}])assert.equal(orderWindow([line,{...line,taskId:2,...v}]).end,null);
 });
+test("unscheduled fulfillment lines preserve rush without extending the booked window",()=>{
+ const shoot="2026-12-02T14:45:00";
+ const visit=[{...line,shoot,time:120},{...line,shoot,taskId:2,productId:261099,time:123}];
+ for(const time of [undefined,null,0,15]){
+  const extras=[262048,273904,401887].map((productId,i)=>({...line,taskId:i+3,productId,shoot:null,time}));
+  const w=orderWindow([...visit,...extras]);
+  assert.equal(w.end,Date.parse("2026-12-03T01:48:00Z"));
+  assert.equal(w.minutes,243);
+  assert.deepEqual([w.photos,w.video,w.rushPhoto],[true,true,true]);
+  assert.deepEqual(targets({...w,wrapped:w.end!},null).map(x=>x.due-w.end!),[12*hour,48*hour]);
+ }
+ for(const extra of [{shoot:null,time:20},{shoot,time:null},{shoot:null,productId:999999}]){
+  assert.equal(orderWindow([...visit,{...line,taskId:3,...extra}]).end,null);
+ }
+});

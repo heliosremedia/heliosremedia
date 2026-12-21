@@ -4,6 +4,8 @@ import {zonedLocalToUtc} from "./client-communications/scheduling.ts";
 
 const photoIds=new Set(Object.values(CAPTURE_PACKAGES).map(p=>p?.photo));
 const ancillary=new Set([261098,261095,262048,271786,262158,271810,279459,401887]);
+// Marketing kit, same-day processing and Zillow Showcase are not on-site visits.
+const offSite=new Set([262048,273904,401887]);
 export type HubWindow={photos:boolean;video:boolean;rushPhoto:boolean;end:number|null;reason:string;timed:number;active:number;minutes:number};
 export function orderWindow(tasks:unknown[]):HubWindow{
  const result:HubWindow={photos:false,video:false,rushPhoto:false,end:null,reason:"",timed:0,active:0,minutes:0};
@@ -34,10 +36,12 @@ export function orderWindow(tasks:unknown[]):HubWindow{
    result.active++;
    if(Number.isSafeInteger(t.time)&&Number(t.time)>=0)result.timed++;
   }
+  // Keep purchase flags above, but never add unscheduled processing to camera time.
+  if(t.shoot==null&&t.type==="product"&&offSite.has(id))continue;
   if(t.shoot==null&&t.time===0)continue;
   if(typeof t.shoot!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:00(\.0+)?)?$/.test(t.shoot)||
     typeof t.time!=="number"||!Number.isSafeInteger(t.time)||t.time<0){
-   result.reason="Check Time on Shoot";continue;
+   result.reason=t.shoot==null?"Missing appointment for a timed service":typeof t.time!=="number"||!Number.isSafeInteger(t.time)||t.time<0?"Missing or invalid on-site minutes":"Invalid Hub start time";continue;
   }
   if(!t.time)continue;
   if(!Number.isSafeInteger(t.teamMemberId)||Number(t.teamMemberId)<=0||staff&&staff!==t.teamMemberId||
@@ -56,6 +60,6 @@ export function orderWindow(tasks:unknown[]):HubWindow{
      local.format(end)!==local.format(end+3600000)&&local.format(end)!==local.format(end-3600000)){result.end=end;result.minutes=minutes;}
   }catch{result.reason="Check Mountain time"}
  }
- if(!result.end&&!result.reason)result.reason="Check Time on Shoot";
+ if(!result.end&&!result.reason)result.reason=!minutes?"No booked minutes":minutes>1440?"Check total booked minutes":"Ambiguous Mountain time";
  return result;
 }

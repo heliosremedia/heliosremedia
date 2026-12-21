@@ -43,16 +43,16 @@ function ShootEvents({row,board}:{row:Shoot;board:Production}){
    try{const error=await board.record(row.i,form);if(!error)window.location.reload();else setNotice(error)}
    catch{setNotice("Couldn’t verify the update. Refresh and try again.")}finally{setBusy(false)}
   }}>
-   {!t?<><input type="hidden" name="action" value="wrap"/><b>Verify shoot window</b>
+   {!t?<><input type="hidden" name="action" value="wrap"/><b>Verify missing or conflicting Hub details</b>
     <select aria-label="Purchased media" name="media" required defaultValue={row.hub?.photos&&row.hub.video?"both":""}>
-     <option value="" disabled>Verify purchased media</option><option value="photos">Photos only</option>
-     <option value="video">Video only</option><option value="both">Photos + video</option>
+     <option value="" disabled>Verify purchased media</option><option value="photos" disabled={!!row.hub?.video}>Photos only</option>
+     <option value="video" disabled={!!row.hub?.photos}>Video only</option><option value="both">Photos + video</option>
     </select>
     <label><input type="checkbox" name="rushPhoto" defaultChecked={row.hub?.rushPhoto}/> Rush photos</label>
     <label><input type="checkbox" name="rush"/> Rush all media</label></>:
     <select aria-label="Verified event" name="action" defaultValue="" required><option value="" disabled>Choose verified event</option>{choices.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}
    <label>{t?"Event":"Scheduled end"} at (MT) <input type="datetime-local" name="at" required/></label>
-   <button disabled={busy}>{t?"Record event":"Start delivery clocks"}</button>
+   <button disabled={busy}>{t?"Record event":"Save verified window"}</button>
    <span role="status">{notice}</span>
   </form>}
   <p>{!t?"Check purchased media and the end of Time on Shoot.":"Use actual times."} Confirm final release only after all promised media reaches the client.</p>
@@ -142,7 +142,7 @@ function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded
   {now-loaded>15*60000&&<strong role="status">Refresh for new bookings and team updates.</strong>}
   {!dashboard&&<><div className={p.filters}>{(view==="delivery"?["Verify delivery","Photos","Video","Editor handoff"]:["Open","Overdue","Verify delivery","Contact client","Waiting","Completed"]).map(f=>
     <button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f} · {tasks.filter(t=>matches(t,f)).length}</button>)}</div>
-    <p>{view==="delivery"?"Media filters use staff-confirmed promises. Verify shoot completion to start the clocks.":"Hub tasks show progress. Staff confirm actual releases. Completed covers the last 30 days."}</p></>}
+    <p>{view==="delivery"?"Delivery clocks start at the scheduled end in HD Photo Hub. Review flagged exceptions.":"Hub tasks show progress. Staff confirm actual releases. Completed covers the last 30 days."}</p></>}
   <div role="alert">{error}</div>
   {!board&&<p>Check recent shoots and delivery deadlines in Hub. Studio couldn’t load production tracking.</p>}
   {visible.slice(0,all||!dashboard?undefined:5).map(t=><details key={t.id} className={p.task} onToggle={e=>{if(e.currentTarget.open&&!expanded.includes(t.id))setExpanded(v=>[...v,t.id])}}>

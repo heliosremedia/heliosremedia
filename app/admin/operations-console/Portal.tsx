@@ -12,6 +12,7 @@ const paths={
  delivery:"M3 7l9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5",
  follow:"M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2",
  contacts:"M3 3h16v18H3z M19 8h2 M19 16h2 M14 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M6 18a5 5 0 0 1 10 0",
+ sla:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2",
  studio:"M20 12H4 M10 6l-6 6 6 6"
 };
 function Icon({name}:{name:keyof typeof paths}){
@@ -25,7 +26,7 @@ export function useSection(){
   const hash=useSyncExternalStore(subscribe,()=>window.location.hash.slice(1),()=>"dashboard");
   return Object.hasOwn(sections,hash)?hash:"dashboard";
 }
-export default function Portal({name,children}:{name:string;children:ReactNode}){
+export default function Portal({name,children,showSla}:{showSla:boolean;name:string;children:ReactNode}){
   const section=useSection();
   return <div className={styles.portal} data-section={section}>
     <header className={styles.mast}>
@@ -37,6 +38,7 @@ export default function Portal({name,children}:{name:string;children:ReactNode})
     <div className={styles.frame}>
       <nav className={styles.rail} aria-label="Operations Console">
         {Object.entries(sections).map(([key,label])=><a key={key} href={"#"+key} aria-current={section===key?"page":undefined}><Icon name={key as keyof typeof sections}/>{label}</a>)}
+        {showSla&&<a href="/admin/operations-console/sla"><Icon name="sla"/>SLA</a>}
         <a href="/admin"><Icon name="studio"/>Studio</a>
       </nav>
       <main className="min-w-0 px-4 py-5 sm:px-8 lg:p-9">{children}</main>
