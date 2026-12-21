@@ -13,6 +13,8 @@ export type ScheduleVisit = {
   minute: number;
   property: string;
   staffIds: number[];
+  contactKey?:{order:number;client:number;site:number};
+  appointment?: {order:number;tasks:number;done:number;unassigned:number;unknown:number;services:string[]};
   siteId?:number;
   openTasks?:OrderTask[];
   uncovered: boolean;

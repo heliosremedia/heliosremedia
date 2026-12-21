@@ -210,6 +210,18 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
      visits.set(id,{id,openTasks,siteId:positiveId(order.siteId)||undefined,date:appointment.date,minute:appointment.minute,property,staffIds:staffId?[staffId]:[],uncovered,cancelled,
       href:`/admin/shoots/${orderId}?date=${appointment.date}`});
     }
+    if(coloradoOnly&&!cancelled){
+     const target=visits.get(id)!;
+     const client=positiveId(order.clientId),site=positiveId(order.siteId);
+     if(client&&site&&order.parentOrderId==null)target.contactKey={order:orderId,client,site};
+     const info=target.appointment??={order:orderId,tasks:0,done:0,unassigned:0,unknown:0,services:[] as string[]};
+     info.tasks++;
+     if(task.taskStatus==="done")info.done++;
+     if(uncovered)info.unassigned++;
+     else if(!staffId)info.unknown++;
+     const service=classifyProductionTask(task,positiveId(task.productId));
+     if(service&&!info.services.includes(service))info.services.push(service);
+    }
    }
   }
   if(coloradoOnly===true)return {state:"partial",visits:[...visits.values()]}; // Qualification only. No pagination or claim of completeness.
@@ -252,4 +264,32 @@ export async function readWeeklyBookings(token:string,brandId:number,start:strin
  }
  const values=[...bookings.values()].sort((a,b)=>b.day.localeCompare(a.day));
  return partial?{state:"partial",value:values,note:"Some bookings could not be verified."}:{state:"ready",value:values};
+}
+
+// Only called with keys bound by a server-rendered, authorized Colorado schedule.
+export async function readAppointmentContact({token,brandId,key,fetcher=fetch}:{
+ token:string;brandId:number;key:{order:number;client:number;site:number};fetcher?:typeof fetch
+}){
+ if(!token||![brandId,key.order,key.client,key.site].every(v=>Number.isSafeInteger(v)&&v>0))return null;
+ const signal=AbortSignal.timeout(9000);
+ async function get(path:string){
+   const response=await fetcher("https://api.hd.pics"+path,{method:"GET",cache:"no-store",redirect:"error",credentials:"omit",signal,
+     headers:{"hd-token":token,Accept:"application/json"}});
+   return row(await replyJSON(response))?.data;
+ }
+ const order=row(await get("/orders/"+key.order+"?expand=tasks,allowance"));
+ if(!order||positiveId(order.orderId)!==key.order||positiveId(order.brandId)!==brandId||
+    positiveId(order.siteId)!==key.site||positiveId(order.clientId)!==key.client||order.parentOrderId!=null||
+    row(order.location)?.region!=="CO"||!["complete","incomplete","active"].includes(String(order.status)))return null;
+ const records=await get("/clients/"+key.client);
+ const client=Array.isArray(records)&&records.length===1?row(records[0]):null;
+ if(!client||positiveId(client.brandId)!==brandId||positiveId(client.clientId)!==key.client||
+    client.status!=="active"||!(client.type==="client"||client.type==="groupadmin"))return null;
+ const email=typeof client.email==="string"?client.email.trim().toLowerCase():"";
+ if(typeof order.clientEmail!=="string"||order.clientEmail.trim().toLowerCase()!==email||
+    !/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)||email.length>254)return null;
+ const name=value(client.name,100);
+ if(!name)return null;
+ const phone=[client.mobile,client.phone].find(v=>typeof v==="string"&&/^\+?[\d ().-]{10,24}$/.test(v)&&/^1?\d{10}$/.test(v.replace(/\D/g,"")));
+ return {name,email,phone:typeof phone==="string"?phone:null};
 }
