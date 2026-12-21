@@ -4,7 +4,8 @@ import type {morningFor} from "./morning";
 import {followWork} from "./directory-actions";
 import {Agent} from "./Agent";
 import {DeliveryStatus,label} from "./Delivery";
-import {hour,targets,urgency,editorStatus} from "./deadlines";
+import {defaults,level} from "./rules";
+import {urgency,editorStatus} from "./deadlines";
 import s from "./calendar.module.css";
 import p from "./priority.module.css";
 
@@ -28,10 +29,11 @@ function ShootEvents({row,board}:{row:Shoot;board:Production}){
  ].filter((c):c is string[]=>Array.isArray(c)):[];
  return <>
   {!row.url&&tracking.lookup&&<Agent lookup={tracking.lookup} index={row.index} property={row.property} initialOpen/>}
-  <p>{row.crew&&row.crew+" · "}{row.total?row.done+"/"+row.total+" Hub tasks done · ":""}{short(row.day)} · {row.services||"Check promised media in Hub"} · {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
+  <p>{row.crew&&row.crew+" · "}{row.total?row.done+"/"+row.total+" Hub tasks done · ":""}{short(row.day)} · {row.services.replace(/\b(showcase|signature|premier)\b/g,"$1 film")||"Check promised media in Hub"} · {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
+  {row.reason&&(!t||t.source)&&<strong>{row.reason} · Verify in HD Photo Hub.</strong>}
   {t&&<>
-   <p>Shoot completed {stamp(t.wrapped)} MT · {t.notes?"Notes updated":"Check Hub notes"}</p>
-   {targets(t,null).map(x=><p key={x.label}>{x.label} due {stamp(x.due)} MT {x.actual?" · Released "+stamp(x.actual)+(x.actual>x.due?" · Late":" · On time"):""}</p>)}
+   <p>{t.photos&&t.video?"Photos + video":t.photos?"Photos only":"Video only"} · {t.rush?"Rush · ":t.rushPhoto?"Rush photos · ":""}{t.source?"Hub window ended":"Verified window end"} {stamp(t.wrapped)} MT · {t.notes?"Notes updated":"Check Hub notes"}</p>
+   {row.deadlines.map(x=><p key={x.label}>{x.label} due {stamp(x.due)} MT {x.actual?" · Released "+stamp(x.actual)+(x.actual>x.due?" · Late":" · On time"):""}</p>)}
    {t.video&&<p>Editor · {editorStatus(t)} {t.sent&&" · Sent "+stamp(t.sent)} {t.received&&" · Received "+stamp(t.received)}</p>}
   </>}
   {(!t||!!choices.length)&&<form className={p.form} onSubmit={async e=>{
@@ -39,15 +41,19 @@ function ShootEvents({row,board}:{row:Shoot;board:Production}){
    try{const error=await board.record(row.i,form);if(!error)window.location.reload();else setNotice(error)}
    catch{setNotice("Couldn’t verify the update. Refresh and try again.")}finally{setBusy(false)}
   }}>
-   {!t?<><input type="hidden" name="action" value="wrap"/><b>Confirm shoot completion</b>
-    <label><input type="checkbox" name="photos"/> Photos promised</label>
-    <label><input type="checkbox" name="video"/> Video promised</label></>:
+   {!t?<><input type="hidden" name="action" value="wrap"/><b>Verify shoot window</b>
+    <select aria-label="Purchased media" name="media" required defaultValue={row.hub?.photos&&row.hub.video?"both":""}>
+     <option value="" disabled>Verify purchased media</option><option value="photos">Photos only</option>
+     <option value="video">Video only</option><option value="both">Photos + video</option>
+    </select>
+    <label><input type="checkbox" name="rushPhoto" defaultChecked={row.hub?.rushPhoto}/> Rush photos</label>
+    <label><input type="checkbox" name="rush"/> Rush all media</label></>:
     <select aria-label="Verified event" name="action" defaultValue="" required><option value="" disabled>Choose verified event</option>{choices.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}
-   <label>{t?"Event":"Completed"} at (MT) <input type="datetime-local" name="at" required/></label>
+   <label>{t?"Event":"Scheduled end"} at (MT) <input type="datetime-local" name="at" required/></label>
    <button disabled={busy}>{t?"Record event":"Start delivery clocks"}</button>
    <span role="status">{notice}</span>
   </form>}
-  <p>Use actual times. Confirm final release only after all promised media reaches the client.</p>
+  <p>{!t?"Check purchased media and the end of Time on Shoot.":"Use actual times."} Confirm final release only after all promised media reaches the client.</p>
   <DeliveryStatus tracking={tracking} index={row.index}/>
  </>;
 }
@@ -68,6 +74,7 @@ export default function Priorities({data}:{data:Data}){
  return <Queue data={data} board={data.production} loaded={data.now} view="dashboard"/>;
 }
 function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded:number;view:string}){
+ const rules=board?.tracking.rules??data?.rules??defaults;
  const dashboard=view==="dashboard";
  const [filter,setFilter]=useState(view==="delivery"?"Verify delivery":"Open");
  const [expanded,setExpanded]=useState<string[]>([]);
@@ -82,8 +89,8 @@ function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded
  const minute=localClock.split(":").reduce((sum,x)=>sum*60+Number(x),0);
  if(data)for(const x of data.items.filter(x=>x.kind==="contact"&&!x.done)){
   const booked=Date.parse(x.stamp);
-  tasks.push({id:"book"+x.i,kind:"Booking call",due:booked+hour,property:x.property,action:"Call "+(x.name||"the agent")+" · Add shoot notes",details:<>
-   <p>Booked {stamp(booked)} MT · Call within one hour. {x.url&&<a href={x.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
+  tasks.push({id:"book"+x.i,kind:"Booking call",due:x.due,property:x.property,action:"Call "+(x.name||"the agent")+" · Add shoot notes",details:<>
+   <p>Booked {stamp(booked)} MT · Call by {stamp(x.due)} MT. {x.url&&<a href={x.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
    {x.linked?<><Agent lookup={data.lookup} index={x.i} property={x.property} initialOpen/>
     <button disabled={busy} onClick={async()=>{
      setBusy(true);try{if(await data.mark(x.i)){window.location.reload();return}}catch{}
@@ -97,16 +104,17 @@ function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded
   for(const row of board.items){
    if(row.final)continue;
    const t=row.stage;
-   const open=t?targets(t,null).filter(x=>!x.actual).sort((a,b)=>a.due-b.due):[];
+   if(t&&t.wrapped>now)continue;
+   const open=t?row.deadlines.filter(x=>!x.actual).sort((a,b)=>a.due-b.due):[];
    const first=open[0],editor=t?.video&&!t.received&&!t.videoAt;
    const item=tracking.items.find(v=>v.index===row.index);
    const yesterday=row.day===board.yesterday;
    const scheduled=row.day>board.yesterday&&!t&&!item;
    if(scheduled&&row.start!==null&&row.start>minute)continue;
    included.add(row.index);
-   const action=item&&item.promised.some(x=>!item.released.includes(x))?label(item):!t?"Verify shoot completion":first?first.label+" delivery":"Confirm final release";
+   const action=row.reason&&(!t||t.source)?row.reason:item&&item.promised.some(x=>!item.released.includes(x))?label(item):!t?"Verify media & shoot window":first?first.label+" delivery":"Confirm final release";
    tasks.push({clock:first?.label,media:[...open.map(o=>o.label),...(editor?["Editor handoff"]:[])],id:"shoot"+row.i,kind:yesterday?"Yesterday":short(row.day),due:first?.due,property:row.property,
-    action:action+(editor&&t?" · Editor email · "+editorStatus(t):""),urgent:!!item||!!editor||(!scheduled&&!t),
+    action:action+(editor&&t?" · Editor email · "+editorStatus(t):""),urgent:!!row.reason||!!item||!!editor||(!scheduled&&!t),
     details:<ShootEvents row={row} board={board}/>});
   }
   for(const i of tracking.items){
@@ -122,13 +130,13 @@ function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded
     </>});
   }
  }
- const rank=(t:Task)=>t.due&&t.due<=now+hour?0:t.urgent?1:t.due?2:3;
+ const rank=(t:Task)=>t.due&&level(t.due,now,rules)!=="Upcoming"?0:t.urgent?1:t.due?2:3;
  tasks.sort((a,b)=>rank(a)-rank(b)||(a.due??Infinity)-(b.due??Infinity));
- const matches=(t:Task,f:string)=>t.media?.includes(f)?true:f==="Open"?t.group!=="Completed":f==="Overdue"?!!t.due&&t.due<now:(t.group||"Verify delivery")===f;
+ const matches=(t:Task,f:string)=>t.media?.includes(f)?true:f==="Open"?t.group!=="Completed":f==="Overdue"?!!t.due&&["Escalated","Overdue"].includes(level(t.due,now,rules)):(t.group||"Verify delivery")===f;
  const visible=tasks.filter(t=>matches(t,filter));
  return <section className={s.panel+" "+p.focus}>
   <div className={p.head}><h2>{dashboard?"What needs action":view==="delivery"?"Production & handoffs":"Client calls & delivery checks"}</h2><button onClick={()=>window.location.reload()}>Refresh · {stamp(loaded)} MT</button></div>
-  <p>{dashboard?"Booking call within 1h · ":""}Photos within 12h and video within 48h of shoot completion · Client follow-up within 12h of final release</p>
+  <p>{rules.business?"Working hours":"Elapsed hours"} · {dashboard?"Booking call "+rules.booking+"h · ":""}Photos {rules.photos}h · Video {rules.video}h · Client follow-up {rules.follow}h</p>
   {now-loaded>15*60000&&<strong role="status">Refresh for new bookings and team updates.</strong>}
   {!dashboard&&<><div className={p.filters}>{(view==="delivery"?["Verify delivery","Photos","Video","Editor handoff"]:["Open","Overdue","Verify delivery","Contact client","Waiting","Completed"]).map(f=>
     <button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f} · {tasks.filter(t=>matches(t,f)).length}</button>)}</div>
@@ -139,7 +147,7 @@ function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded
    <summary>
     <span className={p.kind}>{t.kind}</span>
     <span><b>{t.property}</b><small>{t.action}</small></span>
-    <span data-alert={rank(t)<2}>{t.clock&&t.clock+" · "}{t.group==="Completed"?"Done":t.group==="Waiting"?"Waiting until":t.due?urgency(t.due,now):"Review"}{t.due&&<small>{stamp(t.due)} MT</small>}</span>
+    <span data-alert={rank(t)<2}>{t.clock&&t.clock+" · "}{t.group==="Completed"?"Done":t.group==="Waiting"?"Waiting until":t.due?urgency(t.due,now,rules):"Review"}{t.due&&<small>{stamp(t.due)} MT</small>}</span>
    </summary>
    <div className={p.body}>{expanded.includes(t.id)&&t.details}</div>
   </details>)}

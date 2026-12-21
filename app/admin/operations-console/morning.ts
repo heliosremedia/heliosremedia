@@ -1,3 +1,5 @@
+import {deadline} from "./rules";
+import {policies} from "./policy-store";
 import {createHash} from "node:crypto";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
@@ -59,6 +61,7 @@ export async function morningFor(owner:boolean,current:ScheduleVisit[]){
  }
  const reminders=env.OPS_DIRECTORY==="staff"||owner&&env.OPS_DIRECTORY==="owner"?
   await prisma.operationsContact.count({where:{workspaceId,market:"CO",brandId,nextAt:{lte:now}}}).catch(()=>null):null;
- return {production,now:now.getTime(),reminders,lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
-  items:entries.map(({key,kind,property,stamp,url,flags,crew},i)=>({kind,crew,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i],confirmed:history.find(h=>h.entityId===ids[i])?.createdAt.getTime()}))};
+ const policy=await policies(workspaceId,"CO");
+ return {rules:policy.rules,production,now:now.getTime(),reminders,lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
+  items:entries.map(({key,kind,property,stamp,url,flags,crew},i)=>({due:kind==="contact"?deadline(Date.parse(stamp),"booking",policy.at(status[i]?history.find(h=>h.entityId===ids[i])?.createdAt.getTime():undefined)):0,kind,crew,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i],confirmed:history.find(h=>h.entityId===ids[i])?.createdAt.getTime()}))};
 }

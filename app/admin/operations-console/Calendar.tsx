@@ -18,7 +18,7 @@ const home="/admin/operations-console";
 const labels={timing:"Time on Shoot",shoots:"Scheduled shoots",bookings:"New bookings",editors:"With editors",follow:"Follow-ups due"};
 type Query={period?:string;date?:string;view?:string};
 
-async function schedule(day:string,historyEnd?:string,inspectWindow=false){
+async function schedule(day:string,historyEnd?:string){
   const env=process.env;
   if(env.OPS_OWNER_CO_READ!=="today-first-page"||env.VERCEL_ENV!=="production")return null;
   if(historyEnd&&env.OPS_OWNER_SHOOT_HISTORY!=="1")return null;
@@ -26,7 +26,7 @@ async function schedule(day:string,historyEnd?:string,inspectWindow=false){
   if(!token||!brandId||!env.OPS_SAMPLE_WORKSPACE_ID||env.HDPH_SUMMARY_WORKSPACE_ID!==env.OPS_SAMPLE_WORKSPACE_ID||
     env.PORTAL_TEAM_HDPH_TIME_ZONE!==zone)return null;
   try{
-    const {visits,state}=await readHubOwnerSchedule({token,inspectWindow,brandId,from:day,through:historyEnd??day,coloradoOnly:historyEnd?"owner-history":true});
+    const {visits,state}=await readHubOwnerSchedule({token,brandId,from:day,through:historyEnd??day,coloradoOnly:historyEnd?"owner-history":true});
     return {state,rows:visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute)};
   }catch{return null;}
 }
@@ -43,7 +43,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const through=r.end>latest?latest:r.end;
   if(view==="timing"){
     if(r.mode!=="week"||through<r.start)notFound();
-    const check=await schedule(r.start,through,true);
+    const check=await schedule(r.start,through);
     const clock=(at:number)=>new Date(at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:zone});
     return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title="Time on Shoot"
       description="Owner check · Colorado · Mountain time"/>}>
@@ -76,6 +76,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const rows=result?await scheduleRows(result.rows,true):null;
   return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
+    <a href="/admin/operations-console/sla" className="justify-self-end text-sm underline">SLA settings</a>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={current||result?.state==="partial"}/>
     {current&&<Morning data={await morningFor(true,result?.rows??[]).catch(()=>null)}/>}
     <PlanningBar r={r} home={home} earliest={earliest} latest={latest}/>

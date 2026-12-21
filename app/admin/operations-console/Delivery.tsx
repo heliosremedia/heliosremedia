@@ -48,7 +48,7 @@ function Check({tracking,index,item}:{tracking:Board;index:number;item?:Item}){
         {item&&missing(item).length?null:<details><summary>Final delivery</summary>
           <label>Released at (MT) <input type="datetime-local" name="release"/></label>
           <label><input type="checkbox" name="attest" value="yes"/> All promised media was released to the client.</label>
-          <p>Follow-up in 12 hours · No automatic messages.</p>
+          <p>Follow-up in {tracking.rules.follow}{tracking.rules.business?" working":""} hours · No automatic messages.</p>
           <button name="action" value="confirm">Confirm final client release</button>
         </details>}
       </>}

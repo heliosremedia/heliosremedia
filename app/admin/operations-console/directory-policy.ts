@@ -15,10 +15,10 @@ export function outcomeChange(outcome:string,next:string,now:Date){
  if(nextAt&&(!Number.isFinite(+nextAt)||nextAt<=now))throw Error();
  return {outcome,nextAt,recordedAt:now};
 }
-export function flags(row:{bookedAt:Date|null;shoots:unknown;nextAt:Date|null;outcome:string|null},due:Date|null,now:Date){
+export function flags(row:{bookedAt:Date|null;shoots:unknown;nextAt:Date|null;outcome:string|null},due:Date|null,now:Date,grace=0){
  const today=localDay(now,zone),tomorrow=move(today,1);
  const pending=[row.nextAt,due].filter((d):d is Date=>!!d);
  return [!row.outcome&&!!row.bookedAt&&row.bookedAt<=now&&localDay(row.bookedAt,zone)>=move(today,-6),
   Array.isArray(row.shoots)&&row.shoots.some(s=>s.time.slice(0,10)===tomorrow),
-  pending.some(d=>d<=now),["Left voicemail","Awaiting response"].includes(row.outcome||""),pending.some(d=>d<now)];
+  pending.some(d=>d<=now),["Left voicemail","Awaiting response"].includes(row.outcome||""),pending.some(d=>+d+grace*60000<+now)];
 }
