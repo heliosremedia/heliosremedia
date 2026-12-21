@@ -17,7 +17,7 @@ export default function TeamCalendar({range,rows,partial,home,first,last,details
  const people=Array.from(new Set(rows.flatMap(lanes))).sort();
  const [reviewOnly,setReviewOnly]=useState(false);
  const columns=filter?[filter]:people;
- const visible=rows.filter(v=>(!reviewOnly||v.coverage!=="Assigned")&&(!filter||lanes(v).includes(filter))&&[v.property,...lanes(v),...v.services,v.order??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+ const visible=rows.filter(v=>(!reviewOnly||v.coverage!=="Assigned")&&(!filter||lanes(v).includes(filter))&&[v.property,...lanes(v),...(v.lines?.map(l=>l.label)??[]),...v.services,v.order??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const month=range.mode==="month",day=range.mode==="day";
  const startHour=Math.min(7,...visible.map(v=>Math.floor(v.minute/60)));
  const endHour=Math.max(18,...visible.map(v=>Math.floor(v.minute/60)));
@@ -31,7 +31,7 @@ export default function TeamCalendar({range,rows,partial,home,first,last,details
    data-review={v.coverage!=="Assigned"} onClick={()=>{select(v);dialog.current?.showModal();}}>
     <strong>{time(v.minute)}</strong> <span>{v.property}</span>
     {!day&&<small>{who}</small>}
-    {!month&&v.services.length>0&&<small>{v.services.join(", ").replaceAll("-"," ")}</small>}
+    {!month&&v.summary&&<small>{v.summary}</small>}
     {v.coverage!=="Assigned"&&<small>{v.conflict?"Conflict":v.coverage}</small>}
   </button>;
  }

@@ -40,7 +40,7 @@ export default function Schedule({range,last,tracking,contact,rows,partial,today
 function Section({selected,section,tracking,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string;selected?:Rows[number]}){
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
-  const found=rows.filter(v=>[v.property,...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:"",v.siteUrl?"#"+siteNumber(v):""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const found=rows.filter(v=>[v.property,...(v.lines?.map(l=>l.label)??[]),...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:"",v.siteUrl?"#"+siteNumber(v):""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const review=section==="coverage";
   const contacts=section==="contacts";
   const overview=section==="dashboard";
@@ -84,7 +84,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
           return <details open={selected?true:undefined} className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
           <summary>
             <time dateTime={v.date} className={styles.shootTime}><small>{new Date(v.date).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"})}</small>{clock(v.minute)}</time>
-            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · Order #"+v.order:""}
+            <div><strong>{v.property}</strong><p>{v.summary||v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · Order #"+v.order:""}
               {v.siteUrl&&<> · <a href={v.siteUrl} target="_blank" rel="noopener noreferrer" className={styles.siteLink}
                 aria-label={"Open site #"+siteNumber(v)+" in HD Photo Hub in a new tab"}>Site #{siteNumber(v)} ↗</a></>}
             </p>{item&&<p className={contacts?undefined:styles.summaryFlag}>{label(item)}</p>}</div>
@@ -119,9 +119,9 @@ function TaskCount({visit:v}:{visit:Rows[number]}){
         <div className={d.line}><h2>Shoot tasks</h2><button onClick={()=>ref.current?.close()}>Close</button></div>
         <div><strong>{v.property}</strong><p>{dayLabel(v.date)} · {clock(v.minute)} MT</p></div>
         <div><span className={styles.caption}>{count}</span>
-          {v.lines?.slice().sort((a,b)=>Number(a.done)-Number(b.done)).map((line,i)=>
+          {v.lines?.map((line,i)=>
             <div key={i} className={styles.taskRow}>
-              <div><strong>{line.label[0].toUpperCase()+line.label.slice(1)}</strong><p>{line.assigned}</p></div>
+              <div><strong>{line.label}</strong><p>{line.assigned}</p></div>
               <span className={line.done?undefined:styles.next}>{line.done?"Done":"Open"}</span>
             </div>)}
           {!v.lines?.length&&<p>Check the task breakdown in HD Photo Hub.</p>}

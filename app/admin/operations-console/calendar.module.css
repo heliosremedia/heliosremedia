@@ -127,7 +127,7 @@
 .quick .check fieldset{gap:.25rem .85rem}
 .quick .check summary{padding:.35rem 0}
 .channels{display:flex;gap:.35rem;flex-wrap:wrap;margin:.45rem 0}
-.contact .channels button{display:inline-flex;gap:.35rem;align-items:center;padding:.45rem .6rem}
+.contact .channels :is(button,a){display:inline-flex;gap:.35rem;align-items:center;padding:.45rem .6rem}
 .contact button[aria-expanded=true]{color:var(--studio-appearance-active);border-color:currentColor}
 .contact textarea{margin:.35rem 0 .65rem}
 @media(max-width:900px){
@@ -144,7 +144,7 @@
 .shoot .contact{margin:0;padding:0}
 .shoot .quick>a{display:inline-block;font-size:.8125rem;margin-right:.7rem}
 .shoot .quick .check{margin:0}
-.shoot .contact .channels button{padding:.35rem .55rem}
+.shoot .contact .channels :is(button,a){padding:.35rem .55rem}
 @media(max-width:900px){
  .shoot>summary{grid-template-columns:1fr auto;gap:.35rem}
  .shoot>summary>div{grid-column:1/-1;grid-row:2}

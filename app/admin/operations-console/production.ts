@@ -1,3 +1,4 @@
+import {taskDisplay} from "./appointments";
 import {policies} from "./policy-store";
 import {targets} from "./deadlines";
 import {createHash} from "node:crypto";
@@ -93,7 +94,7 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
  return {tracking,record,yesterday,partial,items:entries.map(({stage,day,index,key,reason},i)=>({
   reason,hub:list[i].hubWindow,
   deadlines:stage?targets(stage,null,tracking.rules).map(x=>x.actual?targets(stage,null,policy.at(x.actual)).find(t=>t.label===x.label)!:x):[],
-  stage,day,index,i,crew:list[i].staffIds.map(n=>names.get(n)).filter(Boolean).join(", "),property:list[i].property,url:siteUrl(list[i].siteId),done:list[i].appointment?.done,total:list[i].appointment?.tasks,services:list[i].appointment?.services.join(" · ")||"",
+  stage,day,index,i,crew:list[i].staffIds.map(n=>names.get(n)).filter(Boolean).join(", "),property:list[i].property,url:siteUrl(list[i].siteId),done:list[i].appointment?.done,total:list[i].appointment?.tasks,services:taskDisplay(list[i]).ordered?.map(line=>line.label).join(" · ")||"",
   start:list[i].id===id(key)?null:list[i].minute,final:released.has(id(key))
  }))};
 }

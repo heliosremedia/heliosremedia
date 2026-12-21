@@ -30,7 +30,7 @@ function ShootEvents({row,board}:{row:Shoot;board:Production}){
  ].filter((c):c is string[]=>Array.isArray(c)):[];
  return <>
   {!row.url&&tracking.lookup&&<Agent lookup={tracking.lookup} index={row.index} property={row.property} initialOpen/>}
-  <p>{row.crew&&row.crew+" · "}{row.total?row.done+"/"+row.total+" Hub tasks done · ":""}{short(row.day)} · {row.services.replace(/\b(showcase|signature|premier)\b/g,"$1 film")||"Check promised media in Hub"} · {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
+  <p>{row.crew&&row.crew+" · "}{row.total?row.done+"/"+row.total+" Hub tasks done · ":""}{short(row.day)} · {row.services||"Check promised media in Hub"} · {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
   {row.start!==null&&<Gallery board={tracking} row={row.i}/>}
   {row.reason&&(!t||t.source)&&<strong>{row.reason} · Verify in HD Photo Hub.</strong>}
   {t&&<>
