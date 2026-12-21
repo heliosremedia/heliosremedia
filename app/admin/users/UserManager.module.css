@@ -69,10 +69,6 @@
   min-width: 0;
 }
 
-@container workspace-accounts (min-width: 56rem) {
-  .accessControls:has(> a) { grid-template-columns: minmax(8rem, 1fr) auto; }
-}
-
 .accessControls select:focus-visible {
   outline: 2px solid var(--account-focus);
   outline-offset: 2px;
@@ -105,29 +101,21 @@
   color: var(--account-strong);
 }
 
-.actionTrigger {
-  display: inline-flex;
+.accessControls > a, .actions .actionTrigger {
+  min-height: 2.875rem !important;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  border: 1px solid var(--account-line);
-  border-radius: 0.45rem;
-  background: var(--account-control);
-  color: var(--account-strong);
-  min-width: 5.5rem;
-  min-height: 2.75rem;
-  padding: 0 0.65rem;
-  font-size: 0.73rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
-.actionTrigger:hover, .actionTrigger[aria-expanded="true"] { background: var(--account-hover); }
+.actionTrigger[aria-expanded="true"] { outline: 1px solid var(--account-focus); }
 .actionTrigger:disabled { opacity: 0.5; cursor: not-allowed; }
 .actionTrigger:focus-visible, .actionOption:focus-visible {
   outline: 2px solid var(--account-focus);
   outline-offset: 2px;
 }
 .noActions { font-size: 0.72rem; }
+@container workspace-accounts (min-width: 42rem) {
+  .actions > .noActions, .actions > .actionTrigger { min-inline-size: 6.5rem; text-align: center; }
+}
 
 .actionMenu {
   position: fixed;
@@ -185,9 +173,38 @@
     align-items: center;
     column-gap: 1rem;
   }
-  .actions { padding-top: 0.3rem; }
 }
 
+/* Keep both buttons on the same grid line, including while role feedback is visible. */
+.accountRow:has(.accessControls > a) {
+  gap: .5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "identity identity" "title title" "role role" "portal actions" "notice notice";
+}
+.accessControls:has(> a) {
+  grid-area: role-start / 1 / portal-end / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+.accessControls:has(> a) > div { grid-area: role; }
+.accessControls > a { grid-area: portal; }
+/* Role feedback only exists on editable rows, which have no ownership notice. */
+.accessControls:has(> a):has(> p) { grid-row-end: notice-end; }
+.accessControls:has(> a) > p { grid-row: -2 / -1; }
+@container workspace-accounts (42rem <= width < 56rem) {
+  .accountRow:has(.accessControls > a) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    grid-template-areas: "identity title role role" "identity title portal actions" "notice notice notice notice";
+  }
+  .accessControls:has(> a) { grid-column-start: role-start; }
+}
+@container workspace-accounts (min-width: 56rem) {
+  .accountRow:has(.accessControls > a) {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(8rem, 1fr) auto auto;
+    grid-template-areas: "identity title role portal actions" "notice notice notice notice notice";
+  }
+  .accessControls:has(> a) { grid-column: role-start / portal-end; }
+}
 
 .accountHeading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:1rem; border-color:var(--account-line); }
 .accountHeading > div { flex:1 1 24rem; min-inline-size:0; }
@@ -226,7 +243,7 @@
 .accessControls select.roleInput:disabled { cursor: not-allowed; }
 .accessControls option { background-color: var(--account-paper); color: var(--account-strong); }
 .accessControls option:disabled { color: GrayText; }
-.accessControls > a { min-height: 2.875rem !important; text-align: center; align-items: center; }
+
 @media (forced-colors: active) {
   .accessControls select.roleInput { appearance: auto; background-image: none; padding-inline: .5rem; }
 }

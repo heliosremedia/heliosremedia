@@ -74,7 +74,7 @@ export default function AccountActions({ id, name, open, setOpen, busy, options 
   return <>
     <button id={triggerId} ref={anchor} type="button" aria-haspopup="menu" aria-expanded={open}
       aria-controls={open ? menuId : undefined} aria-label={`Actions for ${name}`} disabled={busy}
-      className={styles.actionTrigger}
+      className={`admin-btn-secondary ${styles.actionTrigger}`}
       onClick={() => { initialFocus.current = "first"; setOpen(!open); }}
       onKeyDown={event => {
         if (event.key === "Escape" && open) { event.preventDefault(); close(true); }
