@@ -15,10 +15,10 @@ import styles from "./calendar.module.css";
 
 const zone="America/Denver";
 const home="/admin/operations-console";
-const labels={shoots:"Scheduled shoots",bookings:"New bookings",editors:"With editors",follow:"Follow-ups due"};
+const labels={timing:"Time on Shoot",shoots:"Scheduled shoots",bookings:"New bookings",editors:"With editors",follow:"Follow-ups due"};
 type Query={period?:string;date?:string;view?:string};
 
-async function schedule(day:string,historyEnd?:string){
+async function schedule(day:string,historyEnd?:string,inspectWindow=false){
   const env=process.env;
   if(env.OPS_OWNER_CO_READ!=="today-first-page"||env.VERCEL_ENV!=="production")return null;
   if(historyEnd&&env.OPS_OWNER_SHOOT_HISTORY!=="1")return null;
@@ -26,7 +26,7 @@ async function schedule(day:string,historyEnd?:string){
   if(!token||!brandId||!env.OPS_SAMPLE_WORKSPACE_ID||env.HDPH_SUMMARY_WORKSPACE_ID!==env.OPS_SAMPLE_WORKSPACE_ID||
     env.PORTAL_TEAM_HDPH_TIME_ZONE!==zone)return null;
   try{
-    const {visits,state}=await readHubOwnerSchedule({token,brandId,from:day,through:historyEnd??day,coloradoOnly:historyEnd?"owner-history":true});
+    const {visits,state}=await readHubOwnerSchedule({token,inspectWindow,brandId,from:day,through:historyEnd??day,coloradoOnly:historyEnd?"owner-history":true});
     return {state,rows:visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute)};
   }catch{return null;}
 }
@@ -41,6 +41,35 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
     (view!==undefined&&(typeof view!=="string"||!Object.hasOwn(labels,view))))notFound();
   const current=r.mode==="day"&&r.anchor===today;
   const through=r.end>latest?latest:r.end;
+  if(view==="timing"){
+    if(r.mode!=="week"||through<r.start)notFound();
+    const check=await schedule(r.start,through,true);
+    const clock=(at:number)=>new Date(at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:zone});
+    return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title="Time on Shoot"
+      description="Owner check · Colorado · Mountain time"/>}>
+      <section className={styles.panel}>
+        <h2>{r.label}</h2>
+        <p>Compare each scheduled end with HD Photo Hub. Only booked task minutes count. No deadlines or records change here.</p>
+        {check?.state==="partial"&&<p>Partial schedule · Check only the appointments shown.</p>}
+        {!check?.rows.length&&<p>No appointments verified. Check the connection and week.</p>}
+        {check?.rows.map(v=>{
+          const w=v.hubWindow;
+          const start=(Math.floor(v.minute/60)%12||12)+":"+String(v.minute%60).padStart(2,"0")+(v.minute<720?" AM":" PM");
+          return <div className={styles.task} key={v.id}>
+            <div><strong>{v.date} · {start} → {w?.end?clock(w.end):"End unverified"}</strong>
+              <p>{w?.end?w.minutes+" min · ":""}{w?.timed??0}/{w?.active??0} scheduled lines with minutes</p>
+              <p>{v.property}</p>
+            </div>
+            <div>{w?.photos&&w.video?"Photos + video":w?.photos?"Photos":w?.video?"Video":"Verify services"}
+              {w?.rushPhoto&&" · Rush photos"}
+              <p>{!v.contactKey?"Check order link":w?.reason||(!w?.end?"Check duration":"")}</p>
+            </div>
+          </div>;
+        })}
+      </section>
+      <a href={home}>Back to dashboard</a>
+    </Layout>;
+  }
   const result=current?await schedule(today):await schedule(r.start,through);
   const earliest=new Date(Date.parse(today)-92*86400000).toISOString().slice(0,10);
   const tracking=await trackingFor(result?.rows??[],true).catch(()=>null);
