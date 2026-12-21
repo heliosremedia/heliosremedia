@@ -70,21 +70,46 @@ export function DeliveryStatus({tracking,index}:{tracking:Board;index:number}){
     <Check key={item?.revision??0} tracking={tracking} item={item} index={index}/>
   </>;
 }
-export function Worklist({tracking}:{tracking:Tracking}){
+type SummaryProps={tracking:Tracking;rows:{coverage:string}[]|null;period:string;partial:boolean};
+function Tile({href,title,count,note,icon,urgent=false}:{href:string;title:string;count:number|null;note:string;icon:string;urgent?:boolean}){
+  return <a href={href} className={styles.tile} data-urgent={urgent&&!!count}>
+    <span>{title}</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>
+    <strong>{count??"—"}</strong>
+    <small>{note}</small>
+  </a>;
+}
+export function Worklist({tracking,rows,period,partial}:SummaryProps){
   const section=useSection();
   const [done,setDone]=useState(false);
   const delivery=section==="delivery";
   if(!delivery&&section!=="follow"&&section!=="dashboard")return null;
+  const open=tracking?.items.filter(i=>!i.releasedAt||i.issues.length)??[];
+  const follow=tracking?.items.filter(i=>i.releasedAt&&!i.issues.length&&!i.completedAt)??[];
+  const due=tracking?follow.filter(i=>i.dueAt!<=tracking.now):[];
+  if(section==="dashboard"){
+    const schedule=rows&&(!partial||rows.length)?rows:null;
+    const gaps=schedule?.filter(r=>r.coverage!=="Assigned").length??0;
+    const unassigned=schedule?.filter(r=>r.coverage==="Unassigned").length??0;
+    const range="Selected "+period+(partial?" · partial":"");
+    const tracked=tracking?.partial?"Partial list":"Tracked orders";
+    const missingCount=open.filter(i=>missing(i).length).length;
+    return <nav className={styles.snapshot} aria-label="Operations status" onClick={()=>setDone(false)}>
+      <Tile href="#schedule" title="Scheduled shoots" count={schedule?.length??null}
+        note={schedule?range:"Check Hub schedule"} icon="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 15h3"/>
+      <Tile href="#coverage" title="Needs attention" count={schedule?gaps:null} urgent
+        note={schedule?(gaps?unassigned+" unassigned · "+(gaps-unassigned)+" to check":"No gaps in shown shoots"):"Check assignments in Hub"}
+        icon="M12 3L2 21h20z M12 10v4 M12 17v.2"/>
+      <Tile href="#delivery" title="Delivery checks" count={tracking?open.length:null} urgent
+        note={tracking?tracked+" · "+missingCount+" with gaps":"Check delivery tracking"}
+        icon="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10"/>
+      <Tile href="#follow" title="Follow-ups due" count={tracking?due.length:null} urgent
+        note={tracking?tracked+" · "+(follow.length-due.length)+" upcoming":"Check follow-up tracking"}
+        icon="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2"/>
+    </nav>;
+  }
   if(!tracking)return <p>Delivery tracking isn’t connected. Check the order in HD Photo Hub.</p>;
-  const open=tracking.items.filter(i=>!i.releasedAt||i.issues.length);
-  const follow=tracking.items.filter(i=>i.releasedAt&&!i.issues.length&&!i.completedAt);
-  const due=follow.filter(i=>i.dueAt!<=tracking.now);
-  if(section==="dashboard")return <div className={styles.snapshot}>
-    <a href="#delivery">{open.length} delivery checks →</a>
-    <a href="#follow">{due.length} follow-ups due · {follow.length-due.length} upcoming →</a>
-    <small>{tracking.partial?"Partial list · ":""}Staff-tracked orders only</small>
-  </div>;
-  const items=delivery?open:done?tracking.items.filter(i=>i.completedAt&&!i.issues.length):follow;
+  const items=delivery?open:done?tracking.items.filter(i=>i.completedAt&&!i.issues.length):follow.slice().sort((a,b)=>+a.dueAt! - +b.dueAt!);
   return <section className={styles.panel}>
     <div className={styles.line}><h2>{delivery?"Delivery checks":"Client follow-ups"}</h2>
       {!delivery&&<button onClick={()=>setDone(!done)}>{done?"Show open":"Show completed · last 30 days"}</button>}</div>
