@@ -41,6 +41,7 @@ export default function Morning({data}:{data:Data}){
    </details>)}
   </details>;
  })}
+ {!!data.reminders&&<a href="#contacts">{data.reminders} client reminders due →</a>}
  {error&&<p role="alert">{error}</p>}
  </div>;
 }

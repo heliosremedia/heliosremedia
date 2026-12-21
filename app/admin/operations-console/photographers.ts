@@ -5,7 +5,7 @@ import {positiveId} from "@/lib/team-pay-schedule-reader";
 import {appointmentRows} from "./appointments";
 
 // Only resolve staff on visits already scoped by the Colorado reader.
-async function assignedNames(visits:ScheduleVisit[]){
+export async function assignedNames(visits:Pick<ScheduleVisit,"staffIds"|"cancelled">[]){
   const env=process.env,workspaceId=env.OPS_SAMPLE_WORKSPACE_ID;
   const names=new Map<number,string>();
   if(!workspaceId||workspaceId!==env.HDPH_SUMMARY_WORKSPACE_ID||workspaceId!==env.TEAM_PAY_WORKSPACE_ID)return names;

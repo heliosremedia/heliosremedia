@@ -54,6 +54,8 @@ export async function morningFor(owner:boolean){
    return true;
   },{isolationLevel:"Serializable"});
  }
- return {lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
+ const reminders=env.OPS_DIRECTORY==="staff"||owner&&env.OPS_DIRECTORY==="owner"?
+  await prisma.operationsContact.count({where:{workspaceId,market:"CO",brandId,nextAt:{lte:now}}}).catch(()=>null):null;
+ return {reminders,lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
   items:entries.map(({key,kind,property,stamp,url,flags,crew},i)=>({kind,crew,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i]}))};
 }

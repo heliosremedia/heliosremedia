@@ -267,7 +267,12 @@ export async function readWeeklyBookings(token:string,brandId:number,start:strin
 }
 
 // Only called with keys bound by a server-rendered, authorized Colorado schedule.
-export async function readAppointmentContact({token,brandId,key,fetcher=fetch}:{
+export async function readAppointmentContact(input:Parameters<typeof directoryContact>[0]){
+ const result=await directoryContact(input);
+ if(!result)return null;
+ return result.contact;
+}
+export async function directoryContact({token,brandId,key,fetcher=fetch}:{
  token:string;brandId:number;key:{order:number;client:number;site:number};fetcher?:typeof fetch
 }){
  if(!token||![brandId,key.order,key.client,key.site].every(v=>Number.isSafeInteger(v)&&v>0))return null;
@@ -293,7 +298,24 @@ export async function readAppointmentContact({token,brandId,key,fetcher=fetch}:{
  const phone=[client.mobile,client.phone].find(v=>typeof v==="string"&&/^\+?[\d ().-]{10,24}$/.test(v)&&/^1?\d{10}$/.test(v.replace(/\D/g,"")));
  const location=row(order.location);
  const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ");
- return {name,email,phone:typeof phone==="string"?phone:null,...(property?{property}:{})};
+ const visits=new Map<string,number[]>();
+ for(const raw of Array.isArray(order.tasks)?order.tasks.slice(0,MAX_TASKS):[]){
+  const t=row(raw);
+  if(!t||!["done","undone"].includes(String(t.taskStatus)))continue;
+  try{
+   const a=parseLocal(t.shoot,{from:"1900-01-01",through:"2200-01-01"});
+   if(!a)continue;
+   const time=a.date+"T"+String(t.shoot).slice(11,16);
+   const team=visits.get(time)??[],id=positiveId(t.teamMemberId);
+   if(id&&!team.includes(id))team.push(id);
+   visits.set(time,team);
+  }catch{continue;}
+ }
+ const stamp=String(order.createDate);
+ const bookedAt=/^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/.test(stamp)&&Number.isFinite(Date.parse(stamp))?new Date(stamp):null;
+ return {bookedAt,shoots:[...visits].sort(([a],[b])=>a.localeCompare(b)).map(([time,staffIds])=>({time,staffIds})),
+  contact:{name,email,phone:typeof phone==="string"?phone:null,...(property?{property}:{})}};
+
 }
 
 // One bounded creation-date page. Appointment dates never stand in for booking dates.
@@ -327,4 +349,36 @@ export async function recentColoradoOrders(token:string,brandId:number,now:Date,
   orders.set(order,{key:{order,client,site},created:created.toISOString(),property:[value(location.address,160),value(location.city,70)].filter(Boolean).join(", ")||"Check address"});
  }
  return {partial,orders:[...orders.values()].sort((a,b)=>a.created.localeCompare(b.created))};
+}
+
+// Owner-initiated directory refresh. One small creation-date page per request.
+export async function directoryPage(token:string,brandId:number,month:string,offset:number,fetcher=fetch){
+ return directoryRange(token,brandId,month,offset,fetcher);
+}
+export async function directoryRange(token:string,brandId:number,month:string,offset:number,fetcher:typeof fetch,historyEnd?:string){
+ const start=date(month+"-01");
+ if(!token||!positiveId(brandId)||!start||!Number.isSafeInteger(offset)||offset<0||offset>100000)throw Error("Invalid page");
+ const end=new Date(+start);
+ end.setUTCMonth(end.getUTCMonth()+1);
+ const quantity=historyEnd?25:5;
+ const page=row(await replyJSON(await fetcher(ENDPOINT,{method:"POST",cache:"no-store",redirect:"error",credentials:"omit",
+  signal:AbortSignal.timeout(9000),headers:{"Content-Type":"application/json","hd-token":token},
+  body:JSON.stringify({createDateFrom:month+"-01T00:00:00",createDateTo:historyEnd??end.toISOString().slice(0,10)+"T00:00:00",offset,quantity,sort:"orderdate"})})));
+ if(!Array.isArray(page?.data)||page.data.length>quantity)throw Error("Unexpected directory page");
+ const next=page.nextOffset??(page.data.length===quantity?offset+quantity:null);
+ if(next!==null&&(typeof next!=="number"||!Number.isSafeInteger(next)||next<=offset||next>100000))throw Error("Invalid continuation");
+ const keys=[];
+ let skipped=0;
+ const seen=new Set<number>();
+ for(const raw of page.data){
+  const o=row(raw);
+  if(!o||positiveId(o.brandId)!==brandId||row(o.location)?.region!=="CO")continue;
+  if(o.parentOrderId!=null||!["active","complete","incomplete"].includes(String(o.status))){skipped++;continue;}
+  const order=positiveId(o.orderId),client=positiveId(o.clientId),site=positiveId(o.siteId);
+  if(!order||!site||!client){skipped++;continue;}
+  if(seen.has(order))throw Error("Duplicate order");
+  seen.add(order);
+  keys.push({order,site,client});
+ }
+ return {keys,next,skipped};
 }

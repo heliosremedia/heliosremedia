@@ -1,5 +1,5 @@
 "use client";
-import {useState,type ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import type {contactsFor} from "./contacts";
 import Message from "./Message";
 import styles from "./calendar.module.css";
@@ -8,7 +8,7 @@ function Icon({kind}:{kind:"Email"|"Text"|"Call"}){
   const paths={Email:"M2 5h20v14H2z M2 5l10 8 10-8",Text:"M3 4h18v13H9l-6 4z M7 9h10 M7 12h6",Call:"M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q-1 3-8-1T4 10Q1 3 4 3Z"};
   return <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d={paths[kind]}/></svg>;
 }
-export function Agent({lookup,index,property,follow=false,actions,status}:{actions?:ReactNode;status?:ReactNode;follow?:boolean;lookup:Lookup;index:number;property:string}){
+export function Agent({lookup,index,property,follow=false,actions,status,initialOpen=false}:{initialOpen?:boolean;actions?:ReactNode;status?:ReactNode;follow?:boolean;lookup:Lookup;index:number;property:string}){
   const [agent,setAgent]=useState<Awaited<ReturnType<Lookup>>>();
   const [pending,setPending]=useState(false);
   const [opened,setOpened]=useState<string[]>([]);
@@ -22,6 +22,12 @@ export function Agent({lookup,index,property,follow=false,actions,status}:{actio
     }catch{setAgent(null);}
     finally{setPending(false);}
   }
+  useEffect(()=>{
+    if(!initialOpen)return;
+    let active=true;
+    lookup(index).catch(()=>null).then(person=>{if(active)setAgent(person)});
+    return ()=>{active=false};
+  },[initialOpen,index,lookup]);
   async function copy(text:string){
     try{await navigator.clipboard.writeText(text);setNote("Copied. Nothing sent or dialed.");}
     catch{setNote("Select the text to copy it manually.");}
@@ -36,7 +42,7 @@ export function Agent({lookup,index,property,follow=false,actions,status}:{actio
           {(["Email","Text","Call"] as const).map(k=>(k==="Email"||agent.phone)&&<button key={k} aria-expanded={mode===k} onClick={()=>{setOpened(prev=>prev.includes(k)?prev:[...prev,k]);setMode(mode===k?null:k);setNote("");}}><Icon kind={k}/>{k}</button>)}
         </div>
         {!actions&&<div className={styles.period}>{client}
-          {follow&&agent.siteUrl&&<a href={agent.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
+          {(follow||initialOpen)&&agent.siteUrl&&<a href={agent.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
         </div>}
       </>}
   </div>;

@@ -4,7 +4,7 @@ import StudioAppearanceControl from "../components/StudioAppearance";
 import LogoutButton from "../components/LogoutButton";
 import styles from "./calendar.module.css";
 
-const sections={dashboard:"Dashboard",schedule:"Team schedule",coverage:"Needs attention",delivery:"Deliveries",follow:"Follow-ups",contacts:"Order contacts"};
+const sections={dashboard:"Dashboard",schedule:"Team schedule",coverage:"Needs attention",delivery:"Deliveries",follow:"Follow-ups",contacts:"Client Contacts"};
 function subscribe(notify:()=>void){
   window.addEventListener("hashchange",notify);
   return ()=>window.removeEventListener("hashchange",notify);
