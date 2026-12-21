@@ -217,3 +217,4 @@
  .shoot[open]>.detail{padding:.75rem}
  .message .channels select{max-width:100%}
 }
+.shoot .siteLink{color:var(--studio-appearance-active);text-decoration:underline;text-underline-offset:.15em;white-space:nowrap}
