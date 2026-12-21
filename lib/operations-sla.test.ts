@@ -39,3 +39,55 @@ test("12h applies to first contact only, preserving an explicit retry",()=>{
  assert.equal(urgency(now,now),"Due now");
  assert.match(urgency(now-1,now),/Overdue/);
 });
+
+import {defaults,deadline,parseRules,level} from "../app/admin/operations-console/rules.ts";
+test("Mountain business hours pause across DST weekend, closed Monday and open Saturday",()=>{
+ const fri=Date.parse("2026-03-06T23:30Z");
+ const rules={...defaults,business:true,holidays:["2026-03-09"]};
+ assert.equal(new Date(deadline(fri,"booking",rules)).toISOString(),"2026-03-10T14:30:00.000Z");
+ assert.equal(new Date(deadline(fri,"booking",{...rules,days:[5,6]})).toISOString(),"2026-03-07T15:30:00.000Z");
+ assert.equal(deadline(fri,"booking"),fri+hour);
+});
+test("photos only, rush selection, and a dynamic first follow-up",()=>{
+ const f=new FormData();
+ f.set("at","2026-03-07T19:00");f.set("action","wrap");f.set("photos","on");f.set("rush","on");
+ const shoot=updateStage(null,f,"2026-03-07",now);
+ const rules={...defaults,rushPhotos:2,follow:4};
+ assert.deepEqual(targets(shoot,null,rules).map(x=>[x.label,x.due]),[["Photos",shoot.wrapped+2*hour]]);
+ const record={releasedAt:new Date(now),dueAt:null,outcome:null,completedAt:null};
+ assert.equal(+followDue(record,rules)!,now+4*hour);
+});
+test("warning, grace and in-console escalation respect exact thresholds",()=>{
+ const r={...defaults,warning:15,grace:5,escalate:10};
+ assert.deepEqual([-16,-15,0,5,6,15].map(n=>level(now,now+n*60000,r)),["Upcoming","Due soon","Due now","Due now","Overdue","Escalated"]);
+ assert.equal(level(now,now+hour),"Overdue");
+});
+test("reject malformed policy, impossible holiday and slower rush timing",()=>{
+ const form=new FormData();
+ for(const [k,v] of Object.entries(defaults))if(!Array.isArray(v)&&typeof v!=="boolean")form.set(k,String(v));
+ form.set("day","1");
+ assert.equal(parseRules(form).photos,12);
+ for(const [k,v] of [["booking","NaN"],["holidays","2027-02-29"],["rushPhotos","13"],["day","9"],["end","08:00"]]){
+  const old=form.get(k);form.set(k,v);assert.throws(()=>parseRules(form));form.set(k,String(old??""));
+ }
+});
+
+import {orderWindow} from "./operations-window.ts";
+const line={taskId:1,type:"product",productId:261096,time:120,shoot:"2026-12-02T12:00:00",teamMemberId:1,taskStatus:"undone"};
+test("single photo visit starts at the booked end regardless of task completion",()=>{
+ for(const taskStatus of ["done","undone"]){
+  const w=orderWindow([{...line,taskStatus},{...line,taskId:2,productId:261099,taskStatus:"cancelled"}]);
+  assert.equal(w.end,Date.parse("2026-12-02T21:00:00Z"));
+  assert.equal(w.photos,true);assert.equal(w.video,false);
+  assert.equal(targets({...w,wrapped:w.end!},null)[0].due,Date.parse("2026-12-03T09:00:00Z"));
+ }
+});
+test("mixed visit respects actual task minutes and rush applies only to photos",()=>{
+ const w=orderWindow([line,{...line,productId:261099,taskId:2,time:55},{...line,productId:273904,taskId:3,time:0,shoot:null}]);
+ assert.equal(w.end,Date.parse("2026-12-02T21:55:00Z"));
+ assert.deepEqual(targets({...w,wrapped:w.end!},null,{...defaults,rushPhotos:3,rushVideo:6}).map(x=>x.due-w.end!),[3*hour,48*hour]);
+});
+test("ambiguous inputs require review and never fabricate a deadline",()=>{
+ for(const v of [{time:undefined},{time:-5},{time:0},{productId:123},{shoot:null},{taskStatus:"cancelled"}])assert.equal(orderWindow([{...line,...v}]).end,null);
+ for(const v of [{teamMemberId:2},{shoot:"2026-12-02T18:00"},{taskId:1}])assert.equal(orderWindow([line,{...line,taskId:2,...v}]).end,null);
+});

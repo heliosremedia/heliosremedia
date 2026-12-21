@@ -67,7 +67,7 @@
 .mast{padding:1rem 1.5rem;border-bottom:1px solid var(--studio-appearance-border)}
 .frame{display:grid;grid-template-columns:14rem minmax(0,1fr);min-height:calc(100dvh - 5rem)}
 .rail{display:flex;flex-direction:column;gap:.25rem;padding:1.5rem .75rem;border-right:1px solid var(--studio-appearance-border)}
-.rail a{padding:.85rem 1rem;border-radius:.7rem;font-size:.9rem;color:var(--studio-appearance-muted)}
+.rail a{display:flex;align-items:center;gap:.65rem;padding:.85rem 1rem;border-radius:.7rem;font-size:.9rem;color:var(--studio-appearance-muted)}
 .rail a[aria-current],.rail a:hover{color:var(--studio-appearance-active);background:color-mix(in srgb,var(--helios-orange) 9%,transparent)}
 .rail a:last-child{margin-top:1.5rem}
 .rail a:focus-visible{outline:2px solid var(--studio-appearance-active)}
@@ -226,3 +226,4 @@
 }
 .shoot button.taskLink{background:none;border:0;padding:.35rem 0;color:var(--studio-appearance-active);text-decoration:underline;text-underline-offset:.2em}
 .taskRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;border-top:1px solid var(--studio-appearance-border);padding:.75rem 0;overflow-wrap:anywhere}
+.rail svg{flex:none}

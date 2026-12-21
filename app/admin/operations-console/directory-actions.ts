@@ -1,4 +1,5 @@
 "use server";
+import {policies} from "./policy-store";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
 import {positiveId,directoryPage,directoryContact,readHubOwnerSchedule,recentColoradoOrders} from "@/lib/team-pay-schedule-reader";
@@ -79,12 +80,13 @@ export async function directory(query="",filter=-1,page=0,related=""){
  const rows=await prisma.operationsContact.findMany({where:{...where,...(anchor?{clientId:anchor.clientId}:{}),
   ...(term?{search:{contains:term.replaceAll("_","\\_")}}:{})},orderBy:[{bookedAt:"desc"},{id:"asc"}],select:{id:true,orderId:true,clientId:true,siteId:true,bookedAt:true,shoots:true,outcome:true,recordedAt:true,nextAt:true,revision:true}});
  const deliveries=await prisma.operationsDelivery.findMany({where});
+ const {rules}=await policies(a.workspaceId,"CO");
  const byOrder=new Map(deliveries.map(d=>[d.orderId,d]));
  const list=rows.map(r=>{
   const d=byOrder.get(r.orderId);
   const delivery=d&&d.siteId===r.siteId&&d.clientId===r.clientId?d:null;
-  const due=delivery&&!delivery.completedAt&&!delivery.issues.length?followDue(delivery):null;
-  const active=flags(r,due,now);
+  const due=delivery&&!delivery.completedAt&&!delivery.issues.length?followDue(delivery,rules):null;
+  const active=flags(r,due,now,rules.grace);
   return {r,delivery,due,active};
  });
  const recent=list.filter(x=>x.active[0]);

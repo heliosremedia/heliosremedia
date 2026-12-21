@@ -1,3 +1,4 @@
+import {policies} from "./policy-store";
 import {createHash} from "node:crypto";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
@@ -46,8 +47,9 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
   const rows=await prisma.operationsDelivery.findMany({where:{...scope,OR:[{completedAt:null},{NOT:{issues:{isEmpty:true}}},{completedAt:{gte:new Date(Date.now()-30*86400000)}}]},
     orderBy:[{dueAt:"asc"},{shootDay:"asc"}],take:501});
   if(!await allowed(a))return null;
+  const {rules}=await policies(workspaceId,"CO");
   const items:Item[]=rows.slice(0,500).map(({orderId,clientId,siteId,shootDay,promised,released,issues,releasedAt,dueAt,outcome,completedAt,revision})=>({
-    reference:owner?"Order #"+orderId:"Check "+createHash("sha256").update(workspaceId+":"+brandId+":"+orderId).digest("hex").slice(0,8),index:add({key:{order:orderId,client:clientId,site:siteId},shootDay}),shootDay,promised,released,issues,releasedAt,dueAt:followDue({releasedAt,dueAt,outcome,completedAt}),outcome,completedAt,revision
+    reference:owner?"Order #"+orderId:"Check "+createHash("sha256").update(workspaceId+":"+brandId+":"+orderId).digest("hex").slice(0,8),index:add({key:{order:orderId,client:clientId,site:siteId},shootDay}),shootDay,promised,released,issues,releasedAt,dueAt:followDue({releasedAt,dueAt,outcome,completedAt},rules),outcome,completedAt,revision
   }));
   const links=visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute)
     .map(v=>v.contactKey?add({key:v.contactKey,shootDay:v.date}):-1);
@@ -63,7 +65,7 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
     const old=await prisma.operationsDelivery.findFirst({where:match});
     if((old?.revision??0)!==revision)return "This order changed. Refresh before saving.";
     let changes;
-    try{changes=change(old,form,old?.shootDay??shootDay,new Date(),userId);}
+    try{changes=change(old,form,old?.shootDay??shootDay,new Date(),userId,(await policies(workspaceId,"CO")).rules);}
     catch(error){return error instanceof Error?error.message:"Check the submitted values.";}
     try{
       await prisma.$transaction(async db=>{
@@ -79,5 +81,5 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
 
     return "";
   }
-  return {items,links,partial:rows.length>500,now:new Date(),update,lookup:await lookupFor(entries.map(v=>v.key),owner)};
+  return {rules,items,links,partial:rows.length>500,now:new Date(),update,lookup:await lookupFor(entries.map(v=>v.key),owner)};
 }

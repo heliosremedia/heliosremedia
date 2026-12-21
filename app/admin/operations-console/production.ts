@@ -1,3 +1,5 @@
+import {policies} from "./policy-store";
+import {targets} from "./deadlines";
 import {createHash} from "node:crypto";
 import {prisma} from "@/lib/prisma";
 import {readHubOwnerSchedule} from "@/lib/team-pay-schedule-reader";
@@ -53,7 +55,15 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
  if(!tracking||!await allowed(scope))return null;
  const entries=list.map((v,i)=>{
   const key=v.contactKey!,event=latest.get(id(key)),state=event?.metadata as Snapshot|undefined;
-  return {key,version:event?.id,stage:state?.stage??null,day:state?.day??v.date,index:tracking.links[i]};
+  const hub=v.hubWindow,index=tracking.links[i];
+  const pending=tracking.items.find(r=>r.index===index);
+  const mismatch=hub&&pending?.promised.some(k=>!pending.released.includes(k)&&
+   ((!hub.video&&["Video","Reel","Drone video"].includes(k))||(!hub.photos&&["Photos","Drone photos","Twilight"].includes(k))));
+  const reason=mismatch?"Missing item conflicts with Hub services":hub?.reason;
+  const auto:Stage|null=hub?.end&&!reason?{wrapped:hub.end,source:"Hub",photos:hub.photos,video:hub.video,rushPhoto:hub.rushPhoto}:null;
+  const previous=state?.stage;
+  const changed=previous?.source==="Hub"&&hub&&(!auto||auto.wrapped!==previous.wrapped||auto.photos!==previous.photos||auto.video!==previous.video||auto.rushPhoto!==previous.rushPhoto);
+  return {key,version:event?.id,stage:previous??auto,day:state?.day??v.date,index,reason:changed?"Schedule changed · check saved milestones in Hub":reason};
  });
  const lookup=await lookupFor(entries.map(r=>r.key),owner);
  const expires=Date.now()+30*60000;
@@ -61,6 +71,7 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
   "use server";
   if(!Number.isSafeInteger(i)||!entries[i]||Date.now()>expires||!await allowed(scope)||!lookup||!await lookup(i))return "Refresh and verify the order before saving.";
   const {key,day,stage,version}=entries[i];
+  if(stage&&stage.wrapped>Date.now())return "The scheduled window has not ended.";
   const entityId=createHash("sha256").update(JSON.stringify([key.order,key.client,key.site])).digest("hex");
   let next;
   try{next=updateStage(stage,form,day,Date.now())}catch(e){return e instanceof Error?e.message:"Check the event time."}
@@ -75,7 +86,10 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
    return "";
   },{isolationLevel:"Serializable"});
  }
- return {tracking,record,yesterday,partial,items:entries.map(({stage,day,index,key},i)=>({
+ const policy=await policies(workspaceId,"CO");
+ return {tracking,record,yesterday,partial,items:entries.map(({stage,day,index,key,reason},i)=>({
+  reason,hub:list[i].hubWindow,
+  deadlines:stage?targets(stage,null,tracking.rules).map(x=>x.actual?targets(stage,null,policy.at(x.actual)).find(t=>t.label===x.label)!:x):[],
   stage,day,index,i,crew:list[i].staffIds.map(n=>names.get(n)).filter(Boolean).join(", "),property:list[i].property,url:siteUrl(list[i].siteId),done:list[i].appointment?.done,total:list[i].appointment?.tasks,services:list[i].appointment?.services.join(" · ")||"",
   start:list[i].id===id(key)?null:list[i].minute,final:released.has(id(key))
  }))};

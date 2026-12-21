@@ -1,4 +1,5 @@
 import {zonedLocalToUtc} from "../../../lib/client-communications/scheduling.ts";
+import {defaults,deadline} from "./rules.ts";
 export const zone="America/Denver";
 export const options=["Photos","Drone photos","Floor plan","Tour","Video","Reel","Twilight","Drone video","Marketing materials","Other"];
 export type RecordState={
@@ -15,7 +16,7 @@ export function localTime(text:string){
     throw Error("This time occurs twice. Choose an unambiguous Mountain time.");
   return d;
 }
-export function change(old:RecordState|null,form:FormData,shootDay:string,now:Date,actor:string){
+export function change(old:RecordState|null,form:FormData,shootDay:string,now:Date,actor:string,rules=defaults){
   const action=form.has("resolved")?"resolve":form.get("action");
   const list=(name:string)=>options.filter(item=>form.getAll(name).includes(item));
   if(action==="flag"||action==="resolve"){
@@ -59,10 +60,10 @@ export function change(old:RecordState|null,form:FormData,shootDay:string,now:Da
   const text=String(form.get("release"));
   const releasedAt=localTime(text);
   if(text.slice(0,10)<shootDay||+releasedAt>+now)throw Error("Use the actual release time between the shoot date and now.");
-  return {...checklist,releasedAt,confirmedBy:actor,confirmedAt:now,dueAt:new Date(+releasedAt+12*3600000)};
+  return {...checklist,releasedAt,confirmedBy:actor,confirmedAt:now,dueAt:new Date(deadline(+releasedAt,"follow",rules))};
 }
 
 // Existing first checks adopt the current SLA. Preserve explicit retries and closed records.
-export function followDue(r:Pick<RecordState,"releasedAt"|"dueAt"|"completedAt"|"outcome">){
- return r.releasedAt&&!r.outcome&&!r.completedAt?new Date(+r.releasedAt+12*3600000):r.dueAt;
+export function followDue(r:Pick<RecordState,"releasedAt"|"dueAt"|"completedAt"|"outcome">,rules=defaults){
+ return r.releasedAt&&!r.outcome&&!r.completedAt?new Date(deadline(+r.releasedAt,"follow",rules)):r.dueAt;
 }

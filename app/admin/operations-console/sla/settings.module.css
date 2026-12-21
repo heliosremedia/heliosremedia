@@ -1,0 +1,9 @@
+.settings{max-width:58rem;display:grid;gap:1rem;color:var(--studio-appearance-ink)}
+.settings section{border-top:1px solid var(--studio-appearance-border);padding:1.1rem 0;display:grid;gap:.8rem}
+.settings section div,.settings footer{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.settings label{font-size:.9rem;font-weight:600;min-width:0}
+.settings label:has(input[type=number],input[type=time]){flex:1 1 30%;min-width:min(13rem,100%)}
+.settings input:not([type=checkbox]),.settings textarea{display:block;width:100%;background:var(--studio-appearance-surface);border:1px solid var(--studio-appearance-border);border-radius:.6rem;padding:.6rem;margin-top:.4rem;color:inherit}
+.settings p{color:var(--studio-appearance-muted);font-size:.9rem}
+.settings h2{font-size:1.4rem}
+.settings a,.settings button[type=button]{color:var(--studio-appearance-active)}

@@ -1,5 +1,5 @@
 "use client";
-import {hour,urgency} from "./deadlines";
+import {urgency} from "./deadlines";
 import Priorities from "./Priorities";
 import {useState} from "react";
 import {useSection} from "./Portal";
@@ -30,12 +30,12 @@ export default function Morning({data}:{data:Data}){
    <summary><strong>{booking?"New bookings":"Tomorrow · "+new Date(data.tomorrow).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}</strong>
     <span>{state==="error"||(!items.length&&state==="partial")?"Check Hub":pending+(booking?" to contact":" to review")+(state==="partial"?" · partial":"")}</span>
     {pending>0&&<small>{items.slice(0,Math.min(2,pending)).map(x=>booking?(x.name||x.property):time(+x.stamp)+" · "+(x.flags[0]||"Check access")).join("  /  ")}{pending>2?" +"+(pending-2):""}</small>}</summary>
-   <p>{booking?"Call within one hour of booking. Add notes in Hub. Showing recent orders from the last seven days.":"Mountain time · Confirm access in Hub. Assignment checks cover exact start times."}</p>
+   <p>{booking?"Call by the deadline shown. Add notes in Hub. Showing recent orders from the last seven days.":"Mountain time · Confirm access in Hub. Assignment checks cover exact start times."}</p>
    {state==="error"?<p>Couldn’t load these records. Check HD Photo Hub.</p>:state==="partial"?<p>Some records may be missing. Counts cover the rows shown.</p>:!items.length?<p>{booking?"No new orders in this period.":"No shoots scheduled for tomorrow."}</p>:null}
    {items.map(x=><details key={x.i} className={s.task}>
     <summary><strong>{booking?new Date(x.stamp).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Denver"}):time(+x.stamp)} · {x.property}</strong>
      <p>{x.crew&&x.crew+" · "}{x.name&&x.name+" · "}{[...x.flags,x.done?(booking?"Contacted":"Access confirmed"):(booking?"Confirm booking":"Check property access")].join(" · ")}</p></summary>
-    {booking&&<p>{x.done&&x.confirmed?"Contact recorded "+(x.confirmed>Date.parse(x.stamp)+hour?"after the deadline":"on time"):urgency(Date.parse(x.stamp)+hour,data.now)} · Due {new Date(Date.parse(x.stamp)+hour).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Denver"})} MT</p>}
+    {booking&&<p>{x.done&&x.confirmed?"Contact recorded "+(x.confirmed>x.due?"after the deadline":"on time"):urgency(x.due,data.now,data.rules)} · Due {new Date(x.due).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Denver"})} MT</p>}
     <div className={s.period}>
      {x.url&&<a href={x.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}
      {x.linked&&<button disabled={saving} onClick={()=>save(x.i)}>{x.done?"Reopen":booking?"Mark contacted":"Confirm access"}</button>}
