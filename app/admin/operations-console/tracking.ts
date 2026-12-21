@@ -81,5 +81,39 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
 
     return "";
   }
-  return {rules,items,links,partial:rows.length>500,now:new Date(),update,lookup:await lookupFor(entries.map(v=>v.key),owner)};
+  const entityType="OperationsAutoHDR";
+  const keys=visits.filter(v=>v.cancelled===false).sort((x,y)=>x.date.localeCompare(y.date)||x.minute-y.minute)
+    .map(v=>v.appointment&&v.contactKey&&v.siteId===v.contactKey.site?createHash("sha256").update(JSON.stringify([
+      workspaceId,brandId,scope.market,v.contactKey.order,v.contactKey.site,v.contactKey.client,v.date,v.minute,v.id
+    ])).digest("hex"):"");
+  const ids=keys.filter(k=>k&&keys.indexOf(k)===keys.lastIndexOf(k));
+  const records=ids.length?await prisma.auditEvent.findMany({
+    where:{entityType,entityId:{in:ids}},orderBy:[{createdAt:"desc"},{id:"desc"}],
+    distinct:["entityId"],select:{entityId:true,id:true,metadata:true}
+  }).catch(()=>null):[];
+  const galleries=keys.map(key=>{
+    if(!records||!ids.includes(key))return null;
+    const record=records.find(r=>r.entityId===key);
+    const id=(record?.metadata as {shoot?:unknown}|null)?.shoot;
+    return {id:typeof id==="string"&&/^[1-9][0-9]{0,14}$/.test(id)?id:null,version:record?.id??null};
+  });
+  async function setGallery(row:number,url:string,remove:boolean){
+    "use server";
+    if(!a.owner||!Number.isSafeInteger(row)||!galleries[row]||Date.now()>expires||!await allowed(a))
+      return "Refresh and check your access.";
+    const shoot=remove===true?null:typeof url==="string"&&/^https:\/\/www\.autohdr\.com\/edit\/([1-9][0-9]{0,14})\/?$/.exec(url.trim())?.[1];
+    if(!shoot&&remove!==true)return "Paste the AutoHDR edit URL for this shoot.";
+    const where={entityType,entityId:keys[row]};
+    try{
+      await prisma.$transaction(async db=>{
+        if(!await db.adminUser.findFirst({where:actorFilter(a),select:{id:true}}))throw Error();
+        const last=await db.auditEvent.findFirst({where,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true}});
+        if((last?.id??null)!==galleries[row]?.version)throw Error();
+        await db.auditEvent.create({data:{...where,actorId:userId,action:"update",
+          summary:shoot?"Linked AutoHDR shoot":"Removed AutoHDR link",metadata:{shoot:shoot||null}}});
+      },{isolationLevel:"Serializable"});
+    }catch{return "Refresh and check the latest link before saving.";}
+    return "";
+  }
+  return {galleries,setGallery:owner?setGallery:null,rules,items,links,partial:rows.length>500,now:new Date(),update,lookup:await lookupFor(entries.map(v=>v.key),owner)};
 }
