@@ -3,6 +3,8 @@ import type {contactsFor} from "./contacts";
 import {useState} from "react";
 import type {appointmentRows} from "./appointments";
 import {useSection} from "./Portal";
+import {Agent} from "./Agent";
+import {Checklist,label,type Tracking} from "./Delivery";
 import Badge from "../components/AdminStatusBadge";
 import styles from "./calendar.module.css";
 
@@ -10,7 +12,7 @@ type Rows=ReturnType<typeof appointmentRows>;
 const filters=["All shoots","Unassigned","Check assignment","Assigned"];
 function clock(m:number){return (Math.floor(m/60)%12||12)+":"+String(m%60).padStart(2,"0")+(m<720?" AM":" PM");}
 function dayLabel(date:string){
-  return new Date(date).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+  return new Date(date).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"});
 }
 function action(v:Rows[number],past:boolean){
   if(v.conflict)return "A team member has another shoot at this time. Check both assignments in HD Photo Hub.";
@@ -20,13 +22,14 @@ function action(v:Rows[number],past:boolean){
   if(v.tasks&&v.tasks===v.done)return "All scheduled tasks are marked done. Verify delivery separately in HD Photo Hub.";
   return past?"Check the remaining tasks in HD Photo Hub before closing the order.":"Confirm the team has access instructions and the full service list.";
 }
-export default function Schedule({contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
-  contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
+export default function Schedule({tracking,contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
+  tracking?:Tracking;contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
 }){
   const section=useSection();
-  return <Section key={section} {...{section,contact,rows,partial,today,grouped,owner,earliest,home}}/>;
+  if(section==="delivery"||section==="follow")return null;
+  return <Section key={section} {...{section,tracking,contact,rows,partial,today,grouped,owner,earliest,home}}/>;
 }
-function Section({section,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string}){
+function Section({section,tracking,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string}){
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
   const found=rows.filter(v=>[v.property,...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
@@ -62,11 +65,14 @@ function Section({section,contact,rows,partial,today,grouped,owner,earliest="",h
     {dates.map(date=>{
       const group=visible.filter(v=>v.date===date);
       return <div key={date}>
-        {grouped&&<h3 className={styles.date}>{date>=earliest?<a href={home+"?period=day&date="+date}>{dayLabel(date)} →</a>:dayLabel(date)} · {group.length} {group.length===1?"shoot":"shoots"}</h3>}
-        {group.map((v)=><details className={styles.entry} key={rows.indexOf(v)}>
+        {grouped&&<h3 className={styles.date}>{date>=earliest?<a href={home+"?period=day&date="+date}>{dayLabel(date)} →</a>:dayLabel(date)} <small>{group.length} {group.length===1?"shoot":"shoots"}</small></h3>}
+        {group.map((v)=>{
+          const index=tracking?.links[rows.indexOf(v)]??-1;
+          const item=tracking?.items.find(t=>t.index===index);
+          return <details className={styles.entry} key={rows.indexOf(v)}>
           <summary>
             <time>{clock(v.minute)}</time>
-            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p></div>
+            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p>{item&&<p>{label(item)}</p>}</div>
             <Badge tone={v.coverage==="Assigned"?"neutral":"warning"}>{v.coverage}</Badge>
             <span className={styles.toggle}>{contacts?"Contact":"Details"}</span>
           </summary>
@@ -76,44 +82,11 @@ function Section({section,contact,rows,partial,today,grouped,owner,earliest="",h
             {!contacts&&v.services.length>0&&<p>Identified services only. Check the order for the full list.</p>}
             {!contacts&&<strong>{action(v,date<today)}</strong>}
             {contact&&<Agent lookup={contact} index={rows.indexOf(v)} property={v.property}/>}
+            {tracking&&!contacts&&<Checklist tracking={tracking} index={index}/>}
           </div>
-        </details>)}
+        </details>})}
       </div>;
     })}
     <p>HD Photo Hub · Current assignments and task status. Canceled visits excluded. Completion and delivery require separate confirmation.</p>
   </section>;
-}
-
-type Lookup=NonNullable<Awaited<ReturnType<typeof contactsFor>>>;
-function Agent({lookup,index,property}:{lookup:Lookup;index:number;property:string}){
-  const [agent,setAgent]=useState<Awaited<ReturnType<Lookup>>>();
-  const [pending,setPending]=useState(false);
-  const [draft,setDraft]=useState("");
-  const [note,setNote]=useState("");
-  async function open(){
-    setPending(true);
-    try{
-      const person=await lookup(index);
-      setAgent(person);
-      if(person)setDraft("Hi "+person.name+", I’m following up about "+property+". ");
-    }catch{setAgent(null);}
-    finally{setPending(false);}
-  }
-  async function copy(text:string){
-    try{await navigator.clipboard.writeText(text);setNote("Copied. Nothing sent or dialed.");}
-    catch{setNote("Select the text to copy it manually.");}
-  }
-  return <div className={styles.contact}>
-    {!agent?<><button disabled={pending} onClick={open}>{pending?"Checking order…":"Show order contact"}</button>
-      {agent===null&&<p>Couldn’t verify this order’s contact. Refresh or check HD Photo Hub.</p>}</>:
-      <><strong>{agent.name}</strong><p>{agent.email} · {agent.phone||"No verified phone number"}</p>
-        <label>Message draft<textarea rows={3} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
-        <div className={styles.period}>
-          <a href={"mailto:"+agent.email+"?subject="+encodeURIComponent(property)+"&body="+encodeURIComponent(draft)}>Email draft</a>
-          {agent.phone&&<><button onClick={()=>copy(draft)}>Text · copy draft</button>
-          <button onClick={()=>copy(agent.phone!)}>Call · copy number</button></>}
-        </div>
-        <small role="status">{note||"Use your business line for calls and texts."}</small>
-      </>}
-  </div>;
 }

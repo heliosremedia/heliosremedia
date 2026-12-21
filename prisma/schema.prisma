@@ -3837,3 +3837,28 @@ model OperationsConsoleGrant {
   @@id([workspaceId, userId])
   @@index([userId])
 }
+
+model OperationsDelivery {
+  workspaceId String
+  market String
+  brandId Int
+  orderId Int
+  siteId Int
+  clientId Int
+  shootDay String
+  promised String[]
+  released String[]
+  issues String[]
+  releasedAt DateTime?
+  confirmedAt DateTime?
+  confirmedBy String?
+  dueAt DateTime?
+  outcome String?
+  completedAt DateTime?
+  updatedBy String
+  updatedAt DateTime @updatedAt
+  revision Int @default(1)
+
+  @@id([workspaceId,market,brandId,orderId])
+  @@index([workspaceId,market,brandId,completedAt,dueAt], map: "OperationsDelivery_queue_idx")
+}

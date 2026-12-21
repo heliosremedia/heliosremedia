@@ -4,9 +4,12 @@ import {positiveId,readAppointmentContact} from "@/lib/team-pay-schedule-reader"
 import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
 
 export async function contactsFor(visits:ScheduleVisit[],owner=true){
+  return lookupFor(visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute).map(v=>v.contactKey),owner);
+}
+export async function lookupFor(keys:ScheduleVisit["contactKey"][],owner:boolean){
   const env=process.env;
   if(env.OPS_CONTACTS!==(owner?"owner":"staff")&&!(owner&&env.OPS_CONTACTS==="staff"))return;
-  const keys=visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute).map(v=>v.contactKey);
+
   const session=await requireAdminSession();
   const {workspaceId,userId,sessionVersion}=session;
   const expectedBrand=positiveId(env.HDPH_SUMMARY_BRAND_ID);

@@ -291,5 +291,7 @@ export async function readAppointmentContact({token,brandId,key,fetcher=fetch}:{
  const name=value(client.name,100);
  if(!name)return null;
  const phone=[client.mobile,client.phone].find(v=>typeof v==="string"&&/^\+?[\d ().-]{10,24}$/.test(v)&&/^1?\d{10}$/.test(v.replace(/\D/g,"")));
- return {name,email,phone:typeof phone==="string"?phone:null};
+ const location=row(order.location);
+ const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ");
+ return {name,email,phone:typeof phone==="string"?phone:null,...(property?{property}:{})};
 }
