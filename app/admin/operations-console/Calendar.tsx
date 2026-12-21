@@ -43,10 +43,11 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const link=(mode:string,date:string)=>home+"?period="+mode+"&date="+date;
   const earliest=new Date(Date.parse(today)-92*86400000).toISOString().slice(0,10);
   const tracking=await trackingFor(result?.rows??[],true).catch(()=>null);
+  const rows=result?await scheduleRows(result.rows,true):null;
   return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
+    <Worklist tracking={tracking} rows={rows} period={r.mode} partial={current||result?.state==="partial"}/>
     {current&&<Morning data={await morningFor(true).catch(()=>null)}/>}
-    <Worklist tracking={tracking}/>
     <nav className={styles.bar} aria-label="Schedule period">
       <div className={styles.period}>
         {["day","week","month"].map(m=><a key={m} href={link(m,r.anchor)} aria-current={m===r.mode?"page":undefined}>{m[0].toUpperCase()+m.slice(1)}</a>)}
@@ -64,7 +65,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
     </nav>
     {r.end>latest&&<p>Showing appointments through {latest}. Later dates aren’t included.</p>}
     {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}
-    {result?<Schedule tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={await scheduleRows(result.rows,true)} today={today} earliest={earliest}
+    {result&&rows?<Schedule tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={rows} today={today} earliest={earliest}
       grouped={r.mode!=="day"} owner partial={result.state==="partial"||current}/>:
       <section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>}
   </Layout>;
