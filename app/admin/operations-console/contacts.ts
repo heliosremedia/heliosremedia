@@ -1,3 +1,4 @@
+import {clientUrl,siteUrl} from "./hub";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
 import {positiveId,readAppointmentContact} from "@/lib/team-pay-schedule-reader";
@@ -35,7 +36,7 @@ export async function lookupFor(keys:ScheduleVisit["contactKey"][],owner:boolean
     };
     if(!await allowed())return null;
     const contact=await readAppointmentContact({token,brandId:expectedBrand,key}).catch(()=>null);
-    return contact&&await allowed()?contact:null;
+    return contact&&await allowed()?{...contact,clientUrl:clientUrl(key.client),siteUrl:siteUrl(key.site)}:null;
   }
   return lookup;
 }

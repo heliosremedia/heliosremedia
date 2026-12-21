@@ -46,3 +46,21 @@ test("retry, partial replay, correction, reschedule and completion preserve rele
  assert.throws(()=>run(done,form("complete")));
  assert.throws(()=>run(done,form("release",final)));
 });
+test("direct final release, corrections and resolved gaps keep one original due date",()=>{
+ const confirm=form("confirm",{release:final.release,attest:["yes"]});
+ const released={...empty,...run(null,confirm)} as RecordState;
+ assert.equal(released.dueAt?.toISOString(),"2026-03-08T16:00:00.000Z");
+ assert.throws(()=>run(released,confirm));
+ const flag=form("flag",{part:["Video"]});
+ const gap={...released,...run(released,flag)} as RecordState;
+ assert.deepEqual(missing(gap),["Video"]);
+ assert.throws(()=>run(gap,form("complete")));
+ const resolve=form("",{resolved:["Video"]});
+ const fixed={...gap,...run(gap,resolve)} as RecordState;
+ assert.deepEqual(missing(fixed),[]);
+ assert.equal(fixed.dueAt,released.dueAt);
+ assert.throws(()=>run(empty,confirm));
+ assert.throws(()=>run(null,form("confirm",{release:final.release})));
+ assert.throws(()=>run(null,form("flag",{part:["bad"]})));
+ assert.deepEqual({...empty,...run(empty,resolve)}.released,lines.promised);
+});

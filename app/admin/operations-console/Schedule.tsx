@@ -4,7 +4,7 @@ import {useState} from "react";
 import type {appointmentRows} from "./appointments";
 import {useSection} from "./Portal";
 import {Agent} from "./Agent";
-import {Checklist,label,type Tracking} from "./Delivery";
+import {DeliveryStatus,label,type Tracking} from "./Delivery";
 import Badge from "../components/AdminStatusBadge";
 import styles from "./calendar.module.css";
 
@@ -78,11 +78,12 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
           </summary>
           <div className={styles.detail}>
             <strong>{dayLabel(date)} · {clock(v.minute)} MT</strong>
+            {v.siteUrl&&<div className={styles.period}><a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub ↗</a></div>}
             {!contacts&&<p>{v.team} team {v.team===1?"member":"members"} assigned · {v.done} of {v.tasks} tasks marked done{v.unassigned?" · "+v.unassigned+" unassigned":""}</p>}
             {!contacts&&v.services.length>0&&<p>Identified services only. Check the order for the full list.</p>}
             {!contacts&&<strong>{action(v,date<today)}</strong>}
             {contact&&<Agent lookup={contact} index={rows.indexOf(v)} property={v.property}/>}
-            {tracking&&!contacts&&<Checklist tracking={tracking} index={index}/>}
+            {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
           </div>
         </details>})}
       </div>;
