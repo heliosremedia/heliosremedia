@@ -1,9 +1,10 @@
+import {contactsFor} from "./contacts";
 import {notFound} from "next/navigation";
 import {positiveId,readHubOwnerSchedule} from "@/lib/team-pay-schedule-reader";
 import Layout,{AdminPageHeader} from "../components/AdminPageLayout";
-import Cards from "../components/AdminSummaryCards";
-import Badge from "../components/AdminStatusBadge";
-import {localDay,period} from "./period";
+import Schedule from "./Schedule";
+import {appointmentRows} from "./appointments";
+import {localDay,period,move} from "./period";
 import styles from "./calendar.module.css";
 
 const zone="America/Denver";
@@ -26,67 +27,38 @@ async function schedule(day:string,historyEnd?:string){
 
 export default async function Calendar({query,name}:{query:Query;name:string}){
   const today=localDay(new Date(),zone);
-  const r=period(query.period,query.date??today,today);
+  const planning=process.env.OPS_OWNER_PLANNING==="1";
+  const latest=planning?move(today,92):today;
+  const r=period(query.period,query.date??today,today,planning);
   const view=query.view;
   if(!r||Object.keys(query).some(k=>!["period","date","view"].includes(k))||
     (view!==undefined&&(typeof view!=="string"||!Object.hasOwn(labels,view))))notFound();
   const current=r.mode==="day"&&r.anchor===today;
-  const through=r.end>today?today:r.end;
-  const result=(!view||view==="shoots")?(current?await schedule(today):await schedule(r.start,through)):null;
-  const rows=result?.rows;
-  const partial=result?.state==="partial"||through===today;
-  const link=(mode:string,date:string,filter?:string)=>home+"?period="+mode+"&date="+date+(filter?"&view="+filter:"");
-  const items=Object.entries(labels).map(([key,label])=>({
-    label:key==="shoots"&&current?"Today’s shoots":label,
-    value:key==="shoots"&&rows&&(rows.length||!partial)?rows.length:null,
-    detail:key==="shoots"&&rows?(current?"Partial · non-cancelled starts":partial?"Partial · scheduled starts":"Scheduled starts"):current?"Source unverified":"History unavailable",
-    href:link(r.mode,r.anchor,key)
-  }));
-  const reason=!current?"Historical coverage is unavailable. Current work is excluded.":
-    view&&view!=="shoots"?"This source has not been verified.":"Schedule unavailable. Coverage has not been verified.";
-  const gaps=rows?.filter(v=>v.uncovered||!v.staffIds.length);
+  const through=r.end>latest?latest:r.end;
+  const result=current?await schedule(today):await schedule(r.start,through);
+  const link=(mode:string,date:string)=>home+"?period="+mode+"&date="+date;
+  const earliest=new Date(Date.parse(today)-92*86400000).toISOString().slice(0,10);
   return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console"
-    title={current?"Morning worklist":"Activity history"} description={name+" · Colorado · "+r.label+" · Mountain time · Read only"}/>}
-    summary={<><nav className={styles.period} aria-label="Schedule period">
-      <a href={home} aria-current={current?"page":undefined}>Today</a>
-      {["week","month"].map(m=><a key={m} href={link(m,r.anchor,view)} aria-current={m===r.mode?"page":undefined}>{m==="week"?"Week":"Month"}</a>)}
-      {r.prev?<a href={link(r.mode,r.prev,view)}>Previous</a>:<span>Previous</span>}
-      {r.next?<a href={link(r.mode,r.next,view)}>Next</a>:<span>Next</span>}
-    </nav><Cards items={items} label="Filter work"/></>}>
-    {!current?<section className={styles.panel}>
-      <div className={styles.line}><h2>{view?labels[view as keyof typeof labels]:"Scheduled shoots"}</h2>
-        {view&&<a href={link(r.mode,r.anchor)}>Clear filter</a>}</div>
-      {!rows?<p>{reason}</p>:<>
-        {partial&&<Badge tone="warning">Partial coverage · some starts may be missing</Badge>}
-        <p>Through {through} · Mountain time. Current appointment records exclude cancellations. Assignment does not confirm completion.</p>
-        {!rows.length&&<p>{partial?"No verified starts in the available records.":"No scheduled shoots in this period."}</p>}
-        {rows.map(v=><article className={styles.task} key={v.id}>
-          <div><strong>{v.property}</strong><p><time>{v.date} · {clock(v.minute)} MT</time></p></div>
-          <Badge tone={v.staffIds.length?"neutral":"warning"}>{v.uncovered?"Unassigned":v.staffIds.length?"Assigned":"Unknown"}</Badge>
-          {r.mode!=="day"&&<a href={link("day",v.date,"shoots")}>View day</a>}
-        </article>)}
-      </>}
-    </section>:<div className={styles.board}>
-      <section className={styles.panel}>
-        <div className={styles.line}><h2>{view?labels[view as keyof typeof labels]:current?"Needs action":"Recorded events"}</h2>
-          {view&&<a href={link(r.mode,r.anchor)}>Clear filter</a>}</div>
-        {!rows?<p>{reason}</p>:<>
-          <Badge tone="warning">Partial · first page only</Badge>
-          {!gaps?.length&&<p>No verified gaps on this page. Other work may be outstanding.</p>}
-          {gaps?.map(v=><article key={v.id} className={styles.task}>
-            <div><strong>{v.property}</strong><p>{name} · Check coverage before the scheduled start at {clock(v.minute)} MT</p></div>
-            <a href={v.href}>Review assignment</a></article>)}
-        </>}
-      </section>
-      <section className={styles.panel}><h2>Team schedule</h2>
-        {!rows?.length?<p>{view&&view!=="shoots"&&current?"Clear the filter to view the schedule.":"Verified starts unavailable"}</p>:
-          rows.map(v=><a className={styles.visit} key={v.id} href={v.href}>
-            <time>{clock(v.minute)}</time><span>{v.property}</span>
-            <Badge tone={v.staffIds.length?"neutral":"warning"}>{v.uncovered?"Unassigned":v.staffIds.length?"Assigned":"Unknown"}</Badge>
-          </a>)}
-        <h2>Production and delivery</h2><p>Editor acceptance and final release unavailable.</p>
-      </section>
-    </div>}
+    title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · Read only"}/>}>
+    <nav className={styles.bar} aria-label="Schedule period">
+      <div className={styles.period}>
+        {["day","week","month"].map(m=><a key={m} href={link(m,r.anchor)} aria-current={m===r.mode?"page":undefined}>{m[0].toUpperCase()+m.slice(1)}</a>)}
+      </div>
+      <div className={styles.period}>
+        {r.prev?<a aria-label={"Previous "+r.mode} href={link(r.mode,r.prev)}>←</a>:<span>←</span>}
+        <strong>{r.label}</strong>
+        {r.next?<a aria-label={"Next "+r.mode} href={link(r.mode,r.next)}>→</a>:<span>→</span>}
+      </div>
+      <form action={home} className={styles.period}>
+        <a href={home}>Today</a>
+        <input type="date" aria-label="Jump to day" name="date" min={earliest} max={latest} defaultValue={r.anchor} required/>
+        <button>Go</button>
+      </form>
+    </nav>
+    {r.end>latest&&<p>Showing appointments through {latest}. Later dates aren’t included.</p>}
+    {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}
+    {result?<Schedule contact={await contactsFor(result.rows)} key={r.label} rows={appointmentRows(result.rows)} today={today} earliest={earliest}
+      grouped={r.mode!=="day"} owner partial={result.state==="partial"||current}/>:
+      <section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>}
   </Layout>;
 }
-function clock(m:number){return (Math.floor(m/60)%12||12)+":"+String(m%60).padStart(2,"0")+(m<720?" AM":" PM");}
