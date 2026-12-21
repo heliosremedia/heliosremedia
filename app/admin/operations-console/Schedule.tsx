@@ -68,6 +68,13 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
         {group.map((v)=>{
           const index=tracking?.links[rows.indexOf(v)]??-1;
           const item=tracking?.items.find(t=>t.index===index);
+          const status=!contacts&&<div><span className={styles.caption}>Shoot status</span>
+            <p>{v.team} assigned · {v.done}/{v.tasks} tasks done</p>
+            <strong className={styles.next}>{item?label(item):action(v,date<today)}</strong></div>;
+          const actions=<>
+            {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
+            {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
+          </>;
           return <details className={styles.entry} key={rows.indexOf(v)}>
           <summary>
             <time>{clock(v.minute)}</time>
@@ -76,12 +83,7 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
             <span className={styles.toggle}>{contacts?"Contact":"Details"}</span>
           </summary>
           <div className={styles.detail}>
-            {!contacts&&<p>{v.team} assigned · {v.done}/{v.tasks} tasks done · {item?.releasedAt?label(item):action(v,date<today)}</p>}
-            <div className={styles.toolsRow}>
-              {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">HD Photo Hub site</a>}
-              {contact&&<Agent lookup={contact} index={rows.indexOf(v)} property={v.property}/>}
-              {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
-            </div>
+            {contact?<Agent lookup={contact} index={rows.indexOf(v)} property={v.property} status={status} actions={actions}/>:<>{status}{actions}</>}
           </div>
         </details>})}
       </div>;
