@@ -10,7 +10,7 @@ export default function Settings({rules,version,save}:{rules:Rules;version:strin
  const [reset,setReset]=useState(false);
  const r=reset?defaults:rules;
  return <form action={submit} className={s.settings}>
-  <a href="/admin/operations-console">← Operations Console</a>
+  <a href="/admin">← Studio</a>
   <input type="hidden" name="version" value={version}/>
   <div key={String(reset)}>
    <section>

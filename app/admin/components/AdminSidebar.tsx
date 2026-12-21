@@ -36,6 +36,7 @@ const EDITORIAL_LAB = "/admin/editorial";
 const PRODUCTION_STANDARDS = "/admin/production-standards";
 
 const OPERATION_CONSOLE = "/admin/operations-console";
+const SLA_SETTINGS = OPERATION_CONSOLE + "/sla";
 const LISTING_RECONCILIATION = "/admin/listing-reconciliation";
 
 const navigation: NavigationItem[] = [
@@ -43,6 +44,11 @@ const navigation: NavigationItem[] = [
     label: "Operations Console",
     href: OPERATION_CONSOLE,
     icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15l3 3 5-5"/></svg>,
+  },
+  {
+    label: "Service Level Agreements",
+    href: SLA_SETTINGS,
+    icon: <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>,
   },
   {
     label: "Listing Reconciliation",
@@ -351,7 +357,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     id: "operations",
     label: "Operations",
-    hrefs: [OPERATION_CONSOLE, "/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, EDITORIAL_LAB, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
+    hrefs: [OPERATION_CONSOLE, SLA_SETTINGS, "/admin/production-console", "/admin/team-pay", PRODUCTION_STANDARDS, EDITORIAL_LAB, LISTING_RECONCILIATION, "/admin/service-costs", "/admin/client-portals", "/admin/clients", "/admin/email-studio", "/admin/feedback", "/admin/inquiries", "/admin/newsletter-studio", "/admin/projects", "/admin/portfolio-intelligence", "/admin/referral-studio", "/admin/social-studio"],
   },
   {
     id: "website-content",
@@ -381,6 +387,7 @@ function isActivePath(pathname: string, href: string) {
     return pathname === href;
   }
 
+  if (pathname === SLA_SETTINGS) return href === SLA_SETTINGS;
   return pathname.startsWith(href);
 }
 
@@ -408,7 +415,7 @@ function NavigationLink({
   savingFavorite?: boolean;
 }) {
   const active = isActivePath(pathname, item.href);
-  const opensNewTab = item.href.startsWith(OPERATION_CONSOLE) || item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
+  const opensNewTab = (item.href === OPERATION_CONSOLE || item.href === OPERATION_CONSOLE + "/today") || item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
   const NavigationLink = opensNewTab ? "a" : Link;
 
   return (
@@ -441,7 +448,7 @@ function NavigationLink({
           {item.icon}
         </span>
 
-        <span className="truncate">{item.label}</span>
+        <span className={item.href === SLA_SETTINGS ? "leading-tight" : "truncate"}>{item.label}</span>
       </NavigationLink>
 
       {onToggleFavorite ? (
@@ -531,6 +538,7 @@ export default function AdminSidebar({
   const visibleNavigation = navigation.filter(
     (item) => item.href === EDITORIAL_LAB ? role === "OWNER" && canOpenEditorialLab :
       item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
+      item.href === SLA_SETTINGS ? role === "OWNER" && canOpenOperationConsole :
       item.href === OPERATION_CONSOLE ? canOpenOperationConsole :
       item.href === LISTING_RECONCILIATION ? role === "OWNER" && canOpenListingReconciliation :
       item.href === "/admin/service-costs" ? role === "OWNER" :
@@ -805,7 +813,7 @@ export default function AdminSidebar({
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
-                          onToggleFavorite={item.href === OPERATION_CONSOLE || item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
+                          onToggleFavorite={item.href === SLA_SETTINGS || item.href === OPERATION_CONSOLE || item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
                           savingFavorite={savingFavorite === item.href}
                         />
                       ))}

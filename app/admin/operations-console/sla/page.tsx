@@ -34,7 +34,7 @@ async function save(_:string,form:FormData){
 export default async function Page(){
  const actor=await owner();
  const {rules,version}=await policies(actor.workspaceId,"CO");
- return <Layout header={<AdminPageHeader eyebrow="Operations Console" title="SLA settings" description="Colorado · Mountain time · Owner only"/>}>
+ return <Layout header={<AdminPageHeader eyebrow="Operations" title="Service Level Agreements" description="Colorado · Mountain time · Owner only"/>}>
   <Settings rules={rules} version={version} save={save}/>
  </Layout>;
 }
