@@ -1,3 +1,4 @@
+import {templatesFor} from "./templates";
 import {clientUrl,siteUrl} from "./hub";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
@@ -36,7 +37,7 @@ export async function lookupFor(keys:ScheduleVisit["contactKey"][],owner:boolean
     };
     if(!await allowed())return null;
     const contact=await readAppointmentContact({token,brandId:expectedBrand,key}).catch(()=>null);
-    return contact&&await allowed()?{...contact,clientUrl:clientUrl(key.client),siteUrl:siteUrl(key.site)}:null;
+    return contact&&await allowed()?{...contact,templates:templatesFor({workspaceId,userId,sessionVersion,brandId:expectedBrand,owner}),clientUrl:clientUrl(key.client),siteUrl:siteUrl(key.site)}:null;
   }
   return lookup;
 }

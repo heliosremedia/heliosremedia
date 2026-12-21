@@ -1,6 +1,7 @@
 "use client";
 import {useState,type ReactNode} from "react";
 import type {contactsFor} from "./contacts";
+import Message from "./Message";
 import styles from "./calendar.module.css";
 type Lookup=NonNullable<Awaited<ReturnType<typeof contactsFor>>>;
 function Icon({kind}:{kind:"Email"|"Text"|"Call"}){
@@ -10,7 +11,7 @@ function Icon({kind}:{kind:"Email"|"Text"|"Call"}){
 export function Agent({lookup,index,property,follow=false,actions,status}:{actions?:ReactNode;status?:ReactNode;follow?:boolean;lookup:Lookup;index:number;property:string}){
   const [agent,setAgent]=useState<Awaited<ReturnType<Lookup>>>();
   const [pending,setPending]=useState(false);
-  const [draft,setDraft]=useState("");
+  const [opened,setOpened]=useState<string[]>([]);
   const [mode,setMode]=useState<"Email"|"Text"|"Call"|null>(null);
   const [note,setNote]=useState("");
   async function open(){
@@ -18,7 +19,6 @@ export function Agent({lookup,index,property,follow=false,actions,status}:{actio
     try{
       const person=await lookup(index);
       setAgent(person);
-      if(person)setDraft("Hi "+person.name+", I’m following up about "+(person.property||property)+(follow?". Did you receive everything, and is there anything we should correct?":". "));
     }catch{setAgent(null);}
     finally{setPending(false);}
   }
@@ -33,11 +33,11 @@ export function Agent({lookup,index,property,follow=false,actions,status}:{actio
       <>{agent.property&&agent.property!==property&&<p>{agent.property}</p>}<strong>{agent.name}</strong>
         <p>{agent.email}</p><p>{agent.phone?.replace(/^(?:1)?(\d{3})(\d{3})(\d{4})$/,"($1) $2-$3")||"No verified phone number"}</p>
         <div className={styles.channels}>
-          {(["Email","Text","Call"] as const).map(k=>(k==="Email"||agent.phone)&&<button key={k} aria-expanded={mode===k} onClick={()=>{setMode(mode===k?null:k);setNote("");}}><Icon kind={k}/>{k}</button>)}
+          {(["Email","Text","Call"] as const).map(k=>(k==="Email"||agent.phone)&&<button key={k} aria-expanded={mode===k} onClick={()=>{setOpened(prev=>prev.includes(k)?prev:[...prev,k]);setMode(mode===k?null:k);setNote("");}}><Icon kind={k}/>{k}</button>)}
         </div>
-        {mode&&mode!=="Call"&&<label>{mode} draft<textarea rows={3} value={draft} onChange={e=>setDraft(e.target.value)}/></label>}
-        {mode==="Email"&&<a href={"mailto:"+agent.email+"?subject="+encodeURIComponent(agent.property||property)+"&body="+encodeURIComponent(draft)}>Open email draft</a>}
-        {mode==="Text"&&<button onClick={()=>copy(draft)}>Copy text draft</button>}
+        {(["Email","Text"] as const).map(k=>opened.includes(k)&&<div key={k} hidden={mode!==k}>
+          <Message channel={k} store={agent.templates} name={agent.name} address={agent.property||property} email={agent.email} follow={follow} copy={copy}/>
+        </div>)}
         {agent.phone&&(mode==="Text"||mode==="Call")&&<><button onClick={()=>copy(agent.phone!)}>Copy number</button>
           <small role="status">{note||"Use your business line for calls and texts."}</small></>}
         {!actions&&<div className={styles.period}>{client}
