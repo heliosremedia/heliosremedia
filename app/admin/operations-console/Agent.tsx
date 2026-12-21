@@ -32,6 +32,8 @@ export function Agent({lookup,index,property,follow=false,actions,status,initial
     try{await navigator.clipboard.writeText(text);setNote("Copied. Nothing sent or dialed.");}
     catch{setNote("Select the text to copy it manually.");}
   }
+  const digits=agent?.phone?.replace(/\D/g,"")||"";
+  const dial=/^1?\d{10}$/.test(digits)?"tel:+1"+digits.slice(-10):null;
   const client=agent?.clientUrl&&<a href={agent.clientUrl} target="_blank" rel="noopener noreferrer">Open client in HD Photo Hub</a>;
   const contact=<div className={styles.contact}>
     {!agent?<><button disabled={pending} onClick={open}>{pending?"Checking order…":agent===null?"Retry lookup":actions?"View contact":"Agent contact"}</button>
@@ -39,7 +41,8 @@ export function Agent({lookup,index,property,follow=false,actions,status,initial
       <>{agent.property&&agent.property!==property&&<p>{agent.property}</p>}<strong>{agent.name}</strong>
         <p>{agent.email}</p><p>{agent.phone?.replace(/^(?:1)?(\d{3})(\d{3})(\d{4})$/,"($1) $2-$3")||"No verified phone number"}</p>
         <div className={styles.channels}>
-          {(["Email","Text","Call"] as const).map(k=>(k==="Email"||agent.phone)&&<button key={k} aria-expanded={mode===k} onClick={()=>{setOpened(prev=>prev.includes(k)?prev:[...prev,k]);setMode(mode===k?null:k);setNote("");}}><Icon kind={k}/>{k}</button>)}
+          {(["Email","Text"] as const).map(k=>(k==="Email"||agent.phone)&&<button key={k} aria-expanded={mode===k} onClick={()=>{setOpened(prev=>prev.includes(k)?prev:[...prev,k]);setMode(mode===k?null:k);setNote("");}}><Icon kind={k}/>{k}</button>)}
+          {dial&&<a href={dial} title="Open calling app" onClick={()=>{setMode("Call");setNote("");}}><Icon kind="Call"/>Call</a>}
         </div>
         {!actions&&<div className={styles.period}>{client}
           {(follow||initialOpen)&&agent.siteUrl&&<a href={agent.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}

@@ -223,7 +223,8 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
      if(uncovered)info.unassigned++;
      else if(!staffId)info.unknown++;
      const service=classifyProductionTask(task,positiveId(task.productId));
-     (target.taskLines??=[]).push({service:service||"",staffId:staffId||0,done:task.taskStatus==="done",unassigned:uncovered});
+     const name=typeof task.productName==="string"?task.productName.trim().replace(/\s+/g," ").slice(0,160):"";
+     (target.taskLines??=[]).push({name,service:service||"",staffId:staffId||0,done:task.taskStatus==="done",unassigned:uncovered});
      if(service&&!info.services.includes(service))info.services.push(service);
     }
    }

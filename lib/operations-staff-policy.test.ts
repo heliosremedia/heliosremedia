@@ -38,7 +38,7 @@ test("off, wrong tenant, expired, inactive and legacy-only cannot initiate a rea
 });
 test("same-day projection removes unrelated records, identifiers and Owner links",async()=>{
  const {server,calls}=setup();
- assert.deepEqual(await staffToday(session,server,now),{day:"2026-06-16",state:"partial",rows:[{date:"2026-06-16",minute:600,property:"Sample 0",lines:[{label:"Task 1 · Check name in Hub",assigned:"Assigned",done:true}],coverage:"Assigned",team:1,order:undefined,services:[],tasks:1,done:1,unassigned:0,conflict:false}]});
+ assert.deepEqual(await staffToday(session,server,now),{day:"2026-06-16",state:"partial",rows:[{date:"2026-06-16",minute:600,property:"Sample 0",summary:"Task 1 · Check name in Hub",lines:[{label:"Task 1 · Check name in Hub",assigned:"Assigned",done:true}],coverage:"Assigned",team:1,order:undefined,services:[],tasks:1,done:1,unassigned:0,conflict:false}]});
  assert.equal(calls(),1);
 });
 test("revoke during read and on subsequent direct request",async()=>{
@@ -134,4 +134,22 @@ test("photographers follow each visit; duplicate tasks, cancelled and other-mark
  assert.deepEqual(rows.map(r=>r.lines?.map(l=>l.assigned)),[["A","A","B"],["Assigned"],["Unassigned"]]);
  assert.deepEqual(rows.map(r=>r.coverage),["Assigned","Assigned","Unassigned"]);
  assert.doesNotMatch(JSON.stringify(rows),/staffIds|Cancelled|Outside|memberId/);
+});
+
+test("Hub labels stay attached to assignments and sort open first within the scoped visit",async()=>{
+ const day="2026-06-16";
+ const tasks=["Still photos - 1,000 sqft.","3D Tour","3D Tour","  ","Cancelled","Other visit"].map((productName,i)=>({
+  productName,type:"product",productId:261094,taskId:i+1,teamMemberId:i+1,notes:"Private note",
+  taskStatus:i===4?"cancelled":i===0?"done":"undone",shoot:day+(i===5?"T15:00":"T11:00")
+ }));
+ const order={orderId:2,brandId:7,status:"incomplete",location:{region:"CO"},tasks};
+ const {visits}=await readHubOwnerSchedule({from:day,through:day,brandId:7,token:"fixture",coloradoOnly:true,
+  fetcher:async()=>Response.json({nextOffset:null,data:[order,{...order,orderId:3,location:{region:"CA"},tasks:[{...tasks[0],taskId:99,productName:"Outside"}]}]})});
+ for(const owner of [true,false]){
+  const rows=appointmentRows(visits,owner,new Map([[1,"A"],[2,"B"],[3,"C"]]));
+  assert.deepEqual(rows[0].lines?.map(t=>[t.label,t.assigned,t.done]),[
+   ["3D Tour","B",false],["3D Tour","C",false],["Drone photo","Assigned",false],["Still photos - 1,000 sqft.","A",true]]);
+  assert.equal(rows[1].summary,"Other visit");
+  assert.doesNotMatch(JSON.stringify(rows),/Outside|Private note|Cancelled/);
+ }
 });
