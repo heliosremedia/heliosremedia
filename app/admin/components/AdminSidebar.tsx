@@ -408,7 +408,7 @@ function NavigationLink({
   savingFavorite?: boolean;
 }) {
   const active = isActivePath(pathname, item.href);
-  const opensNewTab = item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
+  const opensNewTab = item.href.startsWith(OPERATION_CONSOLE) || item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
   const NavigationLink = opensNewTab ? "a" : Link;
 
   return (
@@ -424,7 +424,6 @@ function NavigationLink({
       ) : null}
 
       <NavigationLink
-        {...(item.href.startsWith(OPERATION_CONSOLE) ? { prefetch: false } : {})}
         href={item.href === PRODUCTION_STANDARDS ? `${item.href}?open=operations` : item.href}
         target={opensNewTab ? "_blank" : undefined}
         rel={opensNewTab ? "noopener noreferrer" : undefined}

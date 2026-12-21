@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { appearanceBootstrap, StudioAppearanceContext, useStudioAppearance } from "./StudioAppearance";
 import "../studio-appearance.css";
 
+import {usePathname} from "next/navigation";
+import Portal from "../operations-console/Portal";
 import AdminSidebar from "./AdminSidebar";
 import AdminTopbar from "./AdminTopbar";
 import type { AdminSession } from "@/lib/auth/session";
@@ -28,6 +30,8 @@ export default function AdminShell({
   canOpenOperationConsole?: boolean;
   canOpenListingReconciliation?: boolean;
 }>) {
+  const path = usePathname();
+  const portal = path === "/admin/operations-console" || path === "/admin/operations-console/today";
   const appearance = useStudioAppearance();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
@@ -65,6 +69,7 @@ export default function AdminShell({
     <StudioAppearanceContext.Provider value={appearance}>
     <div data-studio-appearance={appearance} suppressHydrationWarning className="admin-form-scope min-h-screen bg-[#09090a] text-[var(--foreground)]">
       <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
+      {portal ? <Portal name={session.displayName}>{children}</Portal> : <>
       <AdminSidebar
         isOpen={sidebarOpen}
         desktopHidden={desktopHidden}
@@ -85,6 +90,7 @@ export default function AdminShell({
           <div className="mx-auto min-w-0 max-w-[96rem]">{children}</div>
         </main>
       </div>
+      </>}
     </div>
     </StudioAppearanceContext.Provider>
   );
