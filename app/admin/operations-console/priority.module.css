@@ -22,3 +22,4 @@
 .filters{display:flex;gap:.5rem;flex-wrap:wrap;margin:.9rem 0}
 .filters button{color:inherit}
 .filters button[aria-pressed=true]{color:var(--studio-appearance-active);border-color:currentColor}
+.focus input[type=search]{display:block;width:min(100%,28rem);margin-top:.8rem;padding:.55rem .75rem;border:1px solid var(--studio-appearance-border);border-radius:.55rem;background:var(--studio-appearance-surface)}

@@ -1,3 +1,4 @@
+import {ScheduleTitle} from "./Portal";
 import DirectoryView from "./Directory";
 import PlanningBar from "./PlanningBar";
 import Morning from "./Morning";
@@ -75,7 +76,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const tracking=await trackingFor(result?.rows??[],true).catch(()=>null);
   const rows=result?await scheduleRows(result.rows,true):null;
   return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
-    title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
+    title={<ScheduleTitle title={current?"Morning worklist":"Shoot schedule"}/>} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={current||result?.state==="partial"}/>
     {current&&<Morning data={await morningFor(true,result?.rows??[]).catch(()=>null)}/>}
     <PlanningBar r={r} home={home} earliest={earliest} latest={latest}/>
@@ -83,6 +84,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
     {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}
     {result&&rows?<Schedule range={r} last={through} tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={rows} today={today} earliest={earliest}
       grouped={r.mode!=="day"} owner partial={result.state==="partial"||current}/>:
-      <section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>}
+      <><section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>
+      <Schedule range={r} last={through} rows={[]} today={today} partial owner attentionOnly/></>}
   </Layout></DirectoryView>;
 }

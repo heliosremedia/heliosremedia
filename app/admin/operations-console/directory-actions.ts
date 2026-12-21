@@ -1,4 +1,9 @@
 "use server";
+import {morningFor} from "./morning";
+export async function attentionWork(){
+ const session=await requireAdminSession();
+ return morningFor(session.role==="OWNER",[],true);
+}
 import {policies} from "./policy-store";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
