@@ -76,7 +76,6 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const rows=result?await scheduleRows(result.rows,true):null;
   return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
-    <a href="/admin/operations-console/sla" className="justify-self-end text-sm underline">SLA settings</a>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={current||result?.state==="partial"}/>
     {current&&<Morning data={await morningFor(true,result?.rows??[]).catch(()=>null)}/>}
     <PlanningBar r={r} home={home} earliest={earliest} latest={latest}/>

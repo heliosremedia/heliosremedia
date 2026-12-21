@@ -10,13 +10,13 @@ export default function Settings({rules,version,save}:{rules:Rules;version:strin
  const [reset,setReset]=useState(false);
  const r=reset?defaults:rules;
  return <form action={submit} className={s.settings}>
-  <a href="/admin/operations-console">← Operations Console</a>
+  <a href="/admin">← Studio</a>
   <input type="hidden" name="version" value={version}/>
   <div key={String(reset)}>
    <section>
     <h2>Service deadlines · hours</h2>
     <p>Calls start at booking. Media clocks start at the scheduled end of Time on Shoot. Client follow-up starts at final release.</p>
-    <div>{services.map(k=><label key={k}>{titles[k]}<input name={k} type="number" min=".25" max="168" step=".25" defaultValue={r[k]} required/></label>)}</div>
+    <div>{services.map(k=><label key={k}>{titles[k]} (hours)<input name={k} type="number" min=".25" max="168" step=".25" defaultValue={r[k]} required/></label>)}</div>
     <p>Same-day photo orders use Rush photos. Set shorter hours here for expedited delivery.</p>
    </section>
    <section>
