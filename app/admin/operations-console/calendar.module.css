@@ -30,7 +30,7 @@
 .line a,.task a{color:var(--studio-appearance-active);text-decoration:underline}
 @media(max-width:720px){.visit{grid-template-columns:1fr 2fr}.visit span:last-child{grid-column:2}}
 .bar,.filters,.filters button{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
-.bar,.filters{margin:.65rem 0 1rem}
+.bar{margin:.75rem 0}
 .bar a,.bar button,.day input,.filters button{padding:.6rem .8rem;border:1px solid var(--studio-appearance-border);border-radius:.7rem;background:var(--studio-appearance-surface);color:inherit;max-width:100%;min-width:0}
 .day button,.entry > summary{cursor:pointer}
 .bar .period{gap:.4rem}
@@ -98,7 +98,7 @@
 .portal:is([data-section="delivery"],[data-section="follow"]) .bar,
 .portal:is([data-section="delivery"],[data-section="follow"]) .bar~p,
 .portal:is([data-section="delivery"],[data-section="follow"]) .bar~section{display:none}
-.morning{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;align-items:start}
+.morning{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}
 .morning>.panel{padding:.7rem 1rem}
 .morning summary{cursor:pointer}
 .morning>.panel>summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
@@ -170,4 +170,10 @@
  .tile span{grid-column:1/-1}
  .tile strong{font-size:1.5rem}
  .day .line input[type=search]{width:100%}
+}
+.snapshot + .morning{margin-top:.75rem}
+@media(max-width:1080px){
+ .snapshot + .morning{margin-top:.5rem}
+ .morning{gap:.5rem}
+ .bar{margin-block:.5rem}
 }
