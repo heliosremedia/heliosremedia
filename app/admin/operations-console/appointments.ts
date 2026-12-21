@@ -1,6 +1,6 @@
 import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
 import {siteUrl} from "./hub.ts";
-export function appointmentRows(visits:ScheduleVisit[],owner=false){
+export function appointmentRows(visits:ScheduleVisit[],owner=false,names?:ReadonlyMap<number,string>){
   const active=visits.filter(v=>v.cancelled===false).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute);
   return active.map(v=>{
     const info=v.appointment;
@@ -9,6 +9,7 @@ export function appointmentRows(visits:ScheduleVisit[],owner=false){
     const coverage=v.uncovered?"Unassigned":conflict||info?.unknown||info?.unassigned||!v.staffIds.length?"Check assignment":"Assigned";
     const site=siteUrl(v.siteId);
     return {...(site?{siteUrl:site}:{}),date:v.date,minute:v.minute,property:!owner&&/^Appointment #\d+$/.test(v.property)?"Address missing":v.property,
+      ...(names?{photographers:v.staffIds.map(id=>names.get(id)??null)}:{}),
       coverage,conflict,team:v.staffIds.length,order:owner?info?.order:undefined,
       tasks:info?.tasks,done:info?.done,unassigned:info?.unassigned,services:info?.services??[]};
   });

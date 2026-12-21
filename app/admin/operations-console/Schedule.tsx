@@ -31,7 +31,7 @@ export default function Schedule({tracking,contact,rows,partial,today,grouped=fa
 function Section({section,tracking,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string}){
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
-  const found=rows.filter(v=>[v.property,...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const found=rows.filter(v=>[v.property,...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const review=section==="coverage";
   const contacts=section==="contacts";
   const overview=section==="dashboard";
@@ -41,15 +41,10 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
   return <section className={styles.panel}>
     <div className={styles.line}>
       <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Order contacts":"Team schedule"}</h2>
-      <input type="search" aria-label="Search schedule" placeholder={owner?"Address, service or order #":"Address or service"} value={search} onChange={e=>setSearch(e.target.value)}/>
+      <input type="search" aria-label="Search schedule" placeholder={owner?"Address, photographer or #":"Address or photographer"} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
-    {partial&&<p>Some shoots may be missing. Counts reflect only the appointments shown.</p>}
+    {partial&&<p>Partial schedule · Counts include only visible shoots.</p>}
     {contacts&&<p>Find a property and expand the appointment to verify its order contact.</p>}
-    {overview&&rows.length>0&&<div className={styles.snapshot}>
-      <div><strong>{rows.length}</strong> scheduled · {new Set(rows.map(v=>v.date)).size} shoot {new Set(rows.map(v=>v.date)).size===1?"day":"days"}</div>
-      <a href="#coverage">{rows.filter(v=>v.coverage!=="Assigned").length} need review →</a>
-      <a href="#contacts">Find a contact →</a>
-    </div>}
     {!review&&!contacts&&<div className={styles.filters} role="group" aria-label="Filter by assignment">
       {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>
         {f}<strong>{f===filters[0]?found.length:found.filter(v=>v.coverage===f).length}</strong>
@@ -69,16 +64,20 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
           const index=tracking?.links[rows.indexOf(v)]??-1;
           const item=tracking?.items.find(t=>t.index===index);
           const status=!contacts&&<div><span className={styles.caption}>Shoot status</span>
-            <p>{v.team} assigned · {v.done}/{v.tasks} tasks done</p>
+            <p>{v.done}/{v.tasks} tasks done{v.unassigned?" · "+v.unassigned+" unassigned":""}</p>
             <strong className={styles.next}>{item?label(item):action(v,date<today)}</strong></div>;
           const actions=<>
             {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
             {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
           </>;
-          return <details className={styles.entry} key={rows.indexOf(v)}>
+          return <details className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
           <summary>
             <time>{clock(v.minute)}</time>
             <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p>{item&&<p>{label(item)}</p>}</div>
+            <span className={styles.crew}>
+              <small>{v.team>1?"Photographers":"Photographer"}</small>
+              {v.team?v.photographers?.map(name=>name||"Check name in Hub").join(" · "):v.coverage==="Unassigned"?"Needs coverage":"Check in Hub"}
+            </span>
             <Badge tone={v.coverage==="Assigned"?"neutral":"warning"}>{v.coverage}</Badge>
             <span className={styles.toggle}>{contacts?"Contact":"Details"}</span>
           </summary>

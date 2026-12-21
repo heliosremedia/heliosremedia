@@ -120,3 +120,17 @@ test("Hub record links use distinct numeric keys and a fixed host",()=>{
  }
  assert.equal(siteUrl(),undefined);
 });
+
+test("photographers follow each visit; duplicate tasks, cancelled and other-market assignments stay out",async()=>{
+ const day="2026-06-16";
+ const {visits}=await readHubOwnerSchedule({from:day,through:day,brandId:7,token:"test",coloradoOnly:true,
+  fetcher:async()=>Response.json({nextOffset:null,data:["CO","CA"].map((region,i)=>({
+   location:{region,address:"Sample"},orderId:i+1,brandId:7,status:"incomplete",
+   tasks:[11,11,12,13,14,null].map((teamMemberId,j)=>({teamMemberId:i?15:teamMemberId,
+    taskId:i*10+j+1,taskStatus:j===3?"cancelled":"undone",shoot:day+["T09:00","T09:00","T09:00","T09:00","T12:00","T14:00"][j]}))
+  }))})});
+ const rows=appointmentRows(visits,false,new Map([[11,"A"],[12,"B"],[13,"Cancelled"],[15,"Outside"]]));
+ assert.deepEqual(rows.map(r=>r.photographers),[["A","B"],[null],[]]);
+ assert.deepEqual(rows.map(r=>r.coverage),["Assigned","Assigned","Unassigned"]);
+ assert.doesNotMatch(JSON.stringify(rows),/staffIds|Cancelled|Outside|memberId/);
+});

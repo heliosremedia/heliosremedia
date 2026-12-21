@@ -18,12 +18,12 @@ export default function Portal({name,children}:{name:string;children:ReactNode})
   return <div className={styles.portal} data-section={section}>
     <header className={styles.mast}>
       <div><span className="font-helios text-lg tracking-[0.12em]">HELIOS</span>
-        <div className="eyebrow text-[var(--helios-orange)]">Operation Console</div>
+        <div className="eyebrow text-[var(--helios-orange)]">Operations Console</div>
       </div>
       <div className={styles.tools}><span className="hidden sm:inline">{name}</span><StudioAppearanceControl/><LogoutButton/></div>
     </header>
     <div className={styles.frame}>
-      <nav className={styles.rail} aria-label="Operation Console">
+      <nav className={styles.rail} aria-label="Operations Console">
         {Object.entries(sections).map(([key,label])=><a key={key} href={"#"+key} aria-current={section===key?"page":undefined}>{label}</a>)}
         <a href="/admin">← Studio</a>
       </nav>

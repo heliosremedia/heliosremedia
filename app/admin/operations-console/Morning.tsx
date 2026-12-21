@@ -32,7 +32,7 @@ export default function Morning({data}:{data:Data}){
    {state==="error"?<p>Couldn’t load these records. Check HD Photo Hub.</p>:state==="partial"?<p>Some records may be missing. Counts cover the rows shown.</p>:!items.length?<p>{booking?"No new orders in this period.":"No shoots scheduled for tomorrow."}</p>:null}
    {items.map(x=><details key={x.i} className={s.task}>
     <summary><strong>{booking?new Date(x.stamp).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Denver"}):time(+x.stamp)} · {x.property}</strong>
-     <p>{x.name&&x.name+" · "}{[...x.flags,x.done?(booking?"Contacted":"Access confirmed"):(booking?"Confirm booking":"Check property access")].join(" · ")}</p></summary>
+     <p>{x.crew&&x.crew+" · "}{x.name&&x.name+" · "}{[...x.flags,x.done?(booking?"Contacted":"Access confirmed"):(booking?"Confirm booking":"Check property access")].join(" · ")}</p></summary>
     <div className={s.period}>
      {x.url&&<a href={x.url} target="_blank" rel="noopener noreferrer">Open Hub site</a>}
      {x.linked&&<button disabled={saving} onClick={()=>save(x.i)}>{x.done?"Reopen":booking?"Mark contacted":"Confirm access"}</button>}
