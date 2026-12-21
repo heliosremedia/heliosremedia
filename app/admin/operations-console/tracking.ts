@@ -1,3 +1,4 @@
+import {uploaderMedia} from "./uploader";
 import {policies} from "./policy-store";
 import {createHash} from "node:crypto";
 import {requireAdminSession} from "@/lib/auth/session";
@@ -29,7 +30,7 @@ export function actorFilter(a:Scope){
   return {id:userId,workspaceId,sessionVersion,active:true,state:"ACTIVE" as const,
     ...(a.owner?{role:"OWNER" as const}:{role:{not:"OWNER" as const},consoleGrants:{some:{workspaceId,userId,market:"CO"}}})};
 }
-export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
+export async function trackingFor(visits:ScheduleVisit[],owner:boolean,observed=visits){
   if(process.env.OPS_DELIVERY_TRACKING!=="1")return null;
   const {workspaceId,userId,sessionVersion}=await requireAdminSession();
   if(!workspaceId)return null;
@@ -82,8 +83,10 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
     return "";
   }
   const entityType="OperationsAutoHDR";
-  const keys=visits.filter(v=>v.cancelled===false).sort((x,y)=>x.date.localeCompare(y.date)||x.minute-y.minute)
-    .map(v=>v.appointment&&v.contactKey&&v.siteId===v.contactKey.site?createHash("sha256").update(JSON.stringify([
+  const active=visits.filter(v=>v.cancelled===false).sort((x,y)=>x.date.localeCompare(y.date)||x.minute-y.minute);
+  const uploads=await uploaderMedia(workspaceId,active,observed);
+  if(!await allowed(a))return null;
+  const keys=active.map(v=>v.appointment&&v.contactKey&&v.siteId===v.contactKey.site?createHash("sha256").update(JSON.stringify([
       workspaceId,brandId,scope.market,v.contactKey.order,v.contactKey.site,v.contactKey.client,v.date,v.minute,v.id
     ])).digest("hex"):"");
   const ids=keys.filter(k=>k&&keys.indexOf(k)===keys.lastIndexOf(k));
@@ -91,11 +94,14 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
     where:{entityType,entityId:{in:ids}},orderBy:[{createdAt:"desc"},{id:"desc"}],
     distinct:["entityId"],select:{entityId:true,id:true,metadata:true}
   }).catch(()=>null):[];
-  const galleries=keys.map(key=>{
+  const galleries=keys.map((key,i)=>{
     if(!records||!ids.includes(key))return null;
-    const record=records.find(r=>r.entityId===key);
+    const record=records?.find(r=>r.entityId===key);
     const id=(record?.metadata as {shoot?:unknown}|null)?.shoot;
-    return {id:typeof id==="string"&&/^[1-9][0-9]{0,14}$/.test(id)?id:null,version:record?.id??null};
+    const manual=typeof id==="string"&&/^[1-9][0-9]{0,14}$/.test(id)?id:null;
+    const media=uploads[i];
+    const conflict=!!(manual&&media.id&&manual!==media.id);
+    return {id:conflict?null:media.id??manual,manual:!!manual,conflict,media,version:record?.id??null};
   });
   async function setGallery(row:number,url:string,remove:boolean){
     "use server";
@@ -115,5 +121,5 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
     }catch{return "Refresh and check the latest link before saving.";}
     return "";
   }
-  return {galleries,setGallery:owner?setGallery:null,rules,items,links,partial:rows.length>500,now:new Date(),update,lookup:await lookupFor(entries.map(v=>v.key),owner)};
+  return {galleries,setGallery:owner&&records?setGallery:null,rules,items,links,partial:rows.length>500,now:new Date(),update,lookup:await lookupFor(entries.map(v=>v.key),owner)};
 }

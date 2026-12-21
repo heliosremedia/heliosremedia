@@ -114,9 +114,11 @@ function Queue({data,board,loaded,view}:{data?:Data;board:Production|null;loaded
    const scheduled=row.day>board.yesterday&&!t&&!item;
    if(scheduled&&row.start!==null&&row.start>minute)continue;
    included.add(row.index);
+   const gallery=tracking.galleries[row.i];
+   const uploadIssue=gallery?.conflict?"Check AutoHDR pairing":gallery?.media.review?gallery.media.label:"";
    const action=row.reason&&(!t||t.source)?row.reason:item&&item.promised.some(x=>!item.released.includes(x))?label(item):!t?"Verify media & shoot window":first?first.label+" delivery":"Confirm final release";
    tasks.push({clock:first?.label,media:[...open.map(o=>o.label),...(editor?["Editor handoff"]:[])],id:"shoot"+row.i,kind:yesterday?"Yesterday":short(row.day),due:first?.due,property:row.property,
-    action:action+(editor&&t?" · Editor email · "+editorStatus(t):""),urgent:!!row.reason||!!item||!!editor||(!scheduled&&!t),
+    action:action+(uploadIssue?" · "+uploadIssue:"")+(editor&&t&&!uploadIssue?" · Editor email · "+editorStatus(t):""),urgent:!!uploadIssue||!!row.reason||!!item||!!editor||(!scheduled&&!t),
     details:<ShootEvents row={row} board={board}/>});
   }
   for(const i of tracking.items){

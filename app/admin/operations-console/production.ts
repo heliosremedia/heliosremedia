@@ -51,7 +51,7 @@ export async function productionFor(scope:Parameters<typeof allowed>[0],current:
    id:id(r.key),cancelled:false,staffIds:[],uncovered:false,href:"",openTasks:[]});
  }
  const list=[...visits.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute);
- const [tracking,names]=await Promise.all([trackingFor(list,owner),assignedNames(list).catch(()=>new Map<number,string>())]);
+ const [tracking,names]=await Promise.all([trackingFor(list,owner,[...(past?.visits??[]),...current]),assignedNames(list).catch(()=>new Map<number,string>())]);
  if(!tracking||!await allowed(scope))return null;
  const entries=list.map((v,i)=>{
   const key=v.contactKey!,event=latest.get(id(key)),state=event?.metadata as Snapshot|undefined;
