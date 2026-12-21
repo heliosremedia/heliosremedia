@@ -3,6 +3,7 @@ import type {contactsFor} from "./contacts";
 import d from "./directory.module.css";
 import {useState,useRef,useEffect} from "react";
 import type {appointmentRows} from "./appointments";
+import Gallery from "./Gallery";
 import TeamCalendar from "./TeamCalendar";
 import type {Range} from "./period";
 import {useSection} from "./Portal";
@@ -77,6 +78,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
             <strong className={styles.next}>{item?label(item):action(v,date<today)}</strong></div>;
           const actions=<>
             {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}
+            {tracking&&!contacts&&<Gallery board={tracking} row={rows.indexOf(v)}/>}
             {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
           </>;
           return <details open={selected?true:undefined} className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>

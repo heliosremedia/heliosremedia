@@ -1,4 +1,5 @@
 "use client";
+import Gallery from "./Gallery";
 import {useEffect,useState,type ReactNode} from "react";
 import type {morningFor} from "./morning";
 import {followWork} from "./directory-actions";
@@ -30,6 +31,7 @@ function ShootEvents({row,board}:{row:Shoot;board:Production}){
  return <>
   {!row.url&&tracking.lookup&&<Agent lookup={tracking.lookup} index={row.index} property={row.property} initialOpen/>}
   <p>{row.crew&&row.crew+" · "}{row.total?row.done+"/"+row.total+" Hub tasks done · ":""}{short(row.day)} · {row.services.replace(/\b(showcase|signature|premier)\b/g,"$1 film")||"Check promised media in Hub"} · {row.url&&<a href={row.url} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}</p>
+  {row.start!==null&&<Gallery board={tracking} row={row.i}/>}
   {row.reason&&(!t||t.source)&&<strong>{row.reason} · Verify in HD Photo Hub.</strong>}
   {t&&<>
    <p>{t.photos&&t.video?"Photos + video":t.photos?"Photos only":"Video only"} · {t.rush?"Rush · ":t.rushPhoto?"Rush photos · ":""}{t.source?"Hub window ended":"Verified window end"} {stamp(t.wrapped)} MT · {t.notes?"Notes updated":"Check Hub notes"}</p>
