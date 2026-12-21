@@ -16,8 +16,22 @@ export function localTime(text:string){
   return d;
 }
 export function change(old:RecordState|null,form:FormData,shootDay:string,now:Date,actor:string){
-  const action=form.get("action");
+  const action=form.has("resolved")?"resolve":form.get("action");
   const list=(name:string)=>options.filter(item=>form.getAll(name).includes(item));
+  if(action==="flag"||action==="resolve"){
+    const part=String(form.get(action==="flag"?"part":"resolved"));
+    if(!options.includes(part))throw Error("Choose a deliverable.");
+    const gaps=old?missing(old):[];
+    if(action==="resolve"?!gaps.includes(part):gaps.includes(part))throw Error("Refresh this delivery.");
+    const promised=Array.from(new Set([...(old?.promised??[]),part]));
+    if(old?.releasedAt){
+      const issues=action==="flag"?[...old.issues,part]:old.issues.filter(x=>x!==part);
+      return {promised,released:promised,issues};
+    }
+    const released=(old?.released??[]).filter(x=>x!==part);
+    if(action==="resolve")released.push(part);
+    return {promised,released,issues:[] as string[]};
+  }
   if(old?.releasedAt){
     if(action==="issues"){
       const issues=list("issues");
@@ -33,11 +47,14 @@ export function change(old:RecordState|null,form:FormData,shootDay:string,now:Da
     }
     throw Error("Final release already recorded.");
   }
-  const promised=list("promised"),released=list("released");
+  const confirm=action==="confirm";
+  if(confirm&&old&&missing(old).length)throw Error("Resolve missing items before final release.");
+  const promised=confirm?(old?.promised??["Full order"]):list("promised");
+  const released=confirm?promised:list("released");
   if(!promised.length||released.some(x=>!promised.includes(x)))throw Error("Select the promised items first.");
   const checklist={promised,released,issues:[] as string[]};
   if(action==="save")return checklist;
-  if(action!=="release"||form.get("attest")!=="yes"||promised.length!==released.length)
+  if((!confirm&&action!=="release")||form.get("attest")!=="yes"||promised.length!==released.length)
     throw Error("Verify every promised item was sent and confirm final release.");
   const text=String(form.get("release"));
   const releasedAt=localTime(text);

@@ -38,11 +38,6 @@ function Check({tracking,index,item}:{tracking:Board;index:number;item?:Item}){
   return <form className={styles.check} onSubmit={submit}>
     <fieldset disabled={busy}>
       {final?<><legend>Final release · {stamp(item.releasedAt!)}</legend>
-        <p>Delivered · {item.promised.join(", ")}</p>
-        <details><summary>Report or clear missing items</summary>
-          {item.promised.map(x=><label key={x}><input type="checkbox" name="issues" value={x} defaultChecked={item.issues.includes(x)}/> {x}</label>)}
-          <button name="action" value="issues" formNoValidate>Save corrections</button>
-        </details>
         {item.issues.length>0?<p>Resolve missing items before confirming receipt.</p>:item.completedAt?
           <p>Receipt confirmed {stamp(item.completedAt)}</p>:<>
           <p>{item.outcome||"Confirm the agent received everything"} · {stamp(item.dueAt!)}</p>
@@ -51,32 +46,29 @@ function Check({tracking,index,item}:{tracking:Board;index:number;item?:Item}){
           <button name="action" value="wait">Awaiting reply · reschedule</button>
         </>}
       </>:<>
-        <legend>Delivery checklist · Entire order</legend>
-        <p>Check the full order in HD Photo Hub. Select what was promised and what the client has received.</p>
-        <div className={styles.grid}>
-          <strong>Deliverable</strong><strong>Promised</strong><strong>Sent</strong>
-          {options.map(x=><div key={x} className={styles.cells}>
-            <span>{x}</span>
-            <input type="checkbox" aria-label={x+" promised"} name="promised" value={x} defaultChecked={item?.promised.includes(x)}/>
-            <input type="checkbox" aria-label={x+" sent"} name="released" value={x} defaultChecked={item?.released.includes(x)}/>
-          </div>)}
-        </div>
-        <button name="action" value="save" formNoValidate>Save checklist</button>
-        <details><summary>Record final delivery</summary>
+        <legend>Delivery status</legend>
+        {item&&missing(item).length?<p>Resolve missing items before final release.</p>:<details><summary>Record final delivery</summary>
           <label>Actual release · Mountain time <input type="datetime-local" name="release"/></label>
           <label><input type="checkbox" name="attest" value="yes"/> I verified all promised media was released to the client.</label>
           <p>One follow-up 24 hours after release, including weekends. No automatic messages.</p>
-          <button name="action" value="release">Confirm final client release</button>
-        </details>
+          <button name="action" value="confirm">Confirm final client release</button>
+        </details>}
       </>}
+      {item&&missing(item).map(x=><p key={x}>Missing · {x} <button name="resolved" value={x} formNoValidate>Resolve {x}</button></p>)}
+      <details><summary>Report a missing item</summary>
+        <label>Deliverable <select name="part" defaultValue=""><option value="" disabled>Choose item</option>
+          {options.filter(x=>!item||!missing(item).includes(x)).map(x=><option key={x}>{x}</option>)}
+        </select></label>
+        <button name="action" value="flag" formNoValidate>Report missing item</button>
+      </details>
     </fieldset>
     <span role="status">{busy?"Saving…":notice}</span>
   </form>;
 }
-export function Checklist({tracking,index}:{tracking:Board;index:number}){
+export function DeliveryStatus({tracking,index}:{tracking:Board;index:number}){
   const item=tracking.items.find(x=>x.index===index);
   if(index<0)return <p>Check delivery in HD Photo Hub. The order link could not be verified.</p>;
-  return <details className={styles.check}><summary>{item?label(item):"Start delivery checklist"}</summary>
+  return <details className={styles.check}><summary>{item?label(item):"Update delivery"}</summary>
     <Check key={item?.revision??0} tracking={tracking} item={item} index={index}/>
   </details>;
 }
@@ -98,7 +90,7 @@ export function Worklist({tracking}:{tracking:Tracking}){
   return <section className={styles.panel}>
     <div className={styles.line}><h2>{delivery?"Delivery checks":"Client follow-ups"}</h2>
       {!delivery&&<button onClick={()=>setDone(!done)}>{done?"Show open":"Show completed · last 30 days"}</button>}</div>
-    <p>All tracked Colorado orders · Independent of schedule dates. {delivery?"Start a checklist under shoot details.":"First check due 24 hours after final release. No messages are sent automatically."}</p>
+    <p>All tracked Colorado orders · Independent of schedule dates. {delivery?"Report missing items or confirm final release under shoot details.":"First check due 24 hours after final release. No messages are sent automatically."}</p>
     {tracking.partial&&<p>Only the first 500 records are shown.</p>}
     {!items.length&&<p>No matching tracked orders.</p>}
     {items.map(i=><details className={styles.entry} key={i.index}>

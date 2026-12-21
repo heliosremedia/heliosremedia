@@ -109,3 +109,14 @@ test("staff planning rejects historical, overly long and out-of-range requests b
  assert.equal((await staffToday(session,{...server,planning:{from:"2026-06-17",end:"2026-06-18"}},now))?.state,"unavailable");
  assert.equal(calls(),1);
 });
+
+import {siteUrl,clientUrl} from "../app/admin/operations-console/hub.ts";
+test("Hub record links use distinct numeric keys and a fixed host",()=>{
+ assert.equal(siteUrl(17),"https://heliosrealestatemedia.hd.pics/ux/studio/Sites/17/summary");
+ assert.equal(clientUrl(23),"https://heliosrealestatemedia.hd.pics/ux/studio/Clients/23");
+ for(const id of [0,-1,NaN,1.5,Number.MAX_SAFE_INTEGER+1]){
+   assert.equal(siteUrl(id),undefined);
+   assert.equal(clientUrl(id),undefined);
+ }
+ assert.equal(siteUrl(),undefined);
+});

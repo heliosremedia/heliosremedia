@@ -27,6 +27,8 @@ export function Agent({lookup,index,property,follow=false}:{follow?:boolean;look
       <>{agent.property&&<p>{agent.property}</p>}<strong>{agent.name}</strong><p>{agent.email} · {agent.phone||"No verified phone number"}</p>
         <label>Message draft<textarea rows={3} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
         <div className={styles.period}>
+          {agent.clientUrl&&<a href={agent.clientUrl} target="_blank" rel="noopener noreferrer">Open client in HD Photo Hub ↗</a>}
+          {follow&&agent.siteUrl&&<a href={agent.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub ↗</a>}
           <a href={"mailto:"+agent.email+"?subject="+encodeURIComponent(agent.property||property)+"&body="+encodeURIComponent(draft)}>Email draft</a>
           {agent.phone&&<><button onClick={()=>copy(draft)}>Text · copy draft</button>
           <button onClick={()=>copy(agent.phone!)}>Call · copy number</button></>}
