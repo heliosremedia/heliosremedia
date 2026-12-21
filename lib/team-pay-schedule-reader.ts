@@ -158,9 +158,14 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
 
 /** Brand-scoped appointment search for the Studio owner. A shoot task is the source, not the order timestamp. */
 export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch, coloradoOnly=false}:{
-  coloradoOnly?:boolean;
+  coloradoOnly?:boolean|"owner-history";
   token:string; brandId:number; from:string; through:string; fetcher?:typeof fetch;
 }):Promise<{state:"ready"|"partial";visits:import("./owner-dashboard-core.ts").ScheduleVisit[]}> {
+ const historical=coloradoOnly==="owner-history";
+ if(historical){
+  const start=date(from),end=date(through);
+  if(!start||!end||+end<+start||+end-+start>30*dayMs)throw Error("Invalid history range");
+ }
  const visits=new Map<string,import("./owner-dashboard-core.ts").ScheduleVisit>();
  const deadline=AbortSignal.timeout(9_000);
  const orders=new Set<number>(), tasks=new Set<number>();
@@ -182,7 +187,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
    orders.add(orderId);
    const location=row(order.location);
    const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ")||`Appointment #${orderId}`;
-   const openTasks=openServices(order.tasks);
+   const openTasks=historical?[]:openServices(order.tasks);
    for(const rawTask of order.tasks){
     const task=row(rawTask);
     if(!task){partial=true;continue;}
@@ -207,8 +212,8 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
     }
    }
   }
-  if(coloradoOnly)return {state:"partial",visits:[...visits.values()]}; // Qualification only. No pagination or claim of completeness.
-  if(data.nextOffset==null)return {state:partial||data.data.length===PAGE?"partial":"ready",visits:[...visits.values()]};
+  if(coloradoOnly===true)return {state:"partial",visits:[...visits.values()]}; // Qualification only. No pagination or claim of completeness.
+  if(data.nextOffset==null)return {state:partial||(historical&&data.nextOffset!==null)||data.data.length===PAGE?"partial":"ready",visits:[...visits.values()]};
   const next=positiveId(data.nextOffset);
   if(next!==offset+data.data.length||!data.data.length)throw Error("Schedule pagination could not be verified");
   offset=next;
