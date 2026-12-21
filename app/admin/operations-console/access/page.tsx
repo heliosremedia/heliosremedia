@@ -40,7 +40,7 @@ export default async function Access(){
     where:{workspaceId,OR:[{active:true,state:"ACTIVE",role:{not:"OWNER"}},{consoleGrants:{some:{workspaceId}}}]},
     select:{id:true,displayName:true,email:true,active:true,state:true,role:true,consoleGrants:{where:{workspaceId},select:{market:true}}},
     orderBy:{displayName:"asc"}});
-  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console" title="Schedule access"
+  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title="Schedule access"
     description={process.env.OPS_CONTACTS==="staff"?"Read-only Colorado schedule and verified order contacts. Other portal permissions stay unchanged.":"Read-only Colorado schedule. Other portal permissions stay unchanged."}/>}>
     <section className={styles.panel}>{people.map(u=><form key={u.id} action={assign} className={styles.task}>
       <div><strong>{u.displayName}</strong><p>{u.email} · {u.consoleGrants.length?"Colorado granted":"Off"}</p></div>

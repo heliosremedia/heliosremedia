@@ -7,7 +7,7 @@ import {notFound} from "next/navigation";
 import {positiveId,readHubOwnerSchedule} from "@/lib/team-pay-schedule-reader";
 import Layout,{AdminPageHeader} from "../components/AdminPageLayout";
 import Schedule from "./Schedule";
-import {appointmentRows} from "./appointments";
+import {scheduleRows} from "./photographers";
 import {localDay,period,move} from "./period";
 import styles from "./calendar.module.css";
 
@@ -43,7 +43,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const link=(mode:string,date:string)=>home+"?period="+mode+"&date="+date;
   const earliest=new Date(Date.parse(today)-92*86400000).toISOString().slice(0,10);
   const tracking=await trackingFor(result?.rows??[],true).catch(()=>null);
-  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console"
+  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
     {current&&<Morning data={await morningFor(true).catch(()=>null)}/>}
     <Worklist tracking={tracking}/>
@@ -64,7 +64,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
     </nav>
     {r.end>latest&&<p>Showing appointments through {latest}. Later dates aren’t included.</p>}
     {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}
-    {result?<Schedule tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={appointmentRows(result.rows,true)} today={today} earliest={earliest}
+    {result?<Schedule tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={await scheduleRows(result.rows,true)} today={today} earliest={earliest}
       grouped={r.mode!=="day"} owner partial={result.state==="partial"||current}/>:
       <section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>}
   </Layout>;

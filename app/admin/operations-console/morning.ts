@@ -5,7 +5,7 @@ import {positiveId,readHubOwnerSchedule,recentColoradoOrders} from "@/lib/team-p
 import {allowed,actorFilter} from "./tracking";
 import {lookupFor} from "./contacts";
 import {localDay,move} from "./period";
-import {appointmentRows} from "./appointments";
+import {scheduleRows} from "./photographers";
 import {siteUrl} from "./hub";
 
 export async function morningFor(owner:boolean){
@@ -20,10 +20,10 @@ export async function morningFor(owner:boolean){
   readHubOwnerSchedule({token,brandId,from:tomorrow,through:tomorrow,coloradoOnly:"owner-history"}).catch(()=>null)
  ]);
  const visits=(plan?.visits??[]).filter(v=>!v.cancelled&&v.date===tomorrow).sort((a,b)=>a.minute-b.minute);
- const rows=appointmentRows(visits);
+ const rows=await scheduleRows(visits);
  const entries=[
-  ...(book?.orders??[]).map(o=>({key:o.key,property:o.property,stamp:o.created,kind:"contact",url:siteUrl(o.key.site),flags:[] as string[],visit:""})),
-  ...rows.map((r,i)=>({key:visits[i].contactKey,property:r.property,stamp:String(r.minute),kind:"access",url:r.siteUrl,visit:visits[i].id,
+  ...(book?.orders??[]).map(o=>({key:o.key,property:o.property,stamp:o.created,kind:"contact",crew:"",url:siteUrl(o.key.site),flags:[] as string[],visit:""})),
+  ...rows.map((r,i)=>({key:visits[i].contactKey,property:r.property,stamp:String(r.minute),kind:"access",crew:r.photographers?.filter(Boolean).join(", ")||"",url:r.siteUrl,visit:visits[i].id,
    flags:[r.conflict?"Same-time conflict":"",r.coverage!=="Assigned"?r.coverage:"",r.property==="Address missing"?"Check address":"",!visits[i].contactKey?"Check order contact":""].filter(Boolean)}))
  ];
  const lookup=await lookupFor(entries.map(e=>e.key),owner);
@@ -55,5 +55,5 @@ export async function morningFor(owner:boolean){
   },{isolationLevel:"Serializable"});
  }
  return {lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
-  items:entries.map(({key,kind,property,stamp,url,flags},i)=>({kind,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i]}))};
+  items:entries.map(({key,kind,property,stamp,url,flags,crew},i)=>({kind,crew,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i]}))};
 }
