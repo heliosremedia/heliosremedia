@@ -3,9 +3,9 @@ import {prisma} from "@/lib/prisma";
 import {positiveId,readAppointmentContact} from "@/lib/team-pay-schedule-reader";
 import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
 
-export async function contactsFor(visits:ScheduleVisit[]){
+export async function contactsFor(visits:ScheduleVisit[],owner=true){
   const env=process.env;
-  if(env.OPS_CONTACTS!=="owner")return;
+  if(env.OPS_CONTACTS!==(owner?"owner":"staff")&&!(owner&&env.OPS_CONTACTS==="staff"))return;
   const keys=visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute).map(v=>v.contactKey);
   const session=await requireAdminSession();
   const {workspaceId,userId,sessionVersion}=session;
@@ -21,12 +21,14 @@ export async function contactsFor(visits:ScheduleVisit[]){
       config.OPS_OWNER_CO_READ!=="today-first-page"||config.PORTAL_TEAM_HDPH_TIME_ZONE!=="America/Denver"||
       workspaceId!==config.OPS_SAMPLE_WORKSPACE_ID||workspaceId!==config.HDPH_SUMMARY_WORKSPACE_ID||
       !expectedBrand||positiveId(config.HDPH_SUMMARY_BRAND_ID)!==expectedBrand||
-      config.OPS_CONTACTS!=="owner"||config.OPS_OWNER_CALENDAR!=="1")return null;
+      !(config.OPS_CONTACTS==="staff"||owner&&config.OPS_CONTACTS==="owner"))return null;
     const allowed=async()=>{
       const s=await requireAdminSession();
       if(s.userId!==userId||s.workspaceId!==workspaceId||s.sessionVersion!==sessionVersion)return false;
-      if(s.role!=="OWNER"||userId!==config.OPS_SAMPLE_OWNER_ID)return false;
-      return !!await prisma.adminUser.findFirst({where:{workspaceId,id:userId,sessionVersion,role:"OWNER",active:true,state:"ACTIVE"},select:{id:true}});
+      if(owner?config.OPS_OWNER_CALENDAR!=="1"||s.role!=="OWNER"||userId!==config.OPS_SAMPLE_OWNER_ID:
+        s.role==="OWNER"||config.OPS_STAFF_READ!=="1"||config.OPS_STAFF_VERIFIED_CO_BRAND!==String(expectedBrand))return false;
+      return !!await prisma.adminUser.findFirst({where:{workspaceId,id:userId,sessionVersion,role:s.role,active:true,state:"ACTIVE",
+        ...(owner?{}:{consoleGrants:{some:{workspaceId,userId,market:"CO"}}})},select:{id:true}});
     };
     if(!await allowed())return null;
     const contact=await readAppointmentContact({token,brandId:expectedBrand,key}).catch(()=>null);

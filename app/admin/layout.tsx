@@ -24,7 +24,18 @@ export default async function AdminLayout({
   const workspaceId = process.env.TEAM_PAY_WORKSPACE_ID;
   const canOpenProductionStandards = Boolean(workspaceId && session.workspaceId === workspaceId &&
     designatedPayrollRole(session.userId, session.role, process.env.TEAM_PAY_OWNER_USER_ID, process.env.TEAM_PAY_ADMIN_USER_IDS));
-  const canOpenOperationConsole = Boolean(
+  const staffConsole = session.role !== "OWNER" && process.env.OPS_STAFF_READ === "1" &&
+    process.env.OPS_SAMPLE_ENABLED === "1" && !!process.env.OPS_STAFF_VERIFIED_CO_BRAND &&
+    process.env.OPS_STAFF_VERIFIED_CO_BRAND === process.env.HDPH_SUMMARY_BRAND_ID &&
+    !!session.workspaceId && session.workspaceId === process.env.OPS_SAMPLE_WORKSPACE_ID &&
+    session.workspaceId === process.env.HDPH_SUMMARY_WORKSPACE_ID &&
+    await prisma.adminUser.findFirst({
+      where:{id:session.userId,workspaceId:session.workspaceId,active:true,state:"ACTIVE",
+        sessionVersion:session.sessionVersion,role:{not:"OWNER"},
+        consoleGrants:{some:{workspaceId:session.workspaceId,userId:session.userId,market:"CO"}}},
+      select:{id:true}
+    });
+  const canOpenOperationConsole = Boolean(staffConsole) || Boolean(
     session.role === "OWNER" && process.env.OPS_SAMPLE_ENABLED === "1" &&
     session.userId && session.userId === process.env.OPS_SAMPLE_OWNER_ID &&
     session.workspaceId && session.workspaceId === process.env.OPS_SAMPLE_WORKSPACE_ID &&

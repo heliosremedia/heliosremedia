@@ -57,7 +57,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
     </nav>
     {r.end>latest&&<p>Showing appointments through {latest}. Later dates aren’t included.</p>}
     {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}
-    {result?<Schedule contact={await contactsFor(result.rows)} key={r.label} rows={appointmentRows(result.rows)} today={today} earliest={earliest}
+    {result?<Schedule contact={await contactsFor(result.rows)} key={r.label} rows={appointmentRows(result.rows,true)} today={today} earliest={earliest}
       grouped={r.mode!=="day"} owner partial={result.state==="partial"||current}/>:
       <section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>}
   </Layout>;

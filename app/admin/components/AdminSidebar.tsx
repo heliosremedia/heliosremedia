@@ -424,7 +424,7 @@ function NavigationLink({
       ) : null}
 
       <NavigationLink
-        {...(item.href === OPERATION_CONSOLE ? { prefetch: false } : {})}
+        {...(item.href.startsWith(OPERATION_CONSOLE) ? { prefetch: false } : {})}
         href={item.href === PRODUCTION_STANDARDS ? `${item.href}?open=operations` : item.href}
         target={opensNewTab ? "_blank" : undefined}
         rel={opensNewTab ? "noopener noreferrer" : undefined}
@@ -532,7 +532,7 @@ export default function AdminSidebar({
   const visibleNavigation = navigation.filter(
     (item) => item.href === EDITORIAL_LAB ? role === "OWNER" && canOpenEditorialLab :
       item.href === PRODUCTION_STANDARDS ? canOpenProductionStandards :
-      item.href === OPERATION_CONSOLE ? role === "OWNER" && canOpenOperationConsole :
+      item.href === OPERATION_CONSOLE ? canOpenOperationConsole :
       item.href === LISTING_RECONCILIATION ? role === "OWNER" && canOpenListingReconciliation :
       item.href === "/admin/service-costs" ? role === "OWNER" :
       !["/admin/users", "/admin/newsletter-studio", "/admin/production-console", "/admin/team-pay", "/admin/feedback"].includes(item.href) ||
@@ -802,7 +802,7 @@ export default function AdminSidebar({
                       {items.map((item) => (
                         <NavigationLink
                           key={item.href}
-                          item={item}
+                          item={item.href === OPERATION_CONSOLE && role !== "OWNER" ? {...item,href:OPERATION_CONSOLE+"/today"} : item}
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
