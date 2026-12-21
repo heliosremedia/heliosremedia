@@ -2,6 +2,7 @@
 import type {contactsFor} from "./contacts";
 import {useState} from "react";
 import type {appointmentRows} from "./appointments";
+import {useSection} from "./Portal";
 import Badge from "../components/AdminStatusBadge";
 import styles from "./calendar.module.css";
 
@@ -22,28 +23,41 @@ function action(v:Rows[number],past:boolean){
 export default function Schedule({contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
   contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
 }){
+  const section=useSection();
+  return <Section key={section} {...{section,contact,rows,partial,today,grouped,owner,earliest,home}}/>;
+}
+function Section({section,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string}){
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
   const found=rows.filter(v=>[v.property,...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  const visible=found.filter(v=>filter===filters[0]||v.coverage===filter);
+  const review=section==="coverage";
+  const contacts=section==="contacts";
+  const overview=section==="dashboard";
+  const visible=found.filter(v=>review?v.coverage!=="Assigned":filter===filters[0]||v.coverage===filter);
   const dates=Array.from(new Set(visible.map(v=>v.date)));
   const gaps=found.filter(v=>v.coverage!=="Assigned");
   return <section className={styles.panel}>
     <div className={styles.line}>
-      <h2>Team schedule</h2>
+      <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Order contacts":"Team schedule"}</h2>
       <input type="search" aria-label="Search schedule" placeholder={owner?"Address, service or order #":"Address or service"} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
     {partial&&<p>Some shoots may be missing. Counts reflect only the appointments shown.</p>}
-    <div className={styles.filters} role="group" aria-label="Filter by assignment">
+    {contacts&&<p>Find a property and expand the appointment to verify its order contact.</p>}
+    {overview&&rows.length>0&&<div className={styles.snapshot}>
+      <div><strong>{rows.length}</strong> scheduled · {new Set(rows.map(v=>v.date)).size} shoot {new Set(rows.map(v=>v.date)).size===1?"day":"days"}</div>
+      <a href="#coverage">{rows.filter(v=>v.coverage!=="Assigned").length} need review →</a>
+      <a href="#contacts">Find a contact →</a>
+    </div>}
+    {!review&&!contacts&&<div className={styles.filters} role="group" aria-label="Filter by assignment">
       {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>
         {f}<strong>{f===filters[0]?found.length:found.filter(v=>v.coverage===f).length}</strong>
       </button>)}
-    </div>
-    {gaps.length>0&&filter===filters[0]&&<div className={styles.alert}>
+    </div>}
+    {overview&&gaps.length>0&&filter===filters[0]&&<div className={styles.alert}>
       <strong>Needs attention</strong> · {dayLabel(gaps[0].date)} at {clock(gaps[0].minute)} · {gaps[0].property}
       <div>{action(gaps[0],gaps[0].date<today)}</div>
     </div>}
-    {!visible.length&&<p>{!rows.length?partial?"No shoots found in this part of the schedule. Check HD Photo Hub.":"No shoots scheduled for this period.":"No matching shoots."}</p>}
+    {!visible.length&&<p>{!rows.length?partial?"No shoots found in this part of the schedule. Check HD Photo Hub.":"No shoots scheduled for this period.":review&&!search?"No assignment gaps found in the appointments shown.":"No matching shoots."}</p>}
     {(filter!==filters[0]||search)&&<button className={styles.reset} onClick={()=>{setSearch("");setFilter(filters[0]);}}>Clear filters</button>}
     {dates.map(date=>{
       const group=visible.filter(v=>v.date===date);
@@ -54,13 +68,13 @@ export default function Schedule({contact,rows,partial,today,grouped=false,owner
             <time>{clock(v.minute)}</time>
             <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p></div>
             <Badge tone={v.coverage==="Assigned"?"neutral":"warning"}>{v.coverage}</Badge>
-            <span className={styles.toggle}>Details</span>
+            <span className={styles.toggle}>{contacts?"Contact":"Details"}</span>
           </summary>
           <div className={styles.detail}>
             <strong>{dayLabel(date)} · {clock(v.minute)} MT</strong>
-            <p>{v.team} team {v.team===1?"member":"members"} assigned · {v.done} of {v.tasks} tasks marked done{v.unassigned?" · "+v.unassigned+" unassigned":""}</p>
-            {v.services.length>0&&<p>Identified services only. Check the order for the full list.</p>}
-            <strong>{action(v,date<today)}</strong>
+            {!contacts&&<p>{v.team} team {v.team===1?"member":"members"} assigned · {v.done} of {v.tasks} tasks marked done{v.unassigned?" · "+v.unassigned+" unassigned":""}</p>}
+            {!contacts&&v.services.length>0&&<p>Identified services only. Check the order for the full list.</p>}
+            {!contacts&&<strong>{action(v,date<today)}</strong>}
             {contact&&<Agent lookup={contact} index={rows.indexOf(v)} property={v.property}/>}
           </div>
         </details>)}

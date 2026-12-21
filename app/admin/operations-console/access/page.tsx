@@ -41,7 +41,7 @@ export default async function Access(){
     select:{id:true,displayName:true,email:true,active:true,state:true,role:true,consoleGrants:{where:{workspaceId},select:{market:true}}},
     orderBy:{displayName:"asc"}});
   return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console" title="Schedule access"
-    description="Read-only access to today’s Colorado schedule. Other portal permissions stay unchanged."/>}>
+    description={process.env.OPS_CONTACTS==="staff"?"Read-only Colorado schedule and verified order contacts. Other portal permissions stay unchanged.":"Read-only Colorado schedule. Other portal permissions stay unchanged."}/>}>
     <section className={styles.panel}>{people.map(u=><form key={u.id} action={assign} className={styles.task}>
       <div><strong>{u.displayName}</strong><p>{u.email} · {u.consoleGrants.length?"Colorado granted":"Off"}</p></div>
       <input type="hidden" name="userId" value={u.id}/>

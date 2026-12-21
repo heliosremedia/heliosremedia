@@ -1,21 +1,35 @@
+import {contactsFor} from "../contacts";
+import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
+import PlanningBar from "../PlanningBar";
+import {period,localDay,move} from "../period";
 import {notFound} from "next/navigation";
 import {requireAdminSession} from "@/lib/auth/session";
 import {prisma} from "@/lib/prisma";
 import {staffToday} from "@/lib/operations-staff-policy";
 import {positiveId,readHubOwnerSchedule} from "@/lib/team-pay-schedule-reader";
 import Layout,{AdminPageHeader} from "../../components/AdminPageLayout";
-import Badge from "../../components/AdminStatusBadge";
+import Schedule from "../Schedule";
 import styles from "../calendar.module.css";
 
 export default async function Today({searchParams}:{searchParams:Promise<Record<string,unknown>>}){
   const s=await requireAdminSession();
   const env=process.env,workspaceId=env.OPS_SAMPLE_WORKSPACE_ID;
-  if(!workspaceId||s.workspaceId!==workspaceId||Object.keys(await searchParams).length)notFound();
+  const q=await searchParams;
+  const planning=env.OPS_STAFF_PLANNING==="1";
+  if(!workspaceId||s.workspaceId!==workspaceId||Object.keys(q).some(k=>!planning||!["period","date"].includes(k)))notFound();
+  const today=localDay(new Date(),"America/Denver");
+  const r=period(q.period as string|undefined,(q.date??today) as string,today,true);
+  if(!r||r.anchor<today)notFound();
+  const end=r.end<move(today,92)?r.end:move(today,92);
+  const from=r.start<today?today:r.start;
+  const future=r.mode!=="day"||r.anchor!==today;
   const brandId=positiveId(env.HDPH_SUMMARY_BRAND_ID),token=env.HDPH_V3_TOKEN?.trim();
   const verified=!!token&&env.VERCEL_ENV==="production"&&env.OPS_OWNER_CO_READ==="today-first-page"&&
     env.HDPH_SUMMARY_WORKSPACE_ID===workspaceId&&env.PORTAL_TEAM_HDPH_TIME_ZONE==="America/Denver"&&
     env.OPS_STAFF_VERIFIED_CO_BRAND===String(brandId);
+  const scoped:ScheduleVisit[]=[];
   const data=await staffToday({...s,workspaceId},{
+    planning:future?{from,end}:undefined,
     enabled:env.OPS_STAFF_READ==="1"&&env.OPS_SAMPLE_ENABLED==="1",workspaceId,
     binding:{workspaceId,brandId,regionField:"location.region",verified},
     async lookup({userId,sessionVersion}){
@@ -27,23 +41,18 @@ export default async function Today({searchParams}:{searchParams:Promise<Record<
         grant:grant?{...grant,permission:"CONSOLE_READ"}:null};
     },
     async coloradoToday(day){
-      if(!verified||!token)return null;
-      const {visits}=await readHubOwnerSchedule({token,brandId,from:day,through:day,coloradoOnly:true});
+      if(!verified||!token||day!==today)return null;
+      const {visits}=await readHubOwnerSchedule({token,brandId,from,through:end,coloradoOnly:future?"owner-history":true});
+      scoped.push(...visits);
       return {workspaceId,brandId,market:"CO",day,visits};
     }
   });
   if(!data)notFound();
-  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console" title="Today’s shoots"
+  return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console" title={future?"Upcoming shoots":"Today’s shoots"}
     description={s.displayName+" · Colorado · Mountain time · Read only"}/>}>
-    <section className={styles.panel}>
-      {data.state==="partial"?<>
-        <Badge tone="warning">{data.day} · Partial schedule · First page only</Badge>
-        {data.rows.map((v,i)=><article key={i} className={styles.task}>
-          <time>{Math.floor(v.minute/60)%12||12}:{String(v.minute%60).padStart(2,"0")} {v.minute<720?"AM":"PM"}</time>
-          <strong>{v.property}</strong><Badge>{v.coverage}</Badge>
-        </article>)}
-      </>:<p>Schedule unavailable. No verified starts to display.</p>}
-      <p>Booking, editor, delivery and follow-up status unavailable.</p>
-    </section>
+    {planning&&<PlanningBar r={r} home="/admin/operations-console/today"/>}
+    {future&&<p>Showing {from} through {end} · Scheduled visits only</p>}
+    {data.state==="partial"?<Schedule contact={await contactsFor(scoped,false)} grouped={future} home="/admin/operations-console/today" rows={data.rows} today={data.day} partial/>:
+      <section className={styles.panel}>We couldn’t confirm any shoots here. Check the schedule in HD Photo Hub.</section>}
   </Layout>;
 }

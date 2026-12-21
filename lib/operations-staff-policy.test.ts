@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {staffToday} from "./operations-staff-policy.ts";
+import {staffToday,appointmentRows} from "./operations-staff-policy.ts";
 import {readHubOwnerSchedule} from "./team-pay-schedule-reader.ts";
 
 const session={userId:"a",workspaceId:"example",sessionVersion:1};
@@ -38,7 +38,7 @@ test("off, wrong tenant, expired, inactive and legacy-only cannot initiate a rea
 });
 test("same-day projection removes unrelated records, identifiers and Owner links",async()=>{
  const {server,calls}=setup();
- assert.deepEqual(await staffToday(session,server,now),{day:"2026-06-16",state:"partial",rows:[{minute:600,property:"Sample 0",coverage:"Assigned"}]});
+ assert.deepEqual(await staffToday(session,server,now),{day:"2026-06-16",state:"partial",rows:[{date:"2026-06-16",minute:600,property:"Sample 0",coverage:"Assigned",team:1,order:undefined,services:[],tasks:1,done:1,unassigned:0,conflict:false}]});
  assert.equal(calls(),1);
 });
 test("revoke during read and on subsequent direct request",async()=>{
@@ -76,4 +76,36 @@ test("no usable structured region produces no staff result or misleading zero",a
   }},now);
   assert.deepEqual(result,{state:"unavailable"});
  }
+});
+
+test("mixed coverage, same-time conflicts and current service evidence stay visit-specific",async()=>{
+ const day="2026-06-16";
+ const task={type:"product",productId:261094,teamMemberId:7,taskStatus:"done",shoot:day+"T09:00"};
+ const order={brandId:7,status:"complete",location:{region:"CO",address:"Test"}};
+ const {visits}=await readHubOwnerSchedule({from:day,through:day,brandId:7,token:"fixture",coloradoOnly:true,
+   fetcher:async()=>Response.json({nextOffset:null,data:[
+     {...order,orderId:51,tasks:[{...task,taskId:1},{...task,taskId:2,taskStatus:"undone",teamMemberId:null},
+       {...task,taskId:3,type:"package",shoot:day+"T11:00"}]},
+     {...order,orderId:52,tasks:[{...task,taskId:4}]},
+     {...order,orderId:53,tasks:[{...task,taskId:5,taskStatus:"cancelled"}]}
+   ]})});
+ const rows=appointmentRows(visits);
+ assert.equal(rows.length,3);
+ assert.deepEqual(rows.map(v=>v.conflict),[true,true,false]);
+ assert.deepEqual(rows.map(v=>v.services),[["drone-photo"],["drone-photo"],[]]);
+ assert.equal(rows[0].done,1);
+ assert.equal(rows[0].unassigned,1);
+ assert.equal(rows[0].tasks,2);
+ assert.equal(appointmentRows(visits.slice(0,1))[0].coverage,"Check assignment");
+ assert.equal(appointmentRows(visits,true)[0].order,51);
+ assert.doesNotMatch(JSON.stringify(rows),/order|staffId|href|siteId/);
+});
+test("staff planning rejects historical, overly long and out-of-range requests before fetching",async()=>{
+ const {server,calls}=setup();
+ for(const [from,end] of [["2026-06-15","2026-06-17"],["2026-06-16","2026-07-17"],["2026-09-17","2026-09-18"]]){
+   assert.equal((await staffToday(session,{...server,planning:{from,end}},now))?.state,"unavailable");
+ }
+ assert.equal(calls(),0);
+ assert.equal((await staffToday(session,{...server,planning:{from:"2026-06-17",end:"2026-06-18"}},now))?.state,"unavailable");
+ assert.equal(calls(),1);
 });
