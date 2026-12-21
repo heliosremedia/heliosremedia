@@ -1,3 +1,4 @@
+import {orderWindow} from "./operations-window.ts";
 import {openServices} from "./owner-commitments.ts";
 import {daysFrom, mountainTime, type OwnerDashboard,type WeeklyBooking} from "./owner-dashboard-core.ts";
 import {suggestVisitPay,type HubTask,type VisitSuggestions} from "./team-pay-assignment-suggestions.ts";
@@ -157,8 +158,8 @@ export async function readHubPayWeek({token,brandId,hubStaffId,weekStart,fetcher
 }
 
 /** Brand-scoped appointment search for the Studio owner. A shoot task is the source, not the order timestamp. */
-export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch, coloradoOnly=false}:{
-  coloradoOnly?:boolean|"owner-history";
+export async function readHubOwnerSchedule({token, brandId, from, through, fetcher=fetch, coloradoOnly=false,inspectWindow=false}:{
+  inspectWindow?:boolean; coloradoOnly?:boolean|"owner-history";
   token:string; brandId:number; from:string; through:string; fetcher?:typeof fetch;
 }):Promise<{state:"ready"|"partial";visits:import("./owner-dashboard-core.ts").ScheduleVisit[]}> {
  const historical=coloradoOnly==="owner-history";
@@ -188,6 +189,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
    const location=row(order.location);
    const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ")||`Appointment #${orderId}`;
    const openTasks=historical?[]:openServices(order.tasks);
+   const windowInfo=inspectWindow&&historical?orderWindow(order.tasks):undefined;
    for(const rawTask of order.tasks){
     const task=row(rawTask);
     if(!task){partial=true;continue;}
@@ -212,6 +214,7 @@ export async function readHubOwnerSchedule({token, brandId, from, through, fetch
     }
     if(coloradoOnly&&!cancelled){
      const target=visits.get(id)!;
+     if(windowInfo)target.hubWindow=windowInfo;
      const client=positiveId(order.clientId),site=positiveId(order.siteId);
      if(client&&site&&order.parentOrderId==null)target.contactKey={order:orderId,client,site};
      const info=target.appointment??={order:orderId,tasks:0,done:0,unassigned:0,unknown:0,services:[] as string[]};
