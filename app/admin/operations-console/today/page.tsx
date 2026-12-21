@@ -61,7 +61,6 @@ export default async function Today({searchParams}:{searchParams:Promise<Record<
     {!future&&<Morning data={await morningFor(false).catch(()=>null)}/>}
     {planning&&<PlanningBar r={r} home="/admin/operations-console/today"/>}
     {future&&<p>Showing {from} through {end} · Scheduled visits only</p>}
-    {data.state==="partial"&&rows?<Schedule tracking={tracking} contact={await contactsFor(scoped,false)} grouped={future} home="/admin/operations-console/today" rows={rows} today={data.day} partial/>:
-      <section className={styles.panel}>We couldn’t confirm any shoots here. Check the schedule in HD Photo Hub.</section>}
+    <Schedule range={r} last={end} tracking={tracking} contact={rows?await contactsFor(scoped,false):undefined} grouped={future} home="/admin/operations-console/today" rows={rows??[]} today={today} partial/>
   </Layout>;
 }

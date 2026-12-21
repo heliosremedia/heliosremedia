@@ -1,3 +1,4 @@
+import PlanningBar from "./PlanningBar";
 import Morning from "./Morning";
 import {morningFor} from "./morning";
 import {trackingFor} from "./tracking";
@@ -40,7 +41,6 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const current=r.mode==="day"&&r.anchor===today;
   const through=r.end>latest?latest:r.end;
   const result=current?await schedule(today):await schedule(r.start,through);
-  const link=(mode:string,date:string)=>home+"?period="+mode+"&date="+date;
   const earliest=new Date(Date.parse(today)-92*86400000).toISOString().slice(0,10);
   const tracking=await trackingFor(result?.rows??[],true).catch(()=>null);
   const rows=result?await scheduleRows(result.rows,true):null;
@@ -48,24 +48,10 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={current||result?.state==="partial"}/>
     {current&&<Morning data={await morningFor(true).catch(()=>null)}/>}
-    <nav className={styles.bar} aria-label="Schedule period">
-      <div className={styles.period}>
-        {["day","week","month"].map(m=><a key={m} href={link(m,r.anchor)} aria-current={m===r.mode?"page":undefined}>{m[0].toUpperCase()+m.slice(1)}</a>)}
-      </div>
-      <div className={styles.period}>
-        {r.prev?<a aria-label={"Previous "+r.mode} href={link(r.mode,r.prev)}>←</a>:<span>←</span>}
-        <strong>{r.label}</strong>
-        {r.next?<a aria-label={"Next "+r.mode} href={link(r.mode,r.next)}>→</a>:<span>→</span>}
-      </div>
-      <form action={home} className={styles.period}>
-        <a href={home}>Today</a>
-        <input type="date" aria-label="Jump to day" name="date" min={earliest} max={latest} defaultValue={r.anchor} required/>
-        <button>Go</button>
-      </form>
-    </nav>
+    <PlanningBar r={r} home={home} earliest={earliest} latest={latest}/>
     {r.end>latest&&<p>Showing appointments through {latest}. Later dates aren’t included.</p>}
     {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}
-    {result&&rows?<Schedule tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={rows} today={today} earliest={earliest}
+    {result&&rows?<Schedule range={r} last={through} tracking={tracking} contact={await contactsFor(result.rows)} key={r.label} rows={rows} today={today} earliest={earliest}
       grouped={r.mode!=="day"} owner partial={result.state==="partial"||current}/>:
       <section className={styles.panel}>We couldn’t verify this schedule. Check HD Photo Hub for this period.</section>}
   </Layout>;
