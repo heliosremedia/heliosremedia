@@ -11,7 +11,7 @@ type Key=NonNullable<ScheduleVisit["contactKey"]>;
 type Entry={key:Key;shootDay:string};
 export type Item=RecordState & {shootDay:string;index:number;reference:string};
 type Scope={workspaceId:string;userId:string;sessionVersion:number;brandId:number;owner:boolean};
-async function allowed(a:Scope){
+export async function allowed(a:Scope){
   const s=await requireAdminSession();
   const e=process.env;
   if(e.OPS_DELIVERY_TRACKING!=="1"||e.VERCEL_ENV!=="production"||!e.HDPH_V3_TOKEN?.trim()||
@@ -23,7 +23,7 @@ async function allowed(a:Scope){
     s.role==="OWNER"||e.OPS_STAFF_READ!=="1"||e.OPS_STAFF_VERIFIED_CO_BRAND!==String(a.brandId))return false;
   return !!await prisma.adminUser.findFirst({where:actorFilter(a),select:{id:true}});
 }
-function actorFilter(a:Scope){
+export function actorFilter(a:Scope){
   const {workspaceId,userId,sessionVersion}=a;
   return {id:userId,workspaceId,sessionVersion,active:true,state:"ACTIVE" as const,
     ...(a.owner?{role:"OWNER" as const}:{role:{not:"OWNER" as const},consoleGrants:{some:{workspaceId,userId,market:"CO"}}})};

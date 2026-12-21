@@ -295,3 +295,36 @@ export async function readAppointmentContact({token,brandId,key,fetcher=fetch}:{
  const property=[value(location?.address,160),value(location?.city,70)].filter(Boolean).join(", ");
  return {name,email,phone:typeof phone==="string"?phone:null,...(property?{property}:{})};
 }
+
+// One bounded creation-date page. Appointment dates never stand in for booking dates.
+export async function recentColoradoOrders(token:string,brandId:number,now:Date,fetcher=fetch){
+ if(!token||!positiveId(brandId))throw Error("Missing scope");
+ const today=mountainTime(now).day, start=daysFrom(today,-6);
+ const result=row(await replyJSON(await fetcher(ENDPOINT,{method:"POST",cache:"no-store",redirect:"error",credentials:"omit",
+  signal:AbortSignal.timeout(9000),headers:{"Content-Type":"application/json","hd-token":token},
+  body:JSON.stringify({createDateFrom:daysFrom(start,-1)+"T00:00:00",createDateTo:daysFrom(today,2)+"T00:00:00",offset:0,quantity:PAGE,sort:"orderdate"})})));
+ if(!Array.isArray(result?.data)||result.data.length>PAGE)throw Error("Check bookings in Hub");
+ let partial=result.nextOffset!==null||result.data.length===PAGE;
+ const orders=new Map<number,{key:{order:number;client:number;site:number};property:string;created:string}>();
+ const seen=new Set<number>();
+ for(const raw of result.data){
+  const o=row(raw),location=row(o?.location);
+  if(!o||positiveId(o.brandId)!==brandId||location?.region!=="CO"){partial=true;continue;}
+  const order=positiveId(o.orderId),client=positiveId(o.clientId),site=positiveId(o.siteId);
+  if(seen.has(order)){orders.delete(order);partial=true;continue;}
+  seen.add(order);
+  if(o.parentOrderId!=null||o.status==="cancelled"||o.status==="archived")continue;
+  const stamp=String(o.createDate);
+  if(!order||!client||!site||!["incomplete","complete","active"].includes(String(o.status))||
+    !date(stamp.slice(0,10))||!/^.{10}T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(stamp)||
+    !Number.isFinite(Date.parse(stamp))||!Array.isArray(o.tasks)||!o.tasks.length||o.tasks.length>MAX_TASKS){partial=true;continue;}
+  const created=new Date(stamp);
+  if(created>now||mountainTime(created).day<start)continue;
+  if(!o.tasks.some(t=>["done","undone"].includes(String(row(t)?.taskStatus)))){
+   if(!o.tasks.every(t=>["cancelled","system"].includes(String(row(t)?.taskStatus))))partial=true;
+   continue;
+  }
+  orders.set(order,{key:{order,client,site},created:created.toISOString(),property:[value(location.address,160),value(location.city,70)].filter(Boolean).join(", ")||"Check address"});
+ }
+ return {partial,orders:[...orders.values()].sort((a,b)=>a.created.localeCompare(b.created))};
+}

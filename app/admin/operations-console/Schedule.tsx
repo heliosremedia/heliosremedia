@@ -7,7 +7,6 @@ import {Agent} from "./Agent";
 import {DeliveryStatus,label,type Tracking} from "./Delivery";
 import Badge from "../components/AdminStatusBadge";
 import styles from "./calendar.module.css";
-
 type Rows=ReturnType<typeof appointmentRows>;
 const filters=["All shoots","Unassigned","Check assignment","Assigned"];
 function clock(m:number){return (Math.floor(m/60)%12||12)+":"+String(m%60).padStart(2,"0")+(m<720?" AM":" PM");}
@@ -19,8 +18,8 @@ function action(v:Rows[number],past:boolean){
   if(v.coverage==="Unassigned")return past?"Check who covered this shoot in HD Photo Hub.":"Assign a photographer in HD Photo Hub before the shoot.";
   if(v.unassigned)return "Check the unassigned tasks in HD Photo Hub with the scheduled team.";
   if(v.coverage==="Check assignment")return "Confirm who is responsible for each task in HD Photo Hub.";
-  if(v.tasks&&v.tasks===v.done)return "All scheduled tasks are marked done. Verify delivery separately in HD Photo Hub.";
-  return past?"Check the remaining tasks in HD Photo Hub before closing the order.":"Confirm the team has access instructions and the full service list.";
+  if(v.tasks&&v.tasks===v.done)return "Verify delivery in HD Photo Hub.";
+  return past?"Check the remaining tasks in HD Photo Hub before closing the order.":"Check access and services.";
 }
 export default function Schedule({tracking,contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
   tracking?:Tracking;contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
@@ -77,13 +76,12 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
             <span className={styles.toggle}>{contacts?"Contact":"Details"}</span>
           </summary>
           <div className={styles.detail}>
-            <strong>{dayLabel(date)} · {clock(v.minute)} MT</strong>
-            {v.siteUrl&&<div className={styles.period}><a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub ↗</a></div>}
-            {!contacts&&<p>{v.team} team {v.team===1?"member":"members"} assigned · {v.done} of {v.tasks} tasks marked done{v.unassigned?" · "+v.unassigned+" unassigned":""}</p>}
-            {!contacts&&v.services.length>0&&<p>Identified services only. Check the order for the full list.</p>}
-            {!contacts&&<strong>{action(v,date<today)}</strong>}
-            {contact&&<Agent lookup={contact} index={rows.indexOf(v)} property={v.property}/>}
-            {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
+            {!contacts&&<p>{v.team} assigned · {v.done}/{v.tasks} tasks done · {item?.releasedAt?label(item):action(v,date<today)}</p>}
+            <div className={styles.toolsRow}>
+              {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">HD Photo Hub site</a>}
+              {contact&&<Agent lookup={contact} index={rows.indexOf(v)} property={v.property}/>}
+              {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
+            </div>
           </div>
         </details>})}
       </div>;

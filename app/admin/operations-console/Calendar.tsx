@@ -1,3 +1,5 @@
+import Morning from "./Morning";
+import {morningFor} from "./morning";
 import {trackingFor} from "./tracking";
 import {Worklist} from "./Delivery";
 import {contactsFor} from "./contacts";
@@ -43,6 +45,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   const tracking=await trackingFor(result?.rows??[],true).catch(()=>null);
   return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console"
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
+    {current&&<Morning data={await morningFor(true).catch(()=>null)}/>}
     <Worklist tracking={tracking}/>
     <nav className={styles.bar} aria-label="Schedule period">
       <div className={styles.period}>

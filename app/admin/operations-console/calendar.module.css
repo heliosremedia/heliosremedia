@@ -32,7 +32,7 @@
 .bar,.filters,.filters button{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
 .bar,.filters{margin:.65rem 0 1rem}
 .bar a,.bar button,.day input,.filters button{padding:.6rem .8rem;border:1px solid var(--studio-appearance-border);border-radius:.7rem;background:var(--studio-appearance-surface);color:inherit;max-width:100%;min-width:0}
-.day button,.entry summary{cursor:pointer}
+.day button,.entry > summary{cursor:pointer}
 .bar .period{gap:.4rem}
 .filters button{flex:1;min-width:8rem;text-align:left}
 .filters strong{font-size:1.35rem;font-weight:400}
@@ -41,9 +41,9 @@
 .date,.reset,.toggle{color:var(--studio-appearance-active)}
 .date{margin:1.2rem 0 .5rem}
 .entry{border-top:1px solid var(--studio-appearance-border)}
-.entry summary{display:grid;grid-template-columns:5rem 1fr auto 5rem;align-items:center;gap:.75rem;padding:.9rem 0;list-style:none}
-.entry summary::-webkit-details-marker{display:none}
-.entry summary p{margin:.2rem 0 0;font-size:.8rem}
+.entry > summary{display:grid;grid-template-columns:5rem 1fr auto 5rem;align-items:center;gap:.75rem;padding:.9rem 0;list-style:none}
+.entry > summary::-webkit-details-marker{display:none}
+.entry > summary p{margin:.2rem 0 0;font-size:.8rem}
 .toggle{text-align:right}
 .toggle:after{content:" +"}
 .entry[open] .toggle:after{content:" −"}
@@ -51,8 +51,8 @@
 .bar .period{width:100%;justify-content:space-between}
 .bar .period:first-child a{flex:1;text-align:center}
 .bar strong{font-size:.78rem}
-.entry summary{grid-template-columns:1fr auto;gap:.4rem}
-.entry summary div{grid-column:1/-1;grid-row:2}
+.entry > summary{grid-template-columns:1fr auto;gap:.4rem}
+.entry > summary div{grid-column:1/-1;grid-row:2}
 .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 .filters button{min-width:0;padding:.55rem;font-size:.8rem;height:100%}
 .toggle{grid-column:2;grid-row:1}
@@ -88,18 +88,46 @@
 }
 .date small{font-size:.9rem;color:var(--studio-appearance-muted);font-weight:500}
 .date a{padding-block:.25rem}
-.check{margin:.8rem 0;max-width:36rem}
+
 .check summary,.check button,.panel button{cursor:pointer}
 .check summary{padding:.55rem 0;color:var(--studio-appearance-active);font-weight:600}
-.check fieldset{min-width:0}
-.check label{display:block;margin:.6rem 0}
+
+.check label{display:block;margin:.35rem 0}
 .check input[type=checkbox]{width:1.15rem;height:1.15rem;min-width:0;padding:0;accent-color:var(--helios-orange);cursor:pointer}
 .check button{padding:.65rem .9rem;border:1px solid var(--studio-appearance-border);border-radius:.7rem;margin:.45rem 0}
 .check button:hover{border-color:var(--helios-orange)}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 5rem 3rem;gap:.65rem .3rem;align-items:center}
-.grid input{justify-self:center}
-.cells{display:contents}
 
 .portal:is([data-section="delivery"],[data-section="follow"]) .bar,
 .portal:is([data-section="delivery"],[data-section="follow"]) .bar~p,
 .portal:is([data-section="delivery"],[data-section="follow"]) .bar~section{display:none}
+.morning{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;align-items:start}
+.morning>.panel{padding:.7rem 1rem}
+.morning summary{cursor:pointer}
+.morning>.panel>summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.morning>.panel>summary span,.morning button{color:var(--studio-appearance-active)}
+.morning>.panel>summary span:after,.check summary:after{content:" +"}
+.morning>.panel[open]>summary span:after,.check details[open]>summary:after{content:" −"}
+.morning p{margin:.4rem 0;font-size:.825rem}
+.check{margin:.25rem 0;max-width:100%}
+.check fieldset{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.25rem;padding:0;border:none;margin:0}
+.check details[open]{flex-basis:100%}
+.check details{min-width:0;max-width:100%}
+.check summary{display:inline-block;font-size:.875rem;padding:.5rem 0}
+.check input,.check select{max-width:100%;min-width:0}
+
+.detail .contact{margin:.25rem 0;padding:.25rem 0;border:0}
+.detail p{margin:.25rem 0}
+@media(max-width:720px){.morning{grid-template-columns:1fr}.check input[type=datetime-local]{display:block}}
+.morning summary small{flex-basis:100%;font-size:.825rem;color:var(--studio-appearance-muted)}
+.toolsRow{display:flex;flex-wrap:wrap;gap:0 1rem;align-items:center;font-size:.875rem}
+.toolsRow>*{min-width:0;max-width:100%}
+.toolsRow>.check:has(details[open],legend),.toolsRow>.contact:has(textarea){flex-basis:100%}
+.toolsRow>.contact>button{padding:.5rem 0;border:0;color:var(--studio-appearance-active);font-weight:600}
+.entry>.detail{padding:.55rem .85rem;margin:0 0 .65rem}
+@media(max-width:720px){
+ .toolsRow{gap:0 .85rem;font-size:.825rem}
+ .toolsRow .check{margin:0}
+ .toolsRow .check fieldset{gap:0 .85rem}
+ .toolsRow .check summary{font-size:.825rem}
+ .entry>summary>span{justify-self:start}
+}

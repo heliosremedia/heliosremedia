@@ -1,3 +1,5 @@
+import Morning from "../Morning";
+import {morningFor} from "../morning";
 import {trackingFor} from "../tracking";
 import {Worklist} from "../Delivery";
 import {contactsFor} from "../contacts";
@@ -53,6 +55,7 @@ export default async function Today({searchParams}:{searchParams:Promise<Record<
   const tracking=await trackingFor(scoped,false).catch(()=>null);
   return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console" title={future?"Upcoming shoots":"Today’s shoots"}
     description={s.displayName+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
+    {!future&&<Morning data={await morningFor(false).catch(()=>null)}/>}
     <Worklist tracking={tracking}/>
     {planning&&<PlanningBar r={r} home="/admin/operations-console/today"/>}
     {future&&<p>Showing {from} through {end} · Scheduled visits only</p>}
