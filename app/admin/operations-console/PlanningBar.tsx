@@ -3,7 +3,8 @@ import {useSection} from "./Portal";
 import {move,type Range} from "./period";
 import styles from "./calendar.module.css";
 export default function PlanningBar({r,home,earliest=r.now,latest=move(r.now,92)}:{r:Range;home:string;earliest?:string;latest?:string}){
-  const suffix=useSection()==="schedule"?"#schedule":"";
+  const section=useSection();
+  const suffix=section==="schedule"||section==="coverage"?"#"+section:"";
   const link=(mode:string,date:string)=>home+"?period="+mode+"&date="+date+suffix;
   const anchor=r.anchor<earliest?earliest:r.anchor;
   return <nav className={styles.bar} aria-label="Schedule period">

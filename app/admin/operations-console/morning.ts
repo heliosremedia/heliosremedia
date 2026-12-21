@@ -12,7 +12,7 @@ import {siteUrl} from "./hub";
 
 import {productionFor} from "./production";
 import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
-export async function morningFor(owner:boolean,current:ScheduleVisit[]){
+export async function morningFor(owner:boolean,current:ScheduleVisit[],full=false){
  const {workspaceId,userId,sessionVersion}=await requireAdminSession();
  const env=process.env,token=env.HDPH_V3_TOKEN?.trim(),brandId=positiveId(env.HDPH_SUMMARY_BRAND_ID);
  if(!workspaceId||!token||env.OPS_CONTACTS!=="staff"||env[owner?"OPS_OWNER_PLANNING":"OPS_STAFF_PLANNING"]!=="1")return null;
@@ -20,9 +20,9 @@ export async function morningFor(owner:boolean,current:ScheduleVisit[]){
  if(!await allowed(scope))return null;
  const now=new Date(), tomorrow=move(localDay(now,"America/Denver"),1);
  const [production,book,plan]=await Promise.all([
-  productionFor(scope,current,now).catch(()=>null),
+  productionFor(scope,current,now,full).catch(()=>null),
   recentColoradoOrders(token,brandId,now).catch(()=>null),
-  readHubOwnerSchedule({token,brandId,from:tomorrow,through:tomorrow,coloradoOnly:"owner-history"}).catch(()=>null)
+  full?null:readHubOwnerSchedule({token,brandId,from:tomorrow,through:tomorrow,coloradoOnly:"owner-history"}).catch(()=>null)
  ]);
  const visits=(plan?.visits??[]).filter(v=>!v.cancelled&&v.date===tomorrow).sort((a,b)=>a.minute-b.minute);
  const rows=await scheduleRows(visits);

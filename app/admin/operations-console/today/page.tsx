@@ -1,3 +1,4 @@
+import {ScheduleTitle} from "../Portal";
 import DirectoryView from "../Directory";
 import {scheduleRows} from "../photographers";
 import Morning from "../Morning";
@@ -56,7 +57,7 @@ export default async function Today({searchParams}:{searchParams:Promise<Record<
   if(!data)notFound();
   const tracking=await trackingFor(scoped,false).catch(()=>null);
   const rows=data.state==="partial"?await scheduleRows(scoped):null;
-  return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title={future?"Upcoming shoots":"Morning worklist"}
+  return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title={<ScheduleTitle title={future?"Upcoming shoots":"Morning worklist"}/>}
     description={s.displayName+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={true}/>
     {!future&&<Morning data={await morningFor(false,scoped).catch(()=>null)}/>}

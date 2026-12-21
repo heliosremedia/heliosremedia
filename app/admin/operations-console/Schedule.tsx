@@ -3,6 +3,8 @@ import type {contactsFor} from "./contacts";
 import d from "./directory.module.css";
 import {useState,useRef,useEffect} from "react";
 import type {appointmentRows} from "./appointments";
+import {Attention} from "./Priorities";
+import {appointmentTime} from "./attention";
 import Gallery from "./Gallery";
 import TeamCalendar from "./TeamCalendar";
 import type {Range} from "./period";
@@ -28,11 +30,17 @@ function action(v:Rows[number],past:boolean){
   if(v.tasks&&v.tasks===v.done)return "Verify delivery in HD Photo Hub.";
   return past?"Check the remaining tasks in HD Photo Hub before closing the order.":"Check access and services.";
 }
-export default function Schedule({range,last,tracking,contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
-  range:Range;last:string;tracking?:Tracking;contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
+export default function Schedule({attentionOnly,range,last,tracking,contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
+  attentionOnly?:boolean;range:Range;last:string;tracking?:Tracking;contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
 }){
   const section=useSection();
-  if(section==="delivery"||section==="follow")return null;
+  if((attentionOnly&&section!=="coverage")||section==="delivery"||section==="follow")return null;
+  if(section==="coverage")return <Attention partial={partial} assignments={rows.flatMap((v,i)=>v.coverage==="Assigned"?[]:[{
+    id:"assignment"+i,kind:"Assignment",assignment:appointmentTime(v.date,v.minute),property:v.property,
+    search:[v.order,siteNumber(v),...v.photographers??[]].join(" "),
+    action:(v.conflict?"Same-time conflict":v.coverage)+" · "+dayLabel(v.date)+" · "+clock(v.minute),
+    details:<><p>{action(v,v.date<today)}</p><Section {...{range,last,section:"selected",rows,partial:false,home,tracking,contact,today,owner}} selected={v}/></>
+  }])}/>;
   if(section==="schedule")return <TeamCalendar key={range.label} {...{range,rows,partial,home,last}} first={earliest||today}
     details={v=><Section {...{range,last,section:"selected",rows,partial:false,home,tracking,contact,today,owner}} selected={v}/>}/>;
   return <Section key={section} {...{range,last,section,tracking,contact,rows,partial,today,grouped,owner,earliest,home}}/>;
@@ -41,20 +49,19 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
   const found=rows.filter(v=>[v.property,...(v.lines?.map(l=>l.label)??[]),...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:"",v.siteUrl?"#"+siteNumber(v):""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  const review=section==="coverage";
   const contacts=section==="contacts";
   const overview=section==="dashboard";
-  const visible=selected?[selected]:found.filter(v=>review?v.coverage!=="Assigned":filter===filters[0]||v.coverage===filter);
+  const visible=selected?[selected]:found.filter(v=>filter===filters[0]||v.coverage===filter);
   const dates=Array.from(new Set(visible.map(v=>v.date)));
   const gaps=found.filter(v=>v.coverage!=="Assigned");
   return <section className={styles.panel}>
     {!selected&&<><div className={styles.line}>
-      <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Client Contacts":"Team schedule"}</h2>
+      <h2>{overview?"Schedule overview":contacts?"Client Contacts":"Team schedule"}</h2>
       <input type="search" aria-label="Search schedule" placeholder={owner?"Address, photographer or #":"Address or photographer"} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
     {partial&&<p>Showing verified shoots only. Check Hub for gaps.</p>}
     {contacts&&<p>Find a property and expand the appointment to verify its order contact.</p>}
-    {!review&&!contacts&&<div className={styles.filters} role="group" aria-label="Filter by assignment">
+    {!contacts&&<div className={styles.filters} role="group" aria-label="Filter by assignment">
       {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>
         {f}<strong>{f===filters[0]?found.length:found.filter(v=>v.coverage===f).length}</strong>
       </button>)}
@@ -63,7 +70,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
       <strong>Needs attention</strong> · {dayLabel(gaps[0].date)} at {clock(gaps[0].minute)} · {gaps[0].property}
       <div>{action(gaps[0],gaps[0].date<today)}</div>
     </div>}
-    {!visible.length&&<p>{!rows.length?partial?"No shoots returned. Check HD Photo Hub before assuming the day is clear.":"No shoots scheduled for this period.":review&&!search?"No assignment gaps found in the appointments shown.":"No matching shoots."}</p>}
+    {!visible.length&&<p>{!rows.length?partial?"No shoots returned. Check HD Photo Hub before assuming the day is clear.":"No shoots scheduled for this period.":"No matching shoots."}</p>}
     {(filter!==filters[0]||search)&&<button className={styles.reset} onClick={()=>{setSearch("");setFilter(filters[0]);}}>Clear filters</button>}
     </>}
     {dates.map(date=>{

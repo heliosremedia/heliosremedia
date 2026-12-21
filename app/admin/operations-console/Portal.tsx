@@ -26,6 +26,9 @@ export function useSection(){
   const hash=useSyncExternalStore(subscribe,()=>window.location.hash.slice(1),()=>"dashboard");
   return Object.hasOwn(sections,hash)?hash:"dashboard";
 }
+export function ScheduleTitle({title}:{title:string}){
+ return useSection()==="coverage"?"Needs attention":title;
+}
 export default function Portal({name,children,showSla}:{showSla:boolean;name:string;children:ReactNode}){
   const section=useSection();
   return <div className={styles.portal} data-section={section}>
