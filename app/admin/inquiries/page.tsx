@@ -10,11 +10,16 @@ export default async function InquiriesPage({searchParams}:{searchParams:Promise
   const {inquiry}=await searchParams;
   if(inquiry) {
     const session=await requireAdminSession();
+    if(session.role!=="OWNER")notFound();
     if(typeof inquiry!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(inquiry))notFound();
     const match=await prisma.inquiry.findFirst({
-      where:{id:inquiry,...verifiedInquiryScope(session.workspaceId)},select:{id:true},
+      where:{id:inquiry,...verifiedInquiryScope(session.workspaceId)},select:{name:true,email:true,message:true,status:true,createdAt:true},
     });
     if(!match)notFound();
+    return <article className="space-y-4"><a className="admin-btn-secondary" href="/admin#inquiry-records">Back to dashboard</a>
+      <p>Inquiry · {match.status}</p><h1 className="text-3xl">{match.name}</h1>
+      <p>{match.email}</p><p className="whitespace-pre-wrap">{match.message}</p>
+    </article>;
   }
   const emailConfig = getInquiryEmailConfig();
   const [inquiries, users] = await Promise.all([prisma.inquiry.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], include: { requestedServices: { include: { service: { select: { id: true, name: true } } } }, assignedTo: { select: { id: true, displayName: true } }, notes: { orderBy: { createdAt: "desc" }, include: { author: { select: { displayName: true } } }, take: 25 }, activities: { orderBy: { createdAt: "desc" }, include: { actor: { select: { displayName: true } } }, take: 25 } } }), prisma.adminUser.findMany({ where: { active: true }, orderBy: { displayName: "asc" }, select: { id: true, displayName: true, role: true } })]);

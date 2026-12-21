@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdminSession } from "@/lib/auth/session";
 import { ownerSchedule } from "@/lib/owner-dashboard";
+import { recentVisitDays } from "@/lib/owner-commitments";
 import { daysFrom, mountainTime } from "@/lib/owner-dashboard-core";
 import { businessDate, VisitRows } from "../../components/OwnerOperatingDashboard";
 import styles from "../../components/owner-operating-dashboard.module.css";
@@ -15,7 +16,7 @@ export default async function ShootAppointment({params,searchParams}:{
   if(session.role!=="OWNER")notFound();
   const [{orderId},{date}]=await Promise.all([params,searchParams]);
   const {day}=mountainTime(new Date());
-  if(!/^[1-9]\d{0,15}$/.test(orderId)||typeof date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(date)||date<day||date>daysFrom(day,6))notFound();
+  if(!/^[1-9]\d{0,15}$/.test(orderId)||typeof date!=="string"||!/^\d{4}-\d\d-\d\d$/.test(date)||date<daysFrom(day,-recentVisitDays)||date>daysFrom(day,6))notFound();
   const result=await ownerSchedule(session.workspaceId,date,date);
   const visits=(result.value||[]).filter(visit=>visit.id.startsWith(orderId+":"));
   if(result.state==="ready"&&!visits.length)notFound();
