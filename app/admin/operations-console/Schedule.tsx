@@ -2,6 +2,8 @@
 import type {contactsFor} from "./contacts";
 import {useState} from "react";
 import type {appointmentRows} from "./appointments";
+import TeamCalendar from "./TeamCalendar";
+import type {Range} from "./period";
 import {useSection} from "./Portal";
 import {Agent} from "./Agent";
 import {DeliveryStatus,label,type Tracking} from "./Delivery";
@@ -21,25 +23,27 @@ function action(v:Rows[number],past:boolean){
   if(v.tasks&&v.tasks===v.done)return "Verify delivery in HD Photo Hub.";
   return past?"Check the remaining tasks in HD Photo Hub before closing the order.":"Check access and services.";
 }
-export default function Schedule({tracking,contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
-  tracking?:Tracking;contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
+export default function Schedule({range,last,tracking,contact,rows,partial,today,grouped=false,owner=false,earliest="",home="/admin/operations-console"}:{
+  range:Range;last:string;tracking?:Tracking;contact?:Awaited<ReturnType<typeof contactsFor>>;rows:Rows;partial:boolean;today:string;grouped?:boolean;owner?:boolean;earliest?:string;home?:string;
 }){
   const section=useSection();
   if(section==="delivery"||section==="follow")return null;
-  return <Section key={section} {...{section,tracking,contact,rows,partial,today,grouped,owner,earliest,home}}/>;
+  if(section==="schedule")return <TeamCalendar key={range.label} {...{range,rows,partial,home,last}} first={earliest||today}
+    details={v=><Section {...{range,last,section:"selected",rows,partial:false,home,tracking,contact,today,owner}} selected={v}/>}/>;
+  return <Section key={section} {...{range,last,section,tracking,contact,rows,partial,today,grouped,owner,earliest,home}}/>;
 }
-function Section({section,tracking,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string}){
+function Section({selected,section,tracking,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string;selected?:Rows[number]}){
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
   const found=rows.filter(v=>[v.property,...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const review=section==="coverage";
   const contacts=section==="contacts";
   const overview=section==="dashboard";
-  const visible=found.filter(v=>review?v.coverage!=="Assigned":filter===filters[0]||v.coverage===filter);
+  const visible=selected?[selected]:found.filter(v=>review?v.coverage!=="Assigned":filter===filters[0]||v.coverage===filter);
   const dates=Array.from(new Set(visible.map(v=>v.date)));
   const gaps=found.filter(v=>v.coverage!=="Assigned");
   return <section className={styles.panel}>
-    <div className={styles.line}>
+    {!selected&&<><div className={styles.line}>
       <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Order contacts":"Team schedule"}</h2>
       <input type="search" aria-label="Search schedule" placeholder={owner?"Address, photographer or #":"Address or photographer"} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
@@ -56,6 +60,7 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
     </div>}
     {!visible.length&&<p>{!rows.length?partial?"No shoots found in this part of the schedule. Check HD Photo Hub.":"No shoots scheduled for this period.":review&&!search?"No assignment gaps found in the appointments shown.":"No matching shoots."}</p>}
     {(filter!==filters[0]||search)&&<button className={styles.reset} onClick={()=>{setSearch("");setFilter(filters[0]);}}>Clear filters</button>}
+    </>}
     {dates.map(date=>{
       const group=visible.filter(v=>v.date===date);
       return <div key={date}>
@@ -70,7 +75,7 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
             {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
             {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
           </>;
-          return <details className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
+          return <details open={selected?true:undefined} className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
           <summary>
             <time>{clock(v.minute)}</time>
             <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p>{item&&<p>{label(item)}</p>}</div>
@@ -87,6 +92,6 @@ function Section({section,tracking,contact,rows,partial,today,grouped,owner,earl
         </details>})}
       </div>;
     })}
-    <p>HD Photo Hub · Current assignments and task status. Canceled visits excluded. Completion and delivery require separate confirmation.</p>
+    {!selected&&<p>HD Photo Hub · Current assignments and task status. Canceled visits excluded. Completion and delivery require separate confirmation.</p>}
   </section>;
 }

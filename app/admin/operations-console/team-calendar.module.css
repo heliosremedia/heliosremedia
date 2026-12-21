@@ -1,0 +1,31 @@
+.calendar{min-width:0;max-width:100%;font-size:.875rem;color:var(--studio-appearance-ink)}
+.head{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.head h2,.head strong{margin-right:auto;font-size:1rem;font-weight:600}
+.head select,.head button{background:var(--studio-appearance-surface);color:inherit;border:1px solid var(--studio-appearance-border);padding:.6rem .8rem;border-radius:.7rem;max-width:100%}
+.calendar .head input{width:min(100%,28rem)}
+.calendar p{margin:.6rem 0;font-size:.8rem;color:var(--studio-appearance-muted)}
+.scroll{max-width:100%;overflow:auto;max-height:70vh;border:1px solid var(--studio-appearance-border);border-radius:1rem}
+.scroll table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;background:var(--studio-appearance-surface)}
+.scroll th,.scroll td{border-right:1px solid var(--studio-appearance-border);border-bottom:1px solid var(--studio-appearance-border);padding:.5rem;overflow-wrap:anywhere}
+.scroll tr>*:last-child{border-right:0}
+.scroll th{padding:.8rem .45rem;font-weight:600;position:sticky;top:0;z-index:1;background:var(--studio-appearance-surface)}
+.scroll td{vertical-align:top;font-size:.8rem}
+.scroll td a{display:inline-block;padding:.25rem .4rem;font-weight:600;border-radius:.5rem}
+.scroll td[data-today=true] a{background:var(--helios-orange);color:#191919}
+.day th:first-child{width:6rem;left:0;z-index:2}
+.day tbody th{top:auto;height:3.4rem;font-size:.8rem;font-weight:500;color:var(--studio-appearance-muted)}
+.week,.month{min-width:52rem}
+.week td{height:20rem}
+.month td{height:7rem}
+.outside{background:var(--studio-appearance-border);opacity:.35}
+.calendar .event{display:block;width:100%;text-align:left;padding:.5rem;margin:.3rem 0;border-radius:.45rem;border-left:3px solid var(--studio-appearance-active);background:color-mix(in srgb,var(--studio-appearance-active) 8%,transparent);color:inherit}
+.event:hover,.event:focus-visible{outline:1px solid var(--studio-appearance-active)}
+.event span,.event small{display:block;margin-top:.2rem}
+.event small{font-size:.75rem;color:var(--studio-appearance-muted)}
+.event[data-review=true] small:last-child{color:var(--studio-appearance-active);font-weight:600}
+.month .event{padding:.3rem .4rem;font-size:.75rem}
+.month .event span,.month .event small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dialog{width:min(60rem,96vw);margin:auto;max-height:85vh;overflow:auto;border-radius:1rem;padding:1rem;color:inherit;background:var(--studio-appearance-surface);border:1px solid var(--studio-appearance-border)}
+.dialog::backdrop{background:rgb(0 0 0/.5)}
+.dialog .head{margin-bottom:.6rem}
+@media(max-width:720px){.calendar .head input{width:100%}.dialog{padding:.6rem}.day th:first-child{width:5rem}.scroll td{padding:.3rem}}
