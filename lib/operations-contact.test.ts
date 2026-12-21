@@ -30,3 +30,22 @@ test("ambiguous, stale and unsafe contacts are withheld",async()=>{
  const email="a@example.test?bcc=b@example.test";
  assert.equal((await read({clientEmail:email},[{...client,email}])).result,null);
 });
+
+import {recentColoradoOrders} from "./team-pay-schedule-reader.ts";
+test("morning contacts use Mountain creation dates and scoped independent orders",async()=>{
+ const now=new Date("2026-03-10T16:00Z");
+ const valid={orderId:1,clientId:3,brandId:7,siteId:4,location:{region:"CO",address:"Example"},createDate:"2026-03-04T07:00:00Z",status:"active",tasks:[{taskStatus:"undone",shoot:"2026-04-01T12:00"}]};
+ const data=[valid,...[{createDate:"2026-03-04T06:59:59Z"},{brandId:9},{location:{region:"CA"}},{location:{}},{createDate:"2026-03-09T10:00:00"},{parentOrderId:10},{status:"cancelled"},{clientId:0},{tasks:[{taskStatus:"cancelled"}]},{createDate:"2026-03-10T16:01:00Z"}].map((x,i)=>({...valid,orderId:i+2,...x}))];
+ const result=await recentColoradoOrders("test",7,now,async(_,init)=>{
+  const query=JSON.parse(String(init?.body));
+  assert.equal(query.quantity,25);
+  assert.equal(query.shootDateFrom,undefined);
+  return Response.json({data,nextOffset:25});
+ });
+ assert.equal(result.partial,true);
+ assert.deepEqual(result.orders.map(o=>o.key),[{order:1,client:3,site:4}]);
+ const duplicate=await recentColoradoOrders("test",7,now,async()=>Response.json({data:[valid,{...valid,clientId:12}],nextOffset:null}));
+ assert.equal(duplicate.orders.length,0);
+ assert.equal(duplicate.partial,true);
+ await assert.rejects(recentColoradoOrders("test",7,now,async()=>Response.json({})));
+});

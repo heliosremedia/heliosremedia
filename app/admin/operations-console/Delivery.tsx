@@ -6,7 +6,6 @@ import Badge from "../components/AdminStatusBadge";
 import styles from "./calendar.module.css";
 import {useSection} from "./Portal";
 import {Agent} from "./Agent";
-
 export type Tracking=Awaited<ReturnType<typeof trackingFor>>;
 type Board=NonNullable<Tracking>;
 const stamp=(d:Date)=>d.toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:zone})+" MT";
@@ -46,16 +45,15 @@ function Check({tracking,index,item}:{tracking:Board;index:number;item?:Item}){
           <button name="action" value="wait">Awaiting reply · reschedule</button>
         </>}
       </>:<>
-        <legend>Delivery status</legend>
-        {item&&missing(item).length?<p>Resolve missing items before final release.</p>:<details><summary>Record final delivery</summary>
-          <label>Actual release · Mountain time <input type="datetime-local" name="release"/></label>
-          <label><input type="checkbox" name="attest" value="yes"/> I verified all promised media was released to the client.</label>
-          <p>One follow-up 24 hours after release, including weekends. No automatic messages.</p>
+        {item&&missing(item).length?<p>Resolve missing items before final release.</p>:<details><summary>Final delivery</summary>
+          <label>Released at (MT) <input type="datetime-local" name="release"/></label>
+          <label><input type="checkbox" name="attest" value="yes"/> All promised media was released to the client.</label>
+          <p>Follow-up in 24 hours · No automatic messages.</p>
           <button name="action" value="confirm">Confirm final client release</button>
         </details>}
       </>}
       {item&&missing(item).map(x=><p key={x}>Missing · {x} <button name="resolved" value={x} formNoValidate>Resolve {x}</button></p>)}
-      <details><summary>Report a missing item</summary>
+      <details><summary>Missing item</summary>
         <label>Deliverable <select name="part" defaultValue=""><option value="" disabled>Choose item</option>
           {options.filter(x=>!item||!missing(item).includes(x)).map(x=><option key={x}>{x}</option>)}
         </select></label>
@@ -68,9 +66,9 @@ function Check({tracking,index,item}:{tracking:Board;index:number;item?:Item}){
 export function DeliveryStatus({tracking,index}:{tracking:Board;index:number}){
   const item=tracking.items.find(x=>x.index===index);
   if(index<0)return <p>Check delivery in HD Photo Hub. The order link could not be verified.</p>;
-  return <details className={styles.check}><summary>{item?label(item):"Update delivery"}</summary>
+  return <>
     <Check key={item?.revision??0} tracking={tracking} item={item} index={index}/>
-  </details>;
+  </>;
 }
 export function Worklist({tracking}:{tracking:Tracking}){
   const section=useSection();
