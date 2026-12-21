@@ -69,7 +69,7 @@ export default function AdminShell({
     <StudioAppearanceContext.Provider value={appearance}>
     <div data-studio-appearance={appearance} suppressHydrationWarning className="admin-form-scope min-h-screen bg-[#09090a] text-[var(--foreground)]">
       <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
-      {portal ? <Portal name={session.displayName}>{children}</Portal> : <>
+      {portal ? <Portal showSla={canOpenOperationConsole && session.role === "OWNER"} name={session.displayName}>{children}</Portal> : <>
       <AdminSidebar
         isOpen={sidebarOpen}
         desktopHidden={desktopHidden}
