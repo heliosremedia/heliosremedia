@@ -90,7 +90,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
               <small>{v.team>1?"Photographers":"Photographer"}</small>
               {v.team?v.photographers?.map(name=>name||"Check name in Hub").join(" · "):v.coverage==="Unassigned"?"Needs coverage":"Check in Hub"}
             </span>
-            <Badge tone={v.coverage==="Assigned"?"neutral":"warning"}>{v.coverage}</Badge>
+            <Badge tone={v.coverage==="Assigned"?"success":v.coverage==="Unassigned"?"error":"warning"}>{v.coverage}</Badge>
             <span className={styles.toggle}>{contacts?"Contact":"Details"}</span>
           </summary>
           <div className={styles.detail}>
