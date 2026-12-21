@@ -3862,3 +3862,14 @@ model OperationsDelivery {
   @@id([workspaceId,market,brandId,orderId])
   @@index([workspaceId,market,brandId,completedAt,dueAt], map: "OperationsDelivery_queue_idx")
 }
+
+model OperationsTemplates {
+  workspaceId String
+  userId      String
+  channel     String
+  templates   Json
+  revision    Int      @default(1)
+  updatedAt   DateTime @updatedAt
+
+  @@id([workspaceId, userId, channel])
+}
