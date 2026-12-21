@@ -83,7 +83,7 @@
 .day .panel h3.date{
   display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;
   margin:1.65rem 0 .55rem;color:var(--studio-appearance-active);
-  font-family:var(--font-inter),Arial,sans-serif;font-size:1.15rem;
+  font-family:var(--font-inter),Arial,sans-serif;font-size:.9375rem;
   font-weight:650;line-height:1.45;letter-spacing:0;text-transform:none;
 }
 .date small{font-size:.9rem;color:var(--studio-appearance-muted);font-weight:500}
@@ -119,15 +119,20 @@
 .detail p{margin:.25rem 0}
 @media(max-width:720px){.morning{grid-template-columns:1fr}.check input[type=datetime-local]{display:block}}
 .morning summary small{flex-basis:100%;font-size:.825rem;color:var(--studio-appearance-muted)}
-.toolsRow{display:flex;flex-wrap:wrap;gap:0 1rem;align-items:center;font-size:.875rem}
-.toolsRow>*{min-width:0;max-width:100%}
-.toolsRow>.check:has(details[open],legend),.toolsRow>.contact:has(textarea){flex-basis:100%}
-.toolsRow>.contact>button{padding:.5rem 0;border:0;color:var(--studio-appearance-active);font-weight:600}
-.entry>.detail{padding:.55rem .85rem;margin:0 0 .65rem}
-@media(max-width:720px){
- .toolsRow{gap:0 .85rem;font-size:.825rem}
- .toolsRow .check{margin:0}
- .toolsRow .check fieldset{gap:0 .85rem}
- .toolsRow .check summary{font-size:.825rem}
+.entry>.detail{padding:.4rem 0 .85rem;margin:0;background:none;border:0;font-size:.875rem}
+.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.columns:has(> :only-child),.columns:not(:has(> :nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+.columns>*{min-width:0}
+.caption{display:block;font-weight:600;font-size:.8rem;color:var(--studio-appearance-muted);margin-bottom:.4rem}
+.next{color:var(--studio-appearance-active);font-weight:550}
+.quick>a{display:block;padding:.2rem 0;text-decoration:underline;text-underline-offset:.2rem}
+.quick .check fieldset{gap:.25rem .85rem}
+.quick .check summary{padding:.35rem 0}
+.channels{display:flex;gap:.35rem;flex-wrap:wrap;margin:.45rem 0}
+.contact .channels button{display:inline-flex;gap:.35rem;align-items:center;padding:.45rem .6rem}
+.contact button[aria-expanded=true]{color:var(--studio-appearance-active);border-color:currentColor}
+.contact textarea{margin:.35rem 0 .65rem}
+@media(max-width:900px){
+ .entry .detail .columns{grid-template-columns:minmax(0,1fr);gap:.75rem}
  .entry>summary>span{justify-self:start}
 }
