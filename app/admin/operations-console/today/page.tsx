@@ -56,10 +56,10 @@ export default async function Today({searchParams}:{searchParams:Promise<Record<
   if(!data)notFound();
   const tracking=await trackingFor(scoped,false).catch(()=>null);
   const rows=data.state==="partial"?await scheduleRows(scoped):null;
-  return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title={future?"Upcoming shoots":"Today’s shoots"}
+  return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console" title={future?"Upcoming shoots":"Morning worklist"}
     description={s.displayName+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={true}/>
-    {!future&&<Morning data={await morningFor(false).catch(()=>null)}/>}
+    {!future&&<Morning data={await morningFor(false,scoped).catch(()=>null)}/>}
     {planning&&<PlanningBar r={r} home="/admin/operations-console/today"/>}
     {future&&<p>Showing {from} through {end} · Scheduled visits only</p>}
     <Schedule range={r} last={end} tracking={tracking} contact={rows?await contactsFor(scoped,false):undefined} grouped={future} home="/admin/operations-console/today" rows={rows??[]} today={today} partial/>

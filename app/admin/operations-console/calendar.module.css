@@ -218,3 +218,11 @@
  .message .channels select{max-width:100%}
 }
 .shoot .siteLink{color:var(--studio-appearance-active);text-decoration:underline;text-underline-offset:.15em;white-space:nowrap}
+
+/* Keep section labels independent of Studio's serif heading rules. */
+.portal :global(.eyebrow),.portal .caption,.portal dialog h3{
+ font-family:inherit;font-size:.8125rem;font-weight:700;line-height:1.4;
+ letter-spacing:.095em;text-transform:uppercase;color:var(--studio-appearance-active)
+}
+.shoot button.taskLink{background:none;border:0;padding:.35rem 0;color:var(--studio-appearance-active);text-decoration:underline;text-underline-offset:.2em}
+.taskRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;border-top:1px solid var(--studio-appearance-border);padding:.75rem 0;overflow-wrap:anywhere}

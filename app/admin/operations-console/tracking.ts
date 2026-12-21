@@ -4,7 +4,7 @@ import {prisma} from "@/lib/prisma";
 import {positiveId,readAppointmentContact} from "@/lib/team-pay-schedule-reader";
 import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
 import {lookupFor} from "./contacts";
-import {change,type RecordState} from "./delivery-policy";
+import {change,followDue,type RecordState} from "./delivery-policy";
 
 
 type Key=NonNullable<ScheduleVisit["contactKey"]>;
@@ -47,7 +47,7 @@ export async function trackingFor(visits:ScheduleVisit[],owner:boolean){
     orderBy:[{dueAt:"asc"},{shootDay:"asc"}],take:501});
   if(!await allowed(a))return null;
   const items:Item[]=rows.slice(0,500).map(({orderId,clientId,siteId,shootDay,promised,released,issues,releasedAt,dueAt,outcome,completedAt,revision})=>({
-    reference:owner?"Order #"+orderId:"Check "+createHash("sha256").update(workspaceId+":"+brandId+":"+orderId).digest("hex").slice(0,8),index:add({key:{order:orderId,client:clientId,site:siteId},shootDay}),shootDay,promised,released,issues,releasedAt,dueAt,outcome,completedAt,revision
+    reference:owner?"Order #"+orderId:"Check "+createHash("sha256").update(workspaceId+":"+brandId+":"+orderId).digest("hex").slice(0,8),index:add({key:{order:orderId,client:clientId,site:siteId},shootDay}),shootDay,promised,released,issues,releasedAt,dueAt:followDue({releasedAt,dueAt,outcome,completedAt}),outcome,completedAt,revision
   }));
   const links=visits.filter(v=>!v.cancelled).sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute)
     .map(v=>v.contactKey?add({key:v.contactKey,shootDay:v.date}):-1);

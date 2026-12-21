@@ -11,6 +11,11 @@ export function appointmentRows(visits:ScheduleVisit[],owner=false,names?:Readon
     return {...(site?{siteUrl:site}:{}),date:v.date,minute:v.minute,property:!owner&&/^Appointment #\d+$/.test(v.property)?"Address missing":v.property,
       ...(names?{photographers:v.staffIds.map(id=>names.get(id)??null)}:{}),
       coverage,conflict,team:v.staffIds.length,order:owner?info?.order:undefined,
+      lines:v.taskLines?.map((line,i)=>({
+        label:line.service?line.service.replaceAll("-"," "):"Task "+(i+1)+" · Check name in Hub",
+        assigned:line.staffId?names?.get(line.staffId)||"Assigned":line.unassigned?"Unassigned":"Check assignment",
+        done:line.done
+      })),
       tasks:info?.tasks,done:info?.done,unassigned:info?.unassigned,services:info?.services??[]};
   });
 }

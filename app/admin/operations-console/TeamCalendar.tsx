@@ -15,8 +15,9 @@ export default function TeamCalendar({range,rows,partial,home,first,last,details
  const [filter,setFilter]=useState("");
  const [search,setSearch]=useState("");
  const people=Array.from(new Set(rows.flatMap(lanes))).sort();
+ const [reviewOnly,setReviewOnly]=useState(false);
  const columns=filter?[filter]:people;
- const visible=rows.filter(v=>(!filter||lanes(v).includes(filter))&&[v.property,...lanes(v),...v.services,v.order??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+ const visible=rows.filter(v=>(!reviewOnly||v.coverage!=="Assigned")&&(!filter||lanes(v).includes(filter))&&[v.property,...lanes(v),...v.services,v.order??""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const month=range.mode==="month",day=range.mode==="day";
  const startHour=Math.min(7,...visible.map(v=>Math.floor(v.minute/60)));
  const endHour=Math.max(18,...visible.map(v=>Math.floor(v.minute/60)));
@@ -37,14 +38,15 @@ export default function TeamCalendar({range,rows,partial,home,first,last,details
  return <section className={s.calendar}>
   <div className={s.head}><h2>Team schedule</h2>
    <select aria-label="Filter team schedule" value={filter} onChange={e=>setFilter(e.target.value)}>
-    <option value="">All photographers</option>{people.map(p=><option key={p}>{p}</option>)}
+    <option value="">All photographers</option>{people.map(p=><option key={p} value={p}>{p} · {rows.filter(v=>lanes(v).includes(p)).length}</option>)}
    </select>
+   <button className={s.gaps} aria-pressed={reviewOnly} onClick={()=>setReviewOnly(!reviewOnly)}>{reviewOnly?"Show all":"Review assignments"} · {rows.filter(v=>v.coverage!=="Assigned").length}</button>
    <input type="search" aria-label="Search schedule" placeholder="Address, photographer or service" value={search} onChange={e=>setSearch(e.target.value)}/>
   </div>
   <p>{partial&&!rows.length?"Check HD Photo Hub · No shoots verified":(partial?"Partial schedule · ":"")+visible.length+(visible.length===1?" shoot shown":" shoots shown")} · Mountain start times · Empty slots don’t confirm availability.</p>
   <div className={s.scroll} tabIndex={0} role="region" aria-label="Team calendar">
    {day?<table className={s.day} style={{minWidth:6+columns.length*13+"rem"}}>
-    <thead><tr><th>MT</th>{columns.length?columns.map(p=><th key={p} scope="col">{p}</th>):<th>No verified assignments</th>}</tr></thead>
+    <thead><tr><th>MT</th>{columns.length?columns.map(p=><th key={p} scope="col">{p} · {visible.filter(v=>lanes(v).includes(p)).length}</th>):<th>No verified assignments</th>}</tr></thead>
     <tbody>{Array.from({length:endHour-startHour+1},(_,i)=>startHour+i).map(hour=><tr key={hour}>
      <th scope="row">{time(hour*60)}</th>{columns.length?columns.map(person=><td key={person}>{visible.filter(v=>Math.floor(v.minute/60)===hour&&lanes(v).includes(person)).map(event)}</td>):<td/>}
     </tr>)}</tbody>
