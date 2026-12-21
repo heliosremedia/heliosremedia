@@ -45,14 +45,14 @@ function Check({tracking,index,item}:{tracking:Board;index:number;item?:Item}){
           <button name="action" value="wait">Awaiting reply · reschedule</button>
         </>}
       </>:<>
-        {item&&missing(item).length?<p>Resolve missing items before final release.</p>:<details><summary>Final delivery</summary>
+        {item&&missing(item).length?null:<details><summary>Final delivery</summary>
           <label>Released at (MT) <input type="datetime-local" name="release"/></label>
           <label><input type="checkbox" name="attest" value="yes"/> All promised media was released to the client.</label>
           <p>Follow-up in 24 hours · No automatic messages.</p>
           <button name="action" value="confirm">Confirm final client release</button>
         </details>}
       </>}
-      {item&&missing(item).map(x=><p key={x}>Missing · {x} <button name="resolved" value={x} formNoValidate>Resolve {x}</button></p>)}
+      {item&&missing(item).map(x=><button key={x} name="resolved" value={x} formNoValidate>Resolve {x}</button>)}
       <details><summary>Missing item</summary>
         <label>Deliverable <select name="part" defaultValue=""><option value="" disabled>Choose item</option>
           {options.filter(x=>!item||!missing(item).includes(x)).map(x=><option key={x}>{x}</option>)}

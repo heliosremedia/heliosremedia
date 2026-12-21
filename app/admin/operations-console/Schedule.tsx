@@ -78,7 +78,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
           return <details open={selected?true:undefined} className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
           <summary>
             <time dateTime={v.date} className={styles.shootTime}><small>{new Date(v.date).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"})}</small>{clock(v.minute)}</time>
-            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p>{item&&<p>{label(item)}</p>}</div>
+            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p>{item&&<p className={contacts?undefined:styles.summaryFlag}>{label(item)}</p>}</div>
             <span className={styles.crew}>
               <small>{v.team>1?"Photographers":"Photographer"}</small>
               {v.team?v.photographers?.map(name=>name||"Check name in Hub").join(" · "):v.coverage==="Unassigned"?"Needs coverage":"Check in Hub"}

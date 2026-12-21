@@ -28,27 +28,29 @@ export function Agent({lookup,index,property,follow=false,actions,status}:{actio
   }
   const client=agent?.clientUrl&&<a href={agent.clientUrl} target="_blank" rel="noopener noreferrer">Open client in HD Photo Hub</a>;
   const contact=<div className={styles.contact}>
-    {!agent?<><button disabled={pending} onClick={open}>{pending?"Checking order…":"Agent contact"}</button>
-      {agent===null&&<p>Couldn’t verify this order’s contact. Refresh or check HD Photo Hub.</p>}</>:
+    {!agent?<><button disabled={pending} onClick={open}>{pending?"Checking order…":agent===null?"Retry lookup":actions?"View contact":"Agent contact"}</button>
+      {agent===null&&<p>Contact not verified. Check HD Photo Hub.</p>}</>:
       <>{agent.property&&agent.property!==property&&<p>{agent.property}</p>}<strong>{agent.name}</strong>
         <p>{agent.email}</p><p>{agent.phone?.replace(/^(?:1)?(\d{3})(\d{3})(\d{4})$/,"($1) $2-$3")||"No verified phone number"}</p>
         <div className={styles.channels}>
           {(["Email","Text","Call"] as const).map(k=>(k==="Email"||agent.phone)&&<button key={k} aria-expanded={mode===k} onClick={()=>{setOpened(prev=>prev.includes(k)?prev:[...prev,k]);setMode(mode===k?null:k);setNote("");}}><Icon kind={k}/>{k}</button>)}
         </div>
-        {(["Email","Text"] as const).map(k=>opened.includes(k)&&<div key={k} hidden={mode!==k}>
-          <Message channel={k} store={agent.templates} name={agent.name} address={agent.property||property} email={agent.email} follow={follow} copy={copy}/>
-        </div>)}
-        {agent.phone&&(mode==="Text"||mode==="Call")&&<><button onClick={()=>copy(agent.phone!)}>Copy number</button>
-          <small role="status">{note||"Use your business line for calls and texts."}</small></>}
         {!actions&&<div className={styles.period}>{client}
           {follow&&agent.siteUrl&&<a href={agent.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
         </div>}
       </>}
   </div>;
-  if(!actions)return contact;
-  return <div className={styles.columns}>
-    <div>{agent&&<span className={styles.caption}>Agent contact</span>}{contact}</div>
+  const composer=agent&&<div className={styles.contact} hidden={!mode}>
+        {(["Email","Text"] as const).map(k=>opened.includes(k)&&<div key={k} hidden={mode!==k}>
+          <Message channel={k} store={agent.templates} name={agent.name} address={agent.property||property} email={agent.email} follow={follow} phone={agent.phone} copy={copy}/>
+        </div>)}
+        {agent.phone&&(mode==="Text"||mode==="Call")&&<>{mode==="Call"&&<button onClick={()=>copy(agent.phone!)}>Copy number</button>}
+          <small role="status">{note||"Use your business line for calls and texts."}</small></>}
+  </div>;
+  if(!actions)return <>{contact}{composer}</>;
+  return <><div className={styles.columns}>
+    <div><span className={styles.caption}>Agent contact</span>{contact}</div>
     {status}
     <div className={styles.quick}><span className={styles.caption}>Quick actions</span>{client}{actions}</div>
-  </div>;
+  </div>{composer}</>;
 }
