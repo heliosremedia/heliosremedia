@@ -6,7 +6,8 @@ import s from "./calendar.module.css";
 
 type Store=ReturnType<typeof templatesFor>;
 const blank:Template={name:"",subject:"",body:"",primary:false};
-export default function Message({channel,store,name,address,email,follow,phone,copy}:{
+export default function Message({channel,store,name,address,email,follow,phone,copy,onDraft}:{
+ onDraft?:(body:string)=>void;
  channel:Channel;store:Store;name:string;address:string;email:string;phone?:string|null;follow:boolean;copy:(text:string)=>void
 }){
  const [library,setLibrary]=useState<NonNullable<Awaited<ReturnType<Store>>>>();
@@ -17,6 +18,7 @@ export default function Message({channel,store,name,address,email,follow,phone,c
  const [failed,setFailed]=useState(false);
  const [subject,setSubject]=useState(address);
  const [body,setBody]=useState("");
+ useEffect(()=>{onDraft?.(edit?"":body);},[onDraft,body,edit]);
  const mail=channel==="Email";
  const items=library?.items??[];
  function apply(t:Template|undefined,index:number){
