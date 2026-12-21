@@ -1,3 +1,5 @@
+import {trackingFor} from "../tracking";
+import {Worklist} from "../Delivery";
 import {contactsFor} from "../contacts";
 import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
 import PlanningBar from "../PlanningBar";
@@ -48,11 +50,13 @@ export default async function Today({searchParams}:{searchParams:Promise<Record<
     }
   });
   if(!data)notFound();
+  const tracking=await trackingFor(scoped,false).catch(()=>null);
   return <Layout className={styles.day} header={<AdminPageHeader eyebrow="Operation Console" title={future?"Upcoming shoots":"Today’s shoots"}
-    description={s.displayName+" · Colorado · Mountain time · Read only"}/>}>
+    description={s.displayName+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
+    <Worklist tracking={tracking}/>
     {planning&&<PlanningBar r={r} home="/admin/operations-console/today"/>}
     {future&&<p>Showing {from} through {end} · Scheduled visits only</p>}
-    {data.state==="partial"?<Schedule contact={await contactsFor(scoped,false)} grouped={future} home="/admin/operations-console/today" rows={data.rows} today={data.day} partial/>:
+    {data.state==="partial"?<Schedule tracking={tracking} contact={await contactsFor(scoped,false)} grouped={future} home="/admin/operations-console/today" rows={data.rows} today={data.day} partial/>:
       <section className={styles.panel}>We couldn’t confirm any shoots here. Check the schedule in HD Photo Hub.</section>}
   </Layout>;
 }

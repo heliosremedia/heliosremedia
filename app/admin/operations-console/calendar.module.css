@@ -80,3 +80,26 @@
 .rail a:last-child{margin-top:0}
 .mast{padding:.75rem}
 }
+.day .panel h3.date{
+  display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;
+  margin:1.65rem 0 .55rem;color:var(--studio-appearance-active);
+  font-family:var(--font-inter),Arial,sans-serif;font-size:1.15rem;
+  font-weight:650;line-height:1.45;letter-spacing:0;text-transform:none;
+}
+.date small{font-size:.9rem;color:var(--studio-appearance-muted);font-weight:500}
+.date a{padding-block:.25rem}
+.check{margin:.8rem 0;max-width:36rem}
+.check summary,.check button,.panel button{cursor:pointer}
+.check summary{padding:.55rem 0;color:var(--studio-appearance-active);font-weight:600}
+.check fieldset{min-width:0}
+.check label{display:block;margin:.6rem 0}
+.check input[type=checkbox]{width:1.15rem;height:1.15rem;min-width:0;padding:0;accent-color:var(--helios-orange);cursor:pointer}
+.check button{padding:.65rem .9rem;border:1px solid var(--studio-appearance-border);border-radius:.7rem;margin:.45rem 0}
+.check button:hover{border-color:var(--helios-orange)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 5rem 3rem;gap:.65rem .3rem;align-items:center}
+.grid input{justify-self:center}
+.cells{display:contents}
+
+.portal:is([data-section="delivery"],[data-section="follow"]) .bar,
+.portal:is([data-section="delivery"],[data-section="follow"]) .bar~p,
+.portal:is([data-section="delivery"],[data-section="follow"]) .bar~section{display:none}

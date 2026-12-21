@@ -4,7 +4,7 @@ import StudioAppearanceControl from "../components/StudioAppearance";
 import LogoutButton from "../components/LogoutButton";
 import styles from "./calendar.module.css";
 
-const sections={dashboard:"Dashboard",schedule:"Team schedule",coverage:"Needs attention",contacts:"Order contacts"};
+const sections={dashboard:"Dashboard",schedule:"Team schedule",coverage:"Needs attention",delivery:"Deliveries",follow:"Follow-ups",contacts:"Order contacts"};
 function subscribe(notify:()=>void){
   window.addEventListener("hashchange",notify);
   return ()=>window.removeEventListener("hashchange",notify);
@@ -15,7 +15,7 @@ export function useSection(){
 }
 export default function Portal({name,children}:{name:string;children:ReactNode}){
   const section=useSection();
-  return <div className={styles.portal}>
+  return <div className={styles.portal} data-section={section}>
     <header className={styles.mast}>
       <div><span className="font-helios text-lg tracking-[0.12em]">HELIOS</span>
         <div className="eyebrow text-[var(--helios-orange)]">Operation Console</div>
