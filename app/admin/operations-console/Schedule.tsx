@@ -10,6 +10,9 @@ import {DeliveryStatus,label,type Tracking} from "./Delivery";
 import Badge from "../components/AdminStatusBadge";
 import styles from "./calendar.module.css";
 type Rows=ReturnType<typeof appointmentRows>;
+function siteNumber(row:Rows[number]){
+  return row.siteUrl?.split("/").at(-2);
+}
 const filters=["All shoots","Unassigned","Check assignment","Assigned"];
 function clock(m:number){return (Math.floor(m/60)%12||12)+":"+String(m%60).padStart(2,"0")+(m<720?" AM":" PM");}
 function dayLabel(date:string){
@@ -35,7 +38,7 @@ export default function Schedule({range,last,tracking,contact,rows,partial,today
 function Section({selected,section,tracking,contact,rows,partial,today,grouped,owner,earliest="",home}:Parameters<typeof Schedule>[0]&{section:string;selected?:Rows[number]}){
   const [filter,setFilter]=useState(filters[0]);
   const [search,setSearch]=useState("");
-  const found=rows.filter(v=>[v.property,...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const found=rows.filter(v=>[v.property,...(v.photographers??[]),...v.services.map(s=>s.replaceAll("-"," ")),v.order?"#"+v.order:"",v.siteUrl?"#"+siteNumber(v):""].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const review=section==="coverage";
   const contacts=section==="contacts";
   const overview=section==="dashboard";
@@ -78,7 +81,10 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
           return <details open={selected?true:undefined} className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
           <summary>
             <time dateTime={v.date} className={styles.shootTime}><small>{new Date(v.date).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"})}</small>{clock(v.minute)}</time>
-            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · #"+v.order:""}</p>{item&&<p>{label(item)}</p>}</div>
+            <div><strong>{v.property}</strong><p>{v.services.length?v.services.map(x=>x.replaceAll("-"," ")).join(" · "):v.tasks+" scheduled task"+(v.tasks===1?"":"s")}{v.order?" · Order #"+v.order:""}
+              {v.siteUrl&&<> · <a href={v.siteUrl} target="_blank" rel="noopener noreferrer" className={styles.siteLink}
+                aria-label={"Open site #"+siteNumber(v)+" in HD Photo Hub in a new tab"}>Site #{siteNumber(v)} ↗</a></>}
+            </p>{item&&<p className={contacts?undefined:styles.summaryFlag}>{label(item)}</p>}</div>
             <span className={styles.crew}>
               <small>{v.team>1?"Photographers":"Photographer"}</small>
               {v.team?v.photographers?.map(name=>name||"Check name in Hub").join(" · "):v.coverage==="Unassigned"?"Needs coverage":"Check in Hub"}

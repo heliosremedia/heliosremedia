@@ -6,8 +6,8 @@ import s from "./calendar.module.css";
 
 type Store=ReturnType<typeof templatesFor>;
 const blank:Template={name:"",subject:"",body:"",primary:false};
-export default function Message({channel,store,name,address,email,follow,copy}:{
- channel:Channel;store:Store;name:string;address:string;email:string;follow:boolean;copy:(text:string)=>void
+export default function Message({channel,store,name,address,email,follow,phone,copy}:{
+ channel:Channel;store:Store;name:string;address:string;email:string;phone?:string|null;follow:boolean;copy:(text:string)=>void
 }){
  const [library,setLibrary]=useState<NonNullable<Awaited<ReturnType<Store>>>>();
  const [selected,setSelected]=useState(-1);
@@ -54,16 +54,16 @@ export default function Message({channel,store,name,address,email,follow,copy}:{
  const editor=edit?.value;
  return <div className={s.message}>
   {failed?<p>Templates couldn’t load. You can still edit this draft.</p>:<fieldset disabled={busy}>
-   {!edit||!editor?<><label>{channel} template
+   {!edit||!editor?<div className={s.channels}><strong>{channel} draft</strong>
+    {items.length>0&&<label>{channel} template
     <select value={selected} onChange={e=>{const i=Number(e.target.value);apply(items[i],i);setNotice("");}}>
-     <option value={-1}>Studio greeting</option>
+     <option value={-1}>Standard draft</option>
      {items.map((t,i)=><option key={t.name} value={i}>{t.name}{t.primary?" · Default":""}</option>)}
-    </select></label>
-    <div className={s.channels}>
+    </select></label>}
      <button onClick={()=>{setNotice("");setEdit({index:-1,value:{...blank,body:"Hi {firstName}, ",subject:mail?"{address}":""}});}}>New template</button>
      {chosen&&<><button onClick={()=>{setNotice("");setEdit({index:selected,value:chosen});}}>Edit</button>
      <button onClick={()=>save(items.map((t,i)=>({...t,primary:i===selected&&!t.primary})),selected,false)}>{chosen.primary?"Clear default":"Set default"}</button></>}
-    </div></>:<>
+    </div>:<>
     <label>Template name<input maxLength={60} value={editor.name} onChange={e=>setEdit({...edit,value:{...editor,name:e.target.value}})}/></label>
     {mail&&<label>Template subject<input maxLength={160} value={editor.subject} onChange={e=>setEdit({...edit,value:{...editor,subject:e.target.value}})}/></label>}
     <label>Template message<textarea rows={5} maxLength={2000} value={editor.body} onChange={e=>setEdit({...edit,value:{...editor,body:e.target.value}})}/></label>
@@ -82,8 +82,8 @@ export default function Message({channel,store,name,address,email,follow,copy}:{
   <small role="status">{busy?"Saving…":notice}</small>
   {!edit&&<>
    {mail&&<label>Subject<input value={subject} onChange={e=>setSubject(e.target.value)}/></label>}
-   <label>{channel} draft<textarea rows={4} value={body} onChange={e=>setBody(e.target.value)}/></label>
-   {mail?<a href={"mailto:"+email+"?subject="+encodeURIComponent(subject.replace(/[\r\n]/g," "))+"&body="+encodeURIComponent(body)}>Open email draft</a>:<button onClick={()=>copy(body)}>Copy text draft</button>}
+   <textarea aria-label={channel+" draft"} rows={3} value={body} onChange={e=>setBody(e.target.value)}/>
+   {mail?<a href={"mailto:"+email+"?subject="+encodeURIComponent(subject.replace(/[\r\n]/g," "))+"&body="+encodeURIComponent(body)}>Open email draft</a>:<div className={s.channels}><button onClick={()=>copy(body)}>Copy text draft</button>{phone&&<button onClick={()=>copy(phone)}>Copy number</button>}</div>}
   </>}
  </div>;
 }
