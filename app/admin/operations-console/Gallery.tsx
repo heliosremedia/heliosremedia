@@ -9,9 +9,12 @@ export default function Gallery({board,row}:{board:NonNullable<Tracking>;row:num
  if(!gallery)return null;
  const save=board.setGallery;
  return <>
-  {gallery.id&&<a href={"https://www.autohdr.com/edit/"+gallery.id} target="_blank" rel="noopener noreferrer">Open photos in AutoHDR ↗</a>}
-  {save&&<details>
-   <summary>{gallery.id?"Manage AutoHDR link":"Link AutoHDR shoot"}</summary>
+  {gallery.media.label&&<p><strong>Uploader</strong> · {gallery.media.label}</p>}
+  {gallery.conflict&&<p role="alert">Saved link differs from Uploader. Verify this visit before opening photos.</p>}
+  {gallery.media.retention&&<p>Older batch · AutoHDR photos may have expired after seven days.</p>}
+  {gallery.id&&<a href={"https://www.autohdr.com/edit/"+gallery.id} target="_blank" rel="noopener noreferrer">{gallery.media.retention?"Check AutoHDR availability":gallery.media.id?"Open in AutoHDR":"Open verified AutoHDR link"} ↗</a>}
+  {save&&(!gallery.media.id||gallery.manual)&&<details>
+   <summary>{gallery.manual?"Manage AutoHDR link":"Link AutoHDR shoot"}</summary>
    <form action={async form=>{
     setBusy(true);
     try{
@@ -24,7 +27,10 @@ export default function Gallery({board,row}:{board:NonNullable<Tracking>;row:num
     <label>AutoHDR edit URL<input type="url" name="url" required placeholder="https://www.autohdr.com/edit/…" style={{width:"100%"}}/></label>
     <label><input type="checkbox" required/> I verified the property and shoot date in AutoHDR.</label>
     <button disabled={busy}>Save link</button>
-    {gallery.id&&<button name="remove" value="yes" formNoValidate disabled={busy}>Remove link</button>}
+    {gallery.media.label&&<p><strong>Uploader</strong> · {gallery.media.label}</p>}
+  {gallery.conflict&&<p role="alert">Saved link differs from Uploader. Verify this visit before opening photos.</p>}
+  {gallery.media.retention&&<p>Older batch · AutoHDR photos may have expired after seven days.</p>}
+  {gallery.manual&&<button name="remove" value="yes" formNoValidate disabled={busy}>Remove link</button>}
     {error&&<p role="alert">{error}</p>}
    </form>
   </details>}
