@@ -22,8 +22,9 @@ export async function refreshPage(month:string,offset:number){
  const a=await scope();
  if(!a.owner||process.env.OPS_DIRECTORY_IMPORT!=="1"||typeof month!=="string"||!/^20\d\d-(0[1-9]|1[012])$/.test(month))throw Error("Import disabled");
  const token=process.env.HDPH_V3_TOKEN!,brandId=a.brandId;
- const {keys,next}=await directoryPage(token,brandId,month,offset);
- return indexKeys(a,keys,next);
+ const {keys,next,skipped}=await directoryPage(token,brandId,month,offset);
+ const result=await indexKeys(a,keys,next);
+ return {...result,skipped:skipped+result.skipped};
 }
 type Key=Parameters<typeof directoryContact>[0]["key"];
 export async function refreshWork(offset:number){
@@ -69,15 +70,14 @@ async function indexKeys(a:Awaited<ReturnType<typeof scope>>,keys:Key[],next:num
 export async function directory(query="",filter=-1,page=0,related=""){
  const a=await scope(),where=whereFor(a),now=new Date();
  if(typeof query!=="string"||query.length>120||typeof related!=="string"||related.length>80||
-  !Number.isInteger(filter)||filter< -1||filter>=tiles.length||!Number.isSafeInteger(page)||page<0||page>5000)throw Error();
+  !Number.isInteger(filter)||filter< -1||filter>=tiles.length||!Number.isSafeInteger(page)||page<0||page>20000)throw Error();
  const term=normalize(query);
  if(query.trim()&&(!term||/[%\\]/.test(term)))throw Error("Check search");
  const anchor=related?await prisma.operationsContact.findFirst({where:{...where,id:related}}):null;
  if(related&&!anchor)throw Error();
- const records=await prisma.operationsContact.findMany({where:{...where,...(anchor?{clientId:anchor.clientId}:{}),
-  ...(term?{search:{contains:term.replaceAll("_","\\_")}}:{})},orderBy:[{bookedAt:"desc"},{id:"asc"}],take:5001});
- const rows=records.slice(0,5000);
- const deliveries=await prisma.operationsDelivery.findMany({where:{...where,orderId:{in:rows.map(r=>r.orderId)}}});
+ const rows=await prisma.operationsContact.findMany({where:{...where,...(anchor?{clientId:anchor.clientId}:{}),
+  ...(term?{search:{contains:term.replaceAll("_","\\_")}}:{})},orderBy:[{bookedAt:"desc"},{id:"asc"}],select:{id:true,orderId:true,clientId:true,siteId:true,bookedAt:true,shoots:true,outcome:true,recordedAt:true,nextAt:true,revision:true}});
+ const deliveries=await prisma.operationsDelivery.findMany({where});
  const byOrder=new Map(deliveries.map(d=>[d.orderId,d]));
  const list=rows.map(r=>{
   const d=byOrder.get(r.orderId);
@@ -113,7 +113,7 @@ export async function directory(query="",filter=-1,page=0,related=""){
    delivery:gaps.length?"Missing · "+gaps.join(", "):delivery?.completedAt?"Receipt confirmed":delivery?.releasedAt?"Final delivery confirmed":"Delivery not confirmed"};
  }));
  if(!await allowed(a))throw Error();
- return {lookup,counts,rows:results.filter(r=>r!==null),partial:records.length>5000||results.includes(null),more:matches.length>(page+1)*5,
+ return {lookup,counts,rows:results.filter(r=>r!==null),partial:results.includes(null),more:matches.length>(page+1)*5,
   canImport:a.owner&&process.env.OPS_DIRECTORY_IMPORT==="1"};
 }
 export async function recordContact(id:string,revision:number,outcome:string,next:string){

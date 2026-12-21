@@ -7,7 +7,7 @@ const now=new Date("2026-12-21T04:00:00Z");
 test("only expected brand, explicit CO and independent active orders qualify",async()=>{
  const data=[order,{...order,orderId:42,brandId:8},{...order,orderId:43,location:{region:"CA"}},{...order,orderId:44,location:{}},{...order,orderId:45,parentOrderId:1}];
  const page=await directoryPage("fixture",7,"2026-12",0,async()=>Response.json({data,nextOffset:5}));
- assert.deepEqual(page,{keys:[{order:41,client:9,site:32}],next:5});
+ assert.deepEqual(page,{keys:[{order:41,client:9,site:32}],next:5,skipped:1});
  await assert.rejects(directoryPage("fixture",7,"2026-12",5,async()=>Response.json({data,nextOffset:5})));
 });
 test("cross-market reassignment blocks lookup before reading agent",async()=>{
