@@ -1,10 +1,11 @@
 "use client";
+import Directory from "./Directory";
 import {useSyncExternalStore,type ReactNode} from "react";
 import StudioAppearanceControl from "../components/StudioAppearance";
 import LogoutButton from "../components/LogoutButton";
 import styles from "./calendar.module.css";
 
-const sections={dashboard:"Dashboard",schedule:"Team schedule",coverage:"Needs attention",delivery:"Deliveries",follow:"Follow-ups",contacts:"Order contacts"};
+const sections={dashboard:"Dashboard",schedule:"Team schedule",coverage:"Needs attention",delivery:"Deliveries",follow:"Follow-ups",contacts:"Client Contacts"};
 function subscribe(notify:()=>void){
   window.addEventListener("hashchange",notify);
   return ()=>window.removeEventListener("hashchange",notify);
@@ -27,7 +28,7 @@ export default function Portal({name,children}:{name:string;children:ReactNode})
         {Object.entries(sections).map(([key,label])=><a key={key} href={"#"+key} aria-current={section===key?"page":undefined}>{label}</a>)}
         <a href="/admin">← Studio</a>
       </nav>
-      <main className="min-w-0 px-4 py-5 sm:px-8 lg:p-9">{children}</main>
+      <main className="min-w-0 px-4 py-5 sm:px-8 lg:p-9">{section==="contacts"?<Directory/>:children}</main>
     </div>
   </div>;
 }

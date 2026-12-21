@@ -3873,3 +3873,25 @@ model OperationsTemplates {
 
   @@id([workspaceId, userId, channel])
 }
+
+model OperationsContact {
+  id          String @id @default(cuid())
+  workspaceId String
+  market      String
+  brandId     Int
+  orderId     Int
+  siteId      Int
+  clientId    Int
+  search      String
+  bookedAt    DateTime?
+  shoots      Json
+  verifiedAt  DateTime
+  outcome     String?
+  recordedAt  DateTime?
+  nextAt      DateTime?
+  recordedBy  String?
+  revision    Int @default(1)
+
+  @@unique([workspaceId, market, brandId, orderId])
+  @@index([workspaceId, market, brandId, clientId])
+}

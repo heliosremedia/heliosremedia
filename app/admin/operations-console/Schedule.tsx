@@ -47,7 +47,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
   const gaps=found.filter(v=>v.coverage!=="Assigned");
   return <section className={styles.panel}>
     {!selected&&<><div className={styles.line}>
-      <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Order contacts":"Team schedule"}</h2>
+      <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Client Contacts":"Team schedule"}</h2>
       <input type="search" aria-label="Search schedule" placeholder={owner?"Address, photographer or #":"Address or photographer"} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
     {partial&&<p>Partial schedule · Counts include only visible shoots.</p>}
