@@ -14,6 +14,7 @@ export type ScheduleVisit = {
   property: string;
   staffIds: number[];
   contactKey?:{order:number;client:number;site:number};
+  taskLines?: {service:string;staffId:number;done:boolean;unassigned:boolean}[];
   appointment?: {order:number;tasks:number;done:number;unassigned:number;unknown:number;services:string[]};
   siteId?:number;
   openTasks?:OrderTask[];

@@ -8,14 +8,17 @@ import {localDay,move} from "./period";
 import {scheduleRows} from "./photographers";
 import {siteUrl} from "./hub";
 
-export async function morningFor(owner:boolean){
+import {productionFor} from "./production";
+import type {ScheduleVisit} from "@/lib/owner-dashboard-core";
+export async function morningFor(owner:boolean,current:ScheduleVisit[]){
  const {workspaceId,userId,sessionVersion}=await requireAdminSession();
  const env=process.env,token=env.HDPH_V3_TOKEN?.trim(),brandId=positiveId(env.HDPH_SUMMARY_BRAND_ID);
  if(!workspaceId||!token||env.OPS_CONTACTS!=="staff"||env[owner?"OPS_OWNER_PLANNING":"OPS_STAFF_PLANNING"]!=="1")return null;
  const scope={workspaceId,userId,sessionVersion,owner,brandId};
  if(!await allowed(scope))return null;
  const now=new Date(), tomorrow=move(localDay(now,"America/Denver"),1);
- const [book,plan]=await Promise.all([
+ const [production,book,plan]=await Promise.all([
+  productionFor(scope,current,now).catch(()=>null),
   recentColoradoOrders(token,brandId,now).catch(()=>null),
   readHubOwnerSchedule({token,brandId,from:tomorrow,through:tomorrow,coloradoOnly:"owner-history"}).catch(()=>null)
  ]);
@@ -30,7 +33,7 @@ export async function morningFor(owner:boolean){
  if(!lookup)return null;
  const ids=entries.map(({key,kind,visit})=>createHash("sha256").update(JSON.stringify([workspaceId,brandId,"CO",kind,key,visit])).digest("hex"));
  const entityType="OperationsMorning";
- const history=await prisma.auditEvent.findMany({where:{entityType,entityId:{in:ids}},select:{entityId:true,action:true},orderBy:[{createdAt:"desc"},{id:"desc"}],distinct:["entityId"]});
+ const history=await prisma.auditEvent.findMany({where:{entityType,entityId:{in:ids}},select:{entityId:true,action:true,createdAt:true},orderBy:[{createdAt:"desc"},{id:"desc"}],distinct:["entityId"]});
  const status=ids.map(id=>history.find(x=>x.entityId===id)?.action==="verified");
  const names=new Map<number,string>();
  // Bound automatic name lookups. Other contacts remain available on demand.
@@ -56,6 +59,6 @@ export async function morningFor(owner:boolean){
  }
  const reminders=env.OPS_DIRECTORY==="staff"||owner&&env.OPS_DIRECTORY==="owner"?
   await prisma.operationsContact.count({where:{workspaceId,market:"CO",brandId,nextAt:{lte:now}}}).catch(()=>null):null;
- return {reminders,lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
-  items:entries.map(({key,kind,property,stamp,url,flags,crew},i)=>({kind,crew,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i]}))};
+ return {production,now:now.getTime(),reminders,lookup,mark,tomorrow,book:book?(book.partial?"partial":"ok"):"error",plan:plan?.state??"error",
+  items:entries.map(({key,kind,property,stamp,url,flags,crew},i)=>({kind,crew,property,stamp,url,flags,i,linked:!!key,name:names.get(i),done:status[i],confirmed:history.find(h=>h.entityId===ids[i])?.createdAt.getTime()}))};
 }

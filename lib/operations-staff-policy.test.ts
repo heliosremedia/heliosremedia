@@ -38,7 +38,7 @@ test("off, wrong tenant, expired, inactive and legacy-only cannot initiate a rea
 });
 test("same-day projection removes unrelated records, identifiers and Owner links",async()=>{
  const {server,calls}=setup();
- assert.deepEqual(await staffToday(session,server,now),{day:"2026-06-16",state:"partial",rows:[{date:"2026-06-16",minute:600,property:"Sample 0",coverage:"Assigned",team:1,order:undefined,services:[],tasks:1,done:1,unassigned:0,conflict:false}]});
+ assert.deepEqual(await staffToday(session,server,now),{day:"2026-06-16",state:"partial",rows:[{date:"2026-06-16",minute:600,property:"Sample 0",lines:[{label:"Task 1 · Check name in Hub",assigned:"Assigned",done:true}],coverage:"Assigned",team:1,order:undefined,services:[],tasks:1,done:1,unassigned:0,conflict:false}]});
  assert.equal(calls(),1);
 });
 test("revoke during read and on subsequent direct request",async()=>{
@@ -131,6 +131,7 @@ test("photographers follow each visit; duplicate tasks, cancelled and other-mark
   }))})});
  const rows=appointmentRows(visits,false,new Map([[11,"A"],[12,"B"],[13,"Cancelled"],[15,"Outside"]]));
  assert.deepEqual(rows.map(r=>r.photographers),[["A","B"],[null],[]]);
+ assert.deepEqual(rows.map(r=>r.lines?.map(l=>l.assigned)),[["A","A","B"],["Assigned"],["Unassigned"]]);
  assert.deepEqual(rows.map(r=>r.coverage),["Assigned","Assigned","Unassigned"]);
  assert.doesNotMatch(JSON.stringify(rows),/staffIds|Cancelled|Outside|memberId/);
 });

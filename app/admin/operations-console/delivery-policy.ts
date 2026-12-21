@@ -59,5 +59,10 @@ export function change(old:RecordState|null,form:FormData,shootDay:string,now:Da
   const text=String(form.get("release"));
   const releasedAt=localTime(text);
   if(text.slice(0,10)<shootDay||+releasedAt>+now)throw Error("Use the actual release time between the shoot date and now.");
-  return {...checklist,releasedAt,confirmedBy:actor,confirmedAt:now,dueAt:new Date(+releasedAt+86400000)};
+  return {...checklist,releasedAt,confirmedBy:actor,confirmedAt:now,dueAt:new Date(+releasedAt+12*3600000)};
+}
+
+// Existing first checks adopt the current SLA. Preserve explicit retries and closed records.
+export function followDue(r:Pick<RecordState,"releasedAt"|"dueAt"|"completedAt"|"outcome">){
+ return r.releasedAt&&!r.outcome&&!r.completedAt?new Date(+r.releasedAt+12*3600000):r.dueAt;
 }

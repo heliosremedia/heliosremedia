@@ -18,13 +18,13 @@ test("partial release lists the exact gap and never schedules contact",()=>{
  assert.throws(()=>run(null,form("release",{...final,attest:[]})));
  assert.throws(()=>run(null,form("release",{...final,promised:[],released:[]})));
 });
-test("Saturday attestation starts one elapsed 24-hour clock across spring DST",()=>{
+test("Saturday attestation starts one elapsed 12-hour clock across spring DST",()=>{
  const r=run(empty,form("release",final));
  assert.ok("dueAt" in r&&"confirmedAt" in r);
  assert.equal(r.confirmedAt,now);
  assert.equal(r.confirmedBy,"operator");
  assert.equal(r.releasedAt?.toISOString(),"2026-03-07T16:00:00.000Z");
- assert.equal(r.dueAt?.toISOString(),"2026-03-08T16:00:00.000Z");
+ assert.equal(r.dueAt?.toISOString(),"2026-03-08T04:00:00.000Z");
 });
 test("future, pre-shoot, skipped and ambiguous local clocks are rejected",()=>{
  for(const release of ["2026-03-07T14:00","2026-03-05T23:00","bogus"])
@@ -49,7 +49,7 @@ test("retry, partial replay, correction, reschedule and completion preserve rele
 test("direct final release, corrections and resolved gaps keep one original due date",()=>{
  const confirm=form("confirm",{release:final.release,attest:["yes"]});
  const released={...empty,...run(null,confirm)} as RecordState;
- assert.equal(released.dueAt?.toISOString(),"2026-03-08T16:00:00.000Z");
+ assert.equal(released.dueAt?.toISOString(),"2026-03-08T04:00:00.000Z");
  assert.throws(()=>run(released,confirm));
  const flag=form("flag",{part:["Video"]});
  const gap={...released,...run(released,flag)} as RecordState;

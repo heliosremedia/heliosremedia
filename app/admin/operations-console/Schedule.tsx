@@ -1,6 +1,7 @@
 "use client";
 import type {contactsFor} from "./contacts";
-import {useState} from "react";
+import d from "./directory.module.css";
+import {useState,useRef,useEffect} from "react";
 import type {appointmentRows} from "./appointments";
 import TeamCalendar from "./TeamCalendar";
 import type {Range} from "./period";
@@ -50,7 +51,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
       <h2>{overview?"Schedule overview":review?"Review assignments":contacts?"Client Contacts":"Team schedule"}</h2>
       <input type="search" aria-label="Search schedule" placeholder={owner?"Address, photographer or #":"Address or photographer"} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
-    {partial&&<p>Partial schedule · Counts include only visible shoots.</p>}
+    {partial&&<p>Showing verified shoots only. Check Hub for gaps.</p>}
     {contacts&&<p>Find a property and expand the appointment to verify its order contact.</p>}
     {!review&&!contacts&&<div className={styles.filters} role="group" aria-label="Filter by assignment">
       {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>
@@ -61,7 +62,7 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
       <strong>Needs attention</strong> · {dayLabel(gaps[0].date)} at {clock(gaps[0].minute)} · {gaps[0].property}
       <div>{action(gaps[0],gaps[0].date<today)}</div>
     </div>}
-    {!visible.length&&<p>{!rows.length?partial?"No shoots found in this part of the schedule. Check HD Photo Hub.":"No shoots scheduled for this period.":review&&!search?"No assignment gaps found in the appointments shown.":"No matching shoots."}</p>}
+    {!visible.length&&<p>{!rows.length?partial?"No shoots returned. Check HD Photo Hub before assuming the day is clear.":"No shoots scheduled for this period.":review&&!search?"No assignment gaps found in the appointments shown.":"No matching shoots."}</p>}
     {(filter!==filters[0]||search)&&<button className={styles.reset} onClick={()=>{setSearch("");setFilter(filters[0]);}}>Clear filters</button>}
     </>}
     {dates.map(date=>{
@@ -72,10 +73,10 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
           const index=tracking?.links[rows.indexOf(v)]??-1;
           const item=tracking?.items.find(t=>t.index===index);
           const status=!contacts&&<div><span className={styles.caption}>Shoot status</span>
-            <p>{v.done}/{v.tasks} tasks done{v.unassigned?" · "+v.unassigned+" unassigned":""}</p>
+            <TaskCount visit={v}/>
             <strong className={styles.next}>{item?label(item):action(v,date<today)}</strong></div>;
           const actions=<>
-            {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub</a>}
+            {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Site & notes in HD Photo Hub</a>}
             {tracking&&!contacts&&<DeliveryStatus tracking={tracking} index={index}/>}
           </>;
           return <details open={selected?true:undefined} className={styles.entry+" "+styles.shoot} key={rows.indexOf(v)}>
@@ -100,4 +101,32 @@ function Section({selected,section,tracking,contact,rows,partial,today,grouped,o
     })}
     {!selected&&<p>HD Photo Hub · Current assignments and task status. Canceled visits excluded. Completion and delivery require separate confirmation.</p>}
   </section>;
+}
+
+function TaskCount({visit:v}:{visit:Rows[number]}){
+  const [open,setOpen]=useState(false);
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(open)ref.current?.showModal()},[open]);
+  if(!v.tasks)return <p>Check tasks in HD Photo Hub</p>;
+  const count=v.done+"/"+v.tasks+" tasks done";
+  return <>
+    <button type="button" aria-haspopup="dialog" className={styles.taskLink} onClick={()=>setOpen(true)}>{count} →</button>
+    {v.unassigned? <span> · {v.unassigned} unassigned</span>:null}
+    {open&&<dialog ref={ref} className={d.drawer} aria-label="Shoot tasks" onClose={()=>setOpen(false)}>
+      <div className={d.directory}>
+        <div className={d.line}><h2>Shoot tasks</h2><button onClick={()=>ref.current?.close()}>Close</button></div>
+        <div><strong>{v.property}</strong><p>{dayLabel(v.date)} · {clock(v.minute)} MT</p></div>
+        <div><span className={styles.caption}>{count}</span>
+          {v.lines?.slice().sort((a,b)=>Number(a.done)-Number(b.done)).map((line,i)=>
+            <div key={i} className={styles.taskRow}>
+              <div><strong>{line.label[0].toUpperCase()+line.label.slice(1)}</strong><p>{line.assigned}</p></div>
+              <span className={line.done?undefined:styles.next}>{line.done?"Done":"Open"}</span>
+            </div>)}
+          {!v.lines?.length&&<p>Check the task breakdown in HD Photo Hub.</p>}
+        </div>
+        <p>HD Photo Hub status when the schedule loaded. Completed tasks don’t confirm client delivery.</p>
+        {v.siteUrl&&<a href={v.siteUrl} target="_blank" rel="noopener noreferrer">Open site in HD Photo Hub ↗</a>}
+      </div>
+    </dialog>}
+  </>;
 }

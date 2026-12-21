@@ -2,6 +2,7 @@
 import {useSection} from "./Portal";
 import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
+import {FollowWork} from "./Priorities";
 import {directory,recordContact,refreshPage,refreshWork} from "./directory-actions";
 import {tiles,outcomes} from "./directory-policy";
 import {Agent} from "./Agent";
@@ -12,7 +13,9 @@ type Row=Data["rows"][number];
 const date=(v:Date)=>v.toLocaleString("en-US",{timeZone:"America/Denver",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
 const shoot=(v:string)=>new Date(v+"Z").toLocaleString("en-US",{timeZone:"UTC",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
 export default function DirectoryView({children}:{children:React.ReactNode}){
- return useSection()==="contacts"?<Directory/>:children;
+ const section=useSection();
+ if(section==="follow"||section==="delivery")return <FollowWork key={section} delivery={section==="delivery"}/>;
+ return section==="contacts"?<Directory/>:children;
 }
 function Directory(){
  const router=useRouter();
@@ -62,9 +65,9 @@ function Directory(){
     }catch{setError("Couldn’t refresh the worklist. Check Hub and retry.");}finally{setBusy(false)}
    }}>{workOffset?"Refresh next five":"Refresh current work"}</button>
    {params.related&&<button onClick={()=>load("")}>All contacts</button>}</div>
-   <p>One row per order · Refresh pulls new bookings from the last seven days, tomorrow’s shoots and open deliveries, five orders at a time. Follow-ups include overdue work.</p>
+   <p>Refresh checks recent bookings, tomorrow’s shoots and open deliveries in groups of five.</p>
    <div role="status">{!selected&&error||note||(!data?"Checking contacts…":"")}</div>
-   {data?.partial&&<p>Some results couldn’t be verified or the search reached its limit. Narrow your search or check Hub.</p>}
+   {data?.partial&&<p>Some orders couldn’t be verified. Check HD Photo Hub for missing contacts.</p>}
    {data&&!data.rows.length&&<p>No verified matches on this page. Try another search or check HD Photo Hub.</p>}
    {data?.rows.map(r=><button key={r.id} className={d.row} onClick={()=>open(r)}>
      <span><b>{r.name}</b><small>{r.brokerage}</small></span>
@@ -93,10 +96,11 @@ function Directory(){
     <h3>Shoot details</h3><b>{selected.property}</b>
     {selected.shoots.map(v=><p key={v.time}>{shoot(v.time)} MT · {v.team||"Check assignment in Hub"}</p>)}
     <p>{selected.delivery}</p>
-    {selected.due&&<p>Delivery follow-up · {date(selected.due)} MT</p>}
+    {selected.due&&<p>Delivery follow-up · {date(selected.due)} MT · <a href="#follow">Open follow-ups</a></p>}
     <button onClick={()=>{dialog.current?.close();load("",-1,0,selected.id)}}>Recent and upcoming shoots</button>
     <h3>Contact outcome</h3>
-    <p>{selected.recordedAt?selected.outcome+" · "+date(selected.recordedAt):"No contact recorded here"}</p>
+    {selected.due&&<p>Record receipt in Follow-ups. Saving an outcome here keeps the delivery check open.</p>}
+    <p>{selected.recordedAt?selected.outcome+" · "+date(selected.recordedAt):"No contact outcome recorded"}</p>
     {selected.nextAt&&<p>Next contact · {date(selected.nextAt)} MT</p>}
     <form onSubmit={async e=>{
      e.preventDefault();setBusy(true);setError("");

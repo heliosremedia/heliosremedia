@@ -48,7 +48,7 @@ export default async function Calendar({query,name}:{query:Query;name:string}){
   return <DirectoryView><Layout className={styles.day} header={<AdminPageHeader eyebrow="Operations Console"
     title={current?"Morning worklist":"Shoot schedule"} description={name+" · Colorado · Mountain time · HD Photo Hub read only"}/>}>
     <Worklist tracking={tracking} rows={rows} period={r.mode} partial={current||result?.state==="partial"}/>
-    {current&&<Morning data={await morningFor(true).catch(()=>null)}/>}
+    {current&&<Morning data={await morningFor(true,result?.rows??[]).catch(()=>null)}/>}
     <PlanningBar r={r} home={home} earliest={earliest} latest={latest}/>
     {r.end>latest&&<p>Showing appointments through {latest}. Later dates aren’t included.</p>}
     {view&&view!=="shoots"&&<p>This link opens the shoot schedule. Other activity isn’t tracked here.</p>}

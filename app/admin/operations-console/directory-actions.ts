@@ -7,7 +7,8 @@ import {lookupFor} from "./contacts";
 import {assignedNames} from "./photographers";
 import {flags,normalize,outcomeChange,searchText,tiles} from "./directory-policy";
 import {localDay,move} from "./period";
-import {missing} from "./delivery-policy";
+import {missing,followDue} from "./delivery-policy";
+import {productionFor} from "./production";
 import {createHash} from "node:crypto";
 
 async function scope(){
@@ -82,7 +83,7 @@ export async function directory(query="",filter=-1,page=0,related=""){
  const list=rows.map(r=>{
   const d=byOrder.get(r.orderId);
   const delivery=d&&d.siteId===r.siteId&&d.clientId===r.clientId?d:null;
-  const due=delivery&&!delivery.completedAt&&!delivery.issues.length?delivery.dueAt:null;
+  const due=delivery&&!delivery.completedAt&&!delivery.issues.length?followDue(delivery):null;
   const active=flags(r,due,now);
   return {r,delivery,due,active};
  });
@@ -136,4 +137,10 @@ export async function recordContact(id:string,revision:number,outcome:string,nex
   }
   return true;
  },{isolationLevel:"Serializable"});
+}
+
+export async function followWork(){
+ const a=await scope();
+ if(process.env[a.owner?"OPS_OWNER_PLANNING":"OPS_STAFF_PLANNING"]!=="1")return null;
+ return productionFor(a,[],new Date(),true);
 }

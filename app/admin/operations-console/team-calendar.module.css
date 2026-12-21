@@ -29,3 +29,5 @@
 .dialog::backdrop{background:rgb(0 0 0/.5)}
 .dialog .head{margin-bottom:.6rem}
 @media(max-width:720px){.calendar .head input{width:100%}.dialog{padding:.6rem}.day th:first-child{width:5rem}.scroll td{padding:.3rem}}
+.gaps{border:1px solid var(--studio-appearance-border);border-radius:.65rem;padding:.52rem .75rem;font-size:.85rem}
+.gaps[aria-pressed=true]{border-color:currentColor;color:var(--studio-appearance-active)}
