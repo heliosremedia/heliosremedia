@@ -1,7 +1,8 @@
 "use client";
+import {useSection} from "./Portal";
 import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
-import {directory,recordContact,refreshPage,refreshWork} from "./directory";
+import {directory,recordContact,refreshPage,refreshWork} from "./directory-actions";
 import {tiles,outcomes} from "./directory-policy";
 import {Agent} from "./Agent";
 import s from "./calendar.module.css";
@@ -10,7 +11,10 @@ type Data=Awaited<ReturnType<typeof directory>>;
 type Row=Data["rows"][number];
 const date=(v:Date)=>v.toLocaleString("en-US",{timeZone:"America/Denver",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
 const shoot=(v:string)=>new Date(v+"Z").toLocaleString("en-US",{timeZone:"UTC",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
-export default function Directory(){
+export default function DirectoryView({children}:{children:React.ReactNode}){
+ return useSection()==="contacts"?<Directory/>:children;
+}
+function Directory(){
  const router=useRouter();
  const [data,setData]=useState<Data>();
  const [term,setTerm]=useState("");
