@@ -20,6 +20,11 @@ mkdir -p "$root/.studio-appearance-qa"
 (
   cd "$qa"
   exec env -i PATH="$PATH" HOME="$qa" AUTH_SECRET="$secret" VERCEL_ENV=preview OWNER_DASHBOARD_FIXTURE=1 \
+    STUDIO_MANAGED_OPERATIONS_ENABLED=true STUDIO_MANAGED_OPERATIONS_WORKSPACE_ID=fixture STUDIO_MANAGED_OPERATIONS_SECRET="$secret" \
+    STUDIO_MANAGED_OPERATIONS_STUDIO_ONLY=true STUDIO_CENTRAL_PORTAL_ACCESS_ENABLED=true STUDIO_MANAGED_OPERATIONS_ISOLATED_PREVIEW=true \
+    VERCEL_URL=heliosremedia-fixture-helios-real-estate-media.vercel.app STUDIO_MANAGED_OPERATIONS_STUDIO_ORIGIN=https://heliosremedia-fixture-helios-real-estate-media.vercel.app \
+    STUDIO_MANAGED_OPERATIONS_UPLOADER_ORIGIN=https://helios-upload-portal-fixture-helios-real-estate-media.vercel.app \
+    OPS_STAFF_READ=1 OPS_SAMPLE_ENABLED=1 OPS_STAFF_VERIFIED_CO_BRAND=9 HDPH_SUMMARY_BRAND_ID=9 OPS_SAMPLE_WORKSPACE_ID=fixture HDPH_SUMMARY_WORKSPACE_ID=fixture \
     NEXT_TELEMETRY_DISABLED=1 R2_ACCOUNT_ID=fixture R2_ACCESS_KEY_ID=fixture R2_SECRET_ACCESS_KEY=fixture \
     R2_BUCKET_NAME=fixture R2_PUBLIC_URL=http://127.0.0.1:3094/fixture-assets \
     "$root/node_modules/.bin/next" dev --webpack -H 127.0.0.1 -p 3094

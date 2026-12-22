@@ -1,3 +1,4 @@
+import ViewerLaunchpad from "./components/ViewerLaunchpad";
 import OwnerOperatingDashboard from "./components/OwnerOperatingDashboard";
 import { getOwnerDashboard } from "@/lib/owner-dashboard";
 import OwnerDashboardPreview from "./components/OwnerDashboardPreview";
@@ -83,6 +84,7 @@ export default async function AdminPage({
   searchParams: Promise<{ range?: string; scenario?:string; record?:string }>;
 }) {
   const session = await requireAdminSession();
+  if (session.role === "VIEWER") return <ViewerLaunchpad session={session} />;
   if(process.env.VERCEL_ENV==="preview" && (process.env.VERCEL_GIT_COMMIT_REF==="codex/owner-dashboard-v2" || process.env.OWNER_DASHBOARD_FIXTURE==="1") && session.role==="OWNER")
     return <OwnerDashboardPreview query={await searchParams} preview="/admin"/>;
   const requested = Number((await searchParams).range);

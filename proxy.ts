@@ -1,15 +1,22 @@
+import { staffConsoleAccess } from "@/lib/studio-staff-console";
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/token";
+import { verifySessionToken } from "@/lib/auth/token";
+import { SESSION_COOKIE, sessionFromCookie } from "@/lib/auth/session";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/api/admin/auth/login") return NextResponse.next();
-  const session = verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  const cookie = request.cookies.get(SESSION_COOKIE)?.value;
+  if (request.method === "POST" && request.nextUrl.pathname === "/api/admin/auth/logout" && verifySessionToken(cookie)) {
+    return NextResponse.next();
+  }
+  const session = await sessionFromCookie(cookie);
   if (session) {
-    if (request.method === "POST" && request.nextUrl.pathname === "/api/admin/auth/logout") {
-      return NextResponse.next();
-    }
-    if (request.nextUrl.pathname.startsWith("/api/admin") && session.role === "VIEWER" && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-      return NextResponse.json({ success: false, error: "Your role does not allow content changes." }, { status: 403 });
+    const path = request.nextUrl.pathname;
+    if (session.role === "VIEWER") {
+      // The Console route checks its own workspace and market grant before reading data.
+      if (path === "/admin/operations-console/today" && await staffConsoleAccess(session)) return NextResponse.next();
+      if (path === "/admin" && ["GET", "HEAD"].includes(request.method)) return NextResponse.next();
+      return new NextResponse("Forbidden", { status: 403, headers: { "Cache-Control": "private, no-store" } });
     }
     return NextResponse.next();
   }

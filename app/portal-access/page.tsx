@@ -19,6 +19,7 @@ export default async function PortalAccess({searchParams}:{searchParams:Promise<
   if(!config)notFound();
   const actor=await getAdminSession();
   if(!actor)redirect("/login?next=/portal-access");
+  if(actor.role==="VIEWER")redirect("/admin");
   if(actor.workspaceId!==config.workspace)notFound();
   const direct=studioOnlyOperationsEnabled();
   const [{result}, grants]=await Promise.all([searchParams,direct?prisma.studioPortalGrant.findMany({

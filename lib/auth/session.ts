@@ -7,7 +7,11 @@ import { SESSION_COOKIE, SESSION_LIFETIME_SECONDS, verifySessionToken } from "./
 import { prisma } from "@/lib/prisma";
 
 export async function getAdminSession() {
-  const session = verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
+  return sessionFromCookie((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+export async function sessionFromCookie(value: string | undefined) {
+  const session = verifySessionToken(value);
   if (!session) return null;
   const user = await prisma.adminUser.findUnique({ where: { id: session.userId }, select: { active: true, state: true, sessionVersion: true, role: true, email: true, displayName: true, navigationFavorites: true, workspaceId: true } });
   if (!user?.active || user.state === "REMOVED" || user.sessionVersion !== session.sessionVersion) return null;
