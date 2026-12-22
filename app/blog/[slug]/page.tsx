@@ -19,7 +19,20 @@ function isPublicPost(post: { status: string; publishedAt: Date | null; schedule
   return (post.status === "PUBLISHED" && !!post.publishedAt && post.publishedAt <= now)
     || (post.status === "SCHEDULED" && !!post.scheduledAt && post.scheduledAt <= now);
 }
-async function getPost(slug:string){try{const session=await getAdminSession();return prisma.blogPost.findUnique({where:{slug},include:{featuredMedia:{select:{storageKey:true}},},}).then(post=>{if(!post)return null;if(session)return post;return isPublicPost(post)?post:null;});}catch{return null;}}
+async function getPost(slug:string) {
+  try {
+    const session = await getAdminSession();
+    const preview = session && session.role !== "VIEWER";
+    const now = new Date();
+    return await prisma.blogPost.findUnique({
+      where:{slug,...(preview ? {} : {OR:[
+        {status:"PUBLISHED" as const,publishedAt:{lte:now}},
+        {status:"SCHEDULED" as const,scheduledAt:{lte:now}},
+      ]})},
+      include:{featuredMedia:{select:{storageKey:true}}},
+    });
+  } catch { return null; }
+}
 export async function generateMetadata({params}:Props):Promise<Metadata>{const {slug}=await params;const [post,settings]=await Promise.all([getPost(slug),getSiteSettings()]);if(!post)return{};const image=blogImageUrl(post);const title=post.seoTitle||`${post.title} | ${settings.businessName}`;const description=post.seoDescription||post.excerpt||settings.defaultSeoDescription;return buildPageMetadata({title,description,path:`/blog/${post.slug}`,settings,image,imageAlt:post.featuredImageAlt||post.title,type:"article",noIndex:!isPublicPost(post)});}
 export default async function BlogArticle({params}:Props){const {slug}=await params;const [post,settings]=await Promise.all([getPost(slug),getSiteSettings()]);if(!post)notFound();const image=blogImageUrl(post);const date=post.publishedAt||post.scheduledAt||post.createdAt;const url=getConfiguredAbsoluteUrl(`/blog/${post.slug}`,settings.websiteUrl);const absolute = (path: string) => getCanonicalAbsoluteUrl(path, settings.websiteUrl);
   const canonical = absolute(`/blog/${post.slug}`);

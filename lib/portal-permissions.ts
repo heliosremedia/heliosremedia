@@ -5,6 +5,9 @@ export const portalPermissions = {
   MY_PAY: "My Pay",
 } as const;
 
+// Studio's OPERATIONS grant launches the reviewer, not photographer field guides.
+export const photographerPortals = ["UPLOADER", "TEAM_PORTAL", "MY_PAY"] as const;
+
 export type PortalPermission = keyof typeof portalPermissions;
 
 export function portalPermission(value: string | null): PortalPermission | undefined {

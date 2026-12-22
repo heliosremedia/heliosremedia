@@ -12,8 +12,8 @@ try {
   assert.equal(denied.status(),307);
   assert.equal(new URL(denied.headers().location,origin).pathname,"/login");
 
-  async function signIn(role){
-    const token=createSessionToken({userId:"fixture-"+role.toLowerCase(),role,sessionVersion:1,
+  async function signIn(role,id="fixture-"+role.toLowerCase()){
+    const token=createSessionToken({userId:id,role,sessionVersion:1,
       displayName:"Fixture User",email:"fixture@example.invalid"});
     await context.addCookies([{name:SESSION_COOKIE,value:token,url:origin}]);
   }
@@ -53,12 +53,60 @@ try {
       }
     }
   }
-  await signIn("VIEWER");
+  for(const [id,expected] of [["fixture-viewer",[]],["fixture-one",["UPLOADER"]],["fixture-ops",[]],["fixture-pay",["MY_PAY"]],["fixture-both",["UPLOADER","TEAM_PORTAL","TEAM_PORTAL","MY_PAY"]]]){
+    // A former owner with an unexpired cookie must receive their current permissions.
+    await signIn("OWNER",id);
+    await page.goto(origin+"/admin");
+    await page.getByRole("heading",{name:"Your portals"}).waitFor();
+    assert.deepEqual(await page.locator("form input[name=permission]").evaluateAll(inputs=>inputs.map(i=>i.value)),expected);
+    assert.equal(await page.getByRole("button",{name:"Sign out"}).count(),1);
+    assert.equal(await page.locator('a[href^="/admin/"]').count(),0);
+  }
+  for(const path of ["/admin/team-pay","/admin/production-standards","/admin/clients","/admin/email-studio","/admin/settings","/admin/blog","/admin/client-portals","/admin/production-console","/api/admin/inquiries","/admin/operations-console/today"]){
+    assert.equal((await context.request.get(origin+path)).status(),403,path);
+  }
+  assert.equal((await context.request.post(origin+"/admin")).status(),403);
+  const launch = permission=>context.request.post(origin+"/api/portal-access/operations",{
+    headers:{origin:"https://heliosremedia-fixture-helios-real-estate-media.vercel.app",host:"heliosremedia-fixture-helios-real-estate-media.vercel.app"},
+    form:{action:"launch",permission},maxRedirects:0,
+  });
+  assert.equal((await launch("OPERATIONS")).status(),403);
+  // The fixture drops the grant between rendering the tile and submitting it.
+  const revoked=await launch("MY_PAY");
+  assert.equal(revoked.status(),303);
+  assert.equal(revoked.headers().location,"/portal-access?result=denied");
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ["Day","Night"]){
+      await page.getByRole("button",{name:/^Appearance:/}).click();
+      await page.getByRole("menuitemradio",{name:theme,exact:true}).click();
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.screenshot({path:`.studio-appearance-qa/viewer-${width}-${theme}.png`});
+    }
+  }
+  assert.equal((await context.request.get(origin+"/client-portal")).status(),200);
+  for(const slug of ["published","draft"]){
+    const response=await context.request.get(origin+"/blog/"+slug);
+    assert.equal((await response.text()).includes("Article "+slug),slug==="published");
+  }
+  await signIn("VIEWER","fixture-manager");
   await page.goto(origin+"/admin");
-  await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
-  assert.equal(await page.getByRole("heading",{name:"Owner dashboard",exact:true}).count(),0);
-  assert.equal((await context.request.get(origin+"/admin/owner-dashboard-preview")).status(),404);
-  console.log("Owner and viewer routes, anonymous redirect, four scenarios, sixteen viewport/theme combinations and fixture drilldowns passed.");
+  await page.getByRole("link",{name:"Operation Console"}).click();
+  await page.getByRole("heading",{name:"Morning worklist"}).waitFor();
+  for(const role of ["ADMIN","EDITOR"]){
+    await signIn(role);
+    await page.goto(origin+"/admin");
+    await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
+    assert((await (await context.request.get(origin+"/blog/draft")).text()).includes("Article draft"));
+  }
+  await signIn("VIEWER","fixture-both");
+  await page.goto(origin+"/admin");
+  await page.getByRole("button",{name:"Sign out"}).click();
+  await page.waitForURL(origin+"/login");
+  assert(!(await context.cookies()).some(cookie=>cookie.name===SESSION_COOKIE));
+  assert.equal((await context.request.get(origin+"/admin",{maxRedirects:0})).status(),307);
+  console.log("Shared logout cleared the Viewer cookie and /admin required login.");
+  console.log("Owner dashboard, Viewer grants and restrictions, scoped Console, blog visibility, public client portal and higher roles passed.");
 }finally{
   await browser.close();
 }

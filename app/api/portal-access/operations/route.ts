@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { boundedRequestText, identityId, managedOperationsConfig, managedOperationsRequest,
   operationsCode, operationsIntegrationPath, portalMemberId, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
 
-import { centralizedPortalAccessEnabled, portalPermission, portalPermissions } from "@/lib/portal-permissions";
+import { centralizedPortalAccessEnabled, photographerPortals, portalPermission, portalPermissions } from "@/lib/portal-permissions";
 
 const headers={"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex"};
 const reply=(message:string,status:number)=>new Response(message,{status,headers});
@@ -21,6 +21,8 @@ export async function POST(request:Request) {
   if(raw===null)return reply("Invalid request.",400);
   const form=new URLSearchParams(raw);
   const action=form.get("action");
+  if(actor.role==="VIEWER" && (action!=="launch" || !photographerPortals.some(key=>key===form.get("permission"))))
+    return reply("Portal access is required.",403);
   if(action==="link"){
     const proof=form.get("proof");
     if(!proof||!operationsCode.test(proof))return redirect("/portal-access?result=invalid");
@@ -33,13 +35,16 @@ export async function POST(request:Request) {
     const permission=form.has("permission")?portalPermission(form.get("permission")):"OPERATIONS";
     if(!permission||(permission!=="OPERATIONS"&&!centralizedPortalAccessEnabled()))return reply("Unknown portal permission.",400);
     const grant=studioOnlyOperationsEnabled()?await prisma.studioPortalGrant.findUnique({
-      where:{userId_permission:{userId:actor.userId,permission}},select:{id:true},
+      where:{userId_permission:{userId:actor.userId,permission},
+        ...(actor.role==="VIEWER" && {memberId:{not:null},user:{workspaceId:actor.workspaceId,
+          sessionVersion:actor.sessionVersion,active:true,state:"ACTIVE",role:"VIEWER"}})},select:{id:true},
     }):null;
     const response=grant?await managedOperationsRequest(actor,"launch-studio",{proof:grant.id})
       :permission==="OPERATIONS"?await managedOperationsRequest(actor,action):null;
     if(!response||typeof response.code!=="string"||!operationsCode.test(response.code))return redirect("/portal-access?result=denied");
-    const target=config.uploader+operationsIntegrationPath+"/enter";
-    const label=permission==="OPERATIONS"?"Operations":portalPermissions[permission];
+    const standards=permission==="TEAM_PORTAL" && form.get("destination")==="standards";
+    const target=config.uploader+operationsIntegrationPath+"/enter"+(standards?"?destination=standards":"");
+    const label=standards?"Production Standards":permission==="OPERATIONS"?"Operations":portalPermissions[permission];
     return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open '+label+'</title><main><h1>Open '+label+'</h1><form method="post" action="'+target+'"><input type="hidden" name="code" value="'+response.code+'"><button>Continue to '+label+'</button></form></main></html>',{
       headers:{...headers,"Content-Type":"text/html; charset=utf-8","Referrer-Policy":"strict-origin",
         "Content-Security-Policy":`default-src 'none'; form-action ${config.uploader}; frame-ancestors 'none'; base-uri 'none'`},
