@@ -1,3 +1,4 @@
+import { current, db } from "@/lib/standards/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdminSession } from "@/lib/auth/session";
@@ -25,6 +26,8 @@ export default async function AccountPage({ params, searchParams }: {
   });
   if (!account) notFound();
 
+  const canAssign = account.role === "VIEWER" && (await current())?.owner;
+  const granted = canAssign && (await db("SELECT 1 FROM sop_editor WHERE workspace=$1 AND account=$2", [session.workspaceId, id])).length > 0;
   const central = centralizedPortalAccessEnabled();
   const active = account.active && account.state === "ACTIVE";
   const [grants, members, photographer, query] = await Promise.all([
@@ -59,6 +62,12 @@ export default async function AccountPage({ params, searchParams }: {
       <p className="mt-2 text-sm text-white/65">Studio role · {account.role}{!active && ` · ${account.state === "REMOVED" ? "Removed" : "Inactive"}`}</p>
     </section>
 
+    {canAssign && <form method="post" action="/api/standards/grant" className="space-y-3">
+      <h2 className="text-2xl font-light">Production Standards Editor</h2>
+      <p className="text-sm">{granted ? "Enabled" : "Off"} · Draft and submit SOPs in Studio and ChatGPT. Only the designated owner can publish.</p>
+      <input type="hidden" name="id" value={id}/>
+      <button className="admin-btn-secondary" name="action" value={granted ? "revoke" : "grant"} disabled={!active && !granted}>{granted ? "Revoke editor access" : "Grant editor access"}</button>
+    </form>}
     <section className="space-y-4" aria-labelledby="account-portals">
       <div>
         <h2 id="account-portals" className="text-2xl font-light">Portal access</h2>

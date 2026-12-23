@@ -15,7 +15,7 @@ export async function proxy(request: NextRequest) {
     if (session.role === "VIEWER") {
       // The Console route checks its own workspace and market grant before reading data.
       if (path === "/admin/operations-console/today" && await staffConsoleAccess(session)) return NextResponse.next();
-      if (path === "/admin" && ["GET", "HEAD"].includes(request.method)) return NextResponse.next();
+      if ((path === "/admin" || path === "/admin/sop-library") && ["GET", "HEAD"].includes(request.method)) return NextResponse.next();
       return new NextResponse("Forbidden", { status: 403, headers: { "Cache-Control": "private, no-store" } });
     }
     return NextResponse.next();

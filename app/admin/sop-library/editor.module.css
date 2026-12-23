@@ -1,0 +1,109 @@
+.main {
+  max-width: 70rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: var(--studio-appearance-ink);
+  overflow-wrap: anywhere;
+}
+.main h1 {
+  font:
+    400 clamp(2rem, 5vw, 3rem)/1.12 Georgia,
+    serif;
+  margin: 0.5rem 0 1rem;
+}
+.main h2 {
+  font-size: 1.4rem;
+  margin: 0.4rem 0;
+}
+.main h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 0.85rem 0 0.3rem;
+}
+.main img {
+  display: block;
+  max-width: 100%;
+  max-height: 28rem;
+  margin: 1rem auto;
+}
+.main small,
+.main time {
+  color: var(--studio-appearance-muted);
+  font-size: 0.86rem;
+}
+.main article,
+.main fieldset {
+  background: var(--studio-appearance-surface);
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  border: 1px solid var(--studio-appearance-border);
+  border-radius: 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.main :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--studio-appearance-border);
+  background: var(--studio-appearance-surface);
+  color: inherit;
+  border-radius: 0.6rem;
+  margin: 0.35rem 0 1rem;
+  font-size: 1rem;
+}
+.main label {
+  display: block;
+  font-size: 0.9rem;
+}
+.main a,
+.main summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.main button {
+  cursor: pointer;
+  border: 1px solid var(--studio-appearance-border);
+  border-radius: 0.65rem;
+  padding: 0.35rem 0.65rem;
+  min-height: 2.9rem;
+  color: inherit;
+  font-size: 0.9rem;
+}
+.main button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.main button:hover:not(:disabled),
+.main button:focus-visible {
+  border-color: var(--studio-appearance-active);
+}
+.main .primary {
+  background: #e77d40;
+  color: #191415;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.6rem;
+  margin: 1rem 0;
+  grid-auto-rows: 1fr;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+.columns > * {
+  min-width: 0;
+}
+.copy {
+  white-space: pre-wrap;
+}
+.kicker {
+  color: var(--studio-appearance-active);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}

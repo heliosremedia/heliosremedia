@@ -1,3 +1,4 @@
+import { current } from "@/lib/standards/server";
 import Link from "next/link";
 import type { requireAdminSession } from "@/lib/auth/session";
 import { managedOperationsConfig, studioOnlyOperationsEnabled } from "@/lib/managed-operations";
@@ -17,6 +18,7 @@ export default async function ViewerLaunchpad({session}:{session:Awaited<ReturnT
     },
     select:{permission:true},
   }) : [];
+  const standards = await current();
   const consoleAccess = await staffConsoleAccess(session);
   return <main className="mx-auto max-w-4xl px-5 py-10 sm:py-16">
     <h1 className="font-display text-4xl">Your portals</h1>
@@ -32,8 +34,9 @@ export default async function ViewerLaunchpad({session}:{session:Awaited<ReturnT
             {label} <span aria-hidden="true">→</span>
           </button>
         </form>)}
+      {standards && <Link href="/admin/sop-library" className="admin-btn-secondary">Production Standards Editor</Link>}
       {consoleAccess && <Link className="admin-btn-secondary" href="/admin/operations-console/today">Operation Console</Link>}
     </div>
-    {!grants.length && !consoleAccess && <p className="text-[var(--studio-appearance-muted)]">No portals are available for this account.</p>}
+    {!grants.length && !standards && !consoleAccess && <p className="text-[var(--studio-appearance-muted)]">No portals are available for this account.</p>}
   </main>;
 }
