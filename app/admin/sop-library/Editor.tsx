@@ -47,6 +47,7 @@ function Setup() {
   const [secret, set] = useState("");
   return (
     <details
+      className={css.setup}
       onToggle={(e) => {
         if (!e.currentTarget.open) set("");
       }}
@@ -59,6 +60,7 @@ function Setup() {
       </p>
       <div className={css.actions}>
         <button
+          className="admin-btn-secondary"
           onClick={async () =>
             set(
               JSON.stringify(
@@ -261,9 +263,12 @@ export default function Editor({
   return (
     <main className={css.main}>
       {!row ? (
-        <a href="/admin">← Studio</a>
+        <a className={css.back} href="/admin">
+          ← Studio
+        </a>
       ) : (
         <button
+          className={css.back}
           disabled={busy || saving}
           onClick={() => {
             if (!dirty || confirm("Discard unsaved changes?")) {
@@ -276,24 +281,42 @@ export default function Editor({
           ← Library
         </button>
       )}
-      <h1>Production Standards</h1>
-      {!row ? (
-        <>
+      <header className={css.header}>
+        <div>
+          <p className={css.kicker}>Studio / SOP Library</p>
+          <h1>Production Standards</h1>
+        </div>
+        {!row && (
           <div className={css.actions}>
             <button
-              className={css.primary}
+              className="admin-btn-primary"
               onClick={() => start()}
               disabled={busy}
             >
               New SOP
             </button>
-            <button onClick={() => location.reload()}>Refresh library</button>
+            <button
+              className="admin-btn-secondary"
+              onClick={() => location.reload()}
+            >
+              Refresh library
+            </button>
           </div>
-          {owner && <Setup />}
+        )}
+      </header>
+      {!row ? (
+        <>
           <div className={css.columns}>
             <section>
-              <h2>{owner ? "Review and history" : "My drafts"}</h2>
-              {!drafts.length && <p>No drafts yet.</p>}
+              <h2 className={css.columnTitle}>
+                {owner ? "Review and history" : "My drafts"}{" "}
+                <small>{drafts.length}</small>
+              </h2>
+              {!drafts.length && (
+                <p className={css.empty}>
+                  No drafts yet. Start a new SOP or revise an approved standard.
+                </p>
+              )}
               {[...drafts]
                 .sort(
                   (a, b) =>
@@ -310,7 +333,11 @@ export default function Editor({
                     <p>{d.summary}</p>
                     <small>Last action by {d.actor_name}</small>
                     <div className={css.actions}>
-                      <button disabled={busy} onClick={() => open(d)}>
+                      <button
+                        className="admin-btn-secondary"
+                        disabled={busy}
+                        onClick={() => open(d)}
+                      >
                         Open revision
                       </button>
                     </div>
@@ -318,7 +345,9 @@ export default function Editor({
                 ))}
             </section>
             <section>
-              <h2>Approved library</h2>
+              <h2 className={css.columnTitle}>
+                Approved library <small>{catalog.length}</small>
+              </h2>
               {catalog.map((s) => (
                 <article key={s.code}>
                   <p className={css.kicker}>
@@ -330,7 +359,11 @@ export default function Editor({
                     <PageContent value={s.content} />
                   </details>
                   <div className={css.actions}>
-                    <button disabled={busy} onClick={() => start(s)}>
+                    <button
+                      className="admin-btn-secondary"
+                      disabled={busy}
+                      onClick={() => start(s)}
+                    >
                       Revise
                     </button>
                   </div>
@@ -338,6 +371,7 @@ export default function Editor({
               ))}
             </section>
           </div>
+          {owner && <Setup />}
         </>
       ) : (
         <>
@@ -350,7 +384,7 @@ export default function Editor({
           )}
           {editable ? (
             <fieldset disabled={busy}>
-              <p>
+              <p className={css.hint}>
                 Complete all fields to autosave. Field checklists and original
                 PDFs stay unchanged.
               </p>
@@ -443,12 +477,16 @@ export default function Editor({
                   )}
                   <div className={css.actions}>
                     {s.image && (
-                      <button onClick={() => section(i, { image: undefined })}>
+                      <button
+                        className="admin-btn-secondary"
+                        onClick={() => section(i, { image: undefined })}
+                      >
                         Remove image
                       </button>
                     )}
                     {row.content.sections.length > 1 && (
                       <button
+                        className="admin-btn-secondary"
                         onClick={() =>
                           content({
                             sections: row.content.sections.filter(
@@ -464,6 +502,7 @@ export default function Editor({
                 </fieldset>
               ))}
               <button
+                className="admin-btn-secondary"
                 onClick={() =>
                   content({ sections: [...row.content.sections, blank] })
                 }
@@ -472,13 +511,14 @@ export default function Editor({
               </button>
               <div className={css.actions}>
                 <button
+                  className="admin-btn-secondary"
                   disabled={!dirty || saving}
                   onClick={() => commit("save")}
                 >
                   Save draft
                 </button>
                 <button
-                  className={css.primary}
+                  className="admin-btn-primary"
                   disabled={dirty || !row.revision}
                   onClick={() => commit("submit")}
                 >
@@ -518,6 +558,7 @@ export default function Editor({
                   </label>
                   <div className={css.actions}>
                     <button
+                      className="admin-btn-secondary"
                       disabled={busy || !feedback.trim()}
                       onClick={() => commit("return")}
                     >
@@ -525,7 +566,7 @@ export default function Editor({
                     </button>
                     <button
                       disabled={busy}
-                      className={css.primary}
+                      className="admin-btn-primary"
                       onClick={() => {
                         if (
                           confirm(
