@@ -39,6 +39,24 @@ const OPERATION_CONSOLE = "/admin/operations-console";
 const SLA_SETTINGS = OPERATION_CONSOLE + "/sla";
 const LISTING_RECONCILIATION = "/admin/listing-reconciliation";
 
+const externalLinkIcon = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M14 4h6v6M20 4 10 14M10 5H4v15h15v-6" />
+  </svg>
+);
+const studioV2Links: NavigationItem[] = [
+  {
+    label: "Organizer",
+    href: "https://studio-site-horizon-v2.vercel.app/organizer/login",
+    icon: externalLinkIcon,
+  },
+  {
+    label: "Customer Studio",
+    href: "https://studio-site-horizon-v2.vercel.app/",
+    icon: externalLinkIcon,
+  },
+];
+
 const navigation: NavigationItem[] = [
   {
     label: "Operations Console",
@@ -350,6 +368,11 @@ const navigation: NavigationItem[] = [
 
 const navigationGroups: NavigationGroup[] = [
   {
+    id: "studio-v2",
+    label: "Studio V2",
+    hrefs: studioV2Links.map((item) => item.href),
+  },
+  {
     id: "administration",
     label: "Administration",
     hrefs: ["/admin/users", "/admin/activity", "/admin/settings", "/admin/release-notes"],
@@ -415,7 +438,7 @@ function NavigationLink({
   savingFavorite?: boolean;
 }) {
   const active = isActivePath(pathname, item.href);
-  const opensNewTab = (item.href === OPERATION_CONSOLE || item.href === OPERATION_CONSOLE + "/today") || item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
+  const opensNewTab = item.href.startsWith("https://") || (item.href === OPERATION_CONSOLE || item.href === OPERATION_CONSOLE + "/today") || item.href === "/admin/production-console" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB;
   const NavigationLink = opensNewTab ? "a" : Link;
 
   return (
@@ -546,6 +569,7 @@ export default function AdminSidebar({
       role === "OWNER" ||
       role === "ADMIN",
   );
+  const groupedNavigation = role === "OWNER" ? [...visibleNavigation, ...studioV2Links] : visibleNavigation;
   const dashboard = visibleNavigation.find((item) => item.href === "/admin");
   const favoriteItems = favorites
     .filter((href) => href !== OPERATION_CONSOLE)
@@ -750,7 +774,7 @@ export default function AdminSidebar({
               {navigationGroups.map((group) => {
                 const items = group.hrefs
                   .map((href) =>
-                    visibleNavigation.find((item) => item.href === href),
+                    groupedNavigation.find((item) => item.href === href),
                   )
                   .filter((item): item is NavigationItem => Boolean(item));
                 if (group.id === "operations") items.sort((a, b) => a.label.localeCompare(b.label, "en"));
@@ -813,7 +837,7 @@ export default function AdminSidebar({
                           pathname={pathname}
                           onClose={onClose}
                           favorite={favorites.includes(item.href)}
-                          onToggleFavorite={item.href === SLA_SETTINGS || item.href === OPERATION_CONSOLE || item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
+                          onToggleFavorite={group.id === "studio-v2" || item.href === SLA_SETTINGS || item.href === OPERATION_CONSOLE || item.href === "/admin/team-pay" || item.href === PRODUCTION_STANDARDS || item.href === EDITORIAL_LAB ? undefined : toggleFavorite}
                           savingFavorite={savingFavorite === item.href}
                         />
                       ))}
