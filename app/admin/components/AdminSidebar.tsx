@@ -47,12 +47,12 @@ const externalLinkIcon = (
 const studioV2Links: NavigationItem[] = [
   {
     label: "Organizer",
-    href: "https://studio-site-horizon-v2.vercel.app/organizer/login",
+    href: "https://v2.heliosremedia.com/organizer/login",
     icon: externalLinkIcon,
   },
   {
     label: "Customer Studio",
-    href: "https://studio-site-horizon-v2.vercel.app/",
+    href: "https://v2.heliosremedia.com/",
     icon: externalLinkIcon,
   },
 ];
