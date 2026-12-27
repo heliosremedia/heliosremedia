@@ -57,7 +57,7 @@ const studioV2Links: NavigationItem[] = [
   },
   {
     label: "Studio QA",
-    href: "https://studio-v2-7ktmlz8n3-helios-real-estate-media.vercel.app/login",
+    href: "https://studio-v2-qa.vercel.app/login",
     icon: externalLinkIcon,
   },
 ];
